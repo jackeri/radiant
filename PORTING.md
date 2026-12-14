@@ -155,8 +155,8 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
    the pointer with GLFW's disabled cursor and pass the motion as deltas. The GL table gained the
    framebuffer object functions. The editor sets the entity module's key-changed callback itself (the
    Qt entity inspector set it; the entity module calls it unconditionally).
-   Not yet: keyboard input (step 4), the 2D view's entity menu and the texture browser's menu, tree,
-   tags, filter and scroll bar (phase 3), the clipper cursor.
+   Keyboard input came in step 4; the 2D view's entity menu and the texture browser's menu, tree, tags,
+   filter and scroll bar in phase 3; the clipper cursor in phase 4.
 4. Menus and shortcuts (done). The main menu is defined once in the core (`radiant/mainmenu.cpp`, moved
    from `mainframe.cpp`, through `Menu`); the Qt editor builds it with `QtMenuBar`/`QtMenu`, the ImGui
    editor records it into a tree (`radiant/imgui/menus.cpp`) drawn every frame, dynamic sections rebuilt
@@ -169,8 +169,7 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
    shortcuts with the macOS key names (Cmd, Option, Ctrl). The ImGui editor loads and saves
    `shortcuts.ini` (`user_shortcuts_init/save` moved to `editor.cpp`); `ToggleTextures` is registered by
    the core. The docking layout is saved by ImGui in `imgui.ini` (since step 2).
-   Not yet: the Plugins menu (phase 4), the layers commands (phase 3: they say so). The toolbar came in
-   phase 4.
+   The layers commands came in phase 3; the Plugins menu and the toolbar in phase 4.
 
 ### Phase 3: panels, in priority order
 
@@ -379,6 +378,11 @@ user confirms the forms; then the Qt code goes):
   runs after the frame, Apply may show message boxes). Each dialog's settings are a struct that Apply
   reads; the Qt dialog fills it from its widgets first. Get Info's transfer fills Set S/T Scale's values
   and brings it to the front. General Function's T row says "old_T" (Qt: "old_S", an upstream typo).
+
+Status: no Qt feature is known to be missing from the ImGui editor (the deliberate differences are noted
+above: one camera and one 2D view, docked; no window layouts; fixed toolbars; line selection in the
+console). What remains is the user's check of each panel and plugin dialog; each confirmed part's Qt code
+is then deleted, and Qt leaves CMake once nothing uses it.
 
 ## Running
 
