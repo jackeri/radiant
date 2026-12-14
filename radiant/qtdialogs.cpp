@@ -74,6 +74,7 @@
 #include "qtutil/image.h"
 
 #include "qtmisc.h"
+#include "gamecombo.h"
 #include "brushmanip.h"
 #include "qe3.h"
 #include "texwindow.h"
@@ -91,107 +92,12 @@
 // =============================================================================
 // Project settings dialog
 
-class GameComboConfiguration
-{
-public:
-	const char* basegame_dir;
-	const char* basegame;
-	const char* known_dir;
-	const char* known;
-	const char* custom;
-
-	GameComboConfiguration() :
-		basegame_dir( g_pGameDescription->getRequiredKeyValue( "basegame" ) ),
-		basegame( g_pGameDescription->getRequiredKeyValue( "basegamename" ) ),
-		known_dir( g_pGameDescription->getKeyValue( "knowngame" ) ),
-		known( g_pGameDescription->getKeyValue( "knowngamename" ) ),
-		custom( g_pGameDescription->getRequiredKeyValue( "unknowngamename" ) ){
-	}
-};
-
-typedef LazyStatic<GameComboConfiguration> LazyStaticGameComboConfiguration;
-
-inline GameComboConfiguration& globalGameComboConfiguration(){
-	return LazyStaticGameComboConfiguration::instance();
-}
-
-
-struct gamecombo_t
-{
-	gamecombo_t( int _game, const char* _fs_game, bool _sensitive )
-		: game( _game ), fs_game( _fs_game ), sensitive( _sensitive )
-	{}
-	int game;
-	const char* fs_game;
-	bool sensitive;
-};
-
-gamecombo_t gamecombo_for_dir( const char* dir ){
-	if ( path_equal( dir, globalGameComboConfiguration().basegame_dir ) ) {
-		return gamecombo_t( 0, dir, false );
-	}
-	else if ( path_equal( dir, globalGameComboConfiguration().known_dir ) ) {
-		return gamecombo_t( 1, dir, false );
-	}
-	else
-	{
-		return gamecombo_t( string_empty( globalGameComboConfiguration().known_dir ) ? 1 : 2, dir, true );
-	}
-}
-
-gamecombo_t gamecombo_for_gamename( const char* gamename ){
-	if ( string_empty( gamename ) || string_equal( gamename, globalGameComboConfiguration().basegame ) ) {
-		return gamecombo_t( 0, globalGameComboConfiguration().basegame_dir, false );
-	}
-	else if ( string_equal( gamename, globalGameComboConfiguration().known ) ) {
-		return gamecombo_t( 1, globalGameComboConfiguration().known_dir, false );
-	}
-	else
-	{
-		return gamecombo_t( string_empty( globalGameComboConfiguration().known_dir ) ? 1 : 2, "", true );
-	}
-}
-
-
-class MappingMode
-{
-public:
-	bool do_mapping_mode;
-	const char* sp_mapping_mode;
-	const char* mp_mapping_mode;
-
-	MappingMode() :
-		do_mapping_mode( !string_empty( g_pGameDescription->getKeyValue( "show_gamemode" ) ) ),
-		sp_mapping_mode( "Single Player mapping mode" ),
-		mp_mapping_mode( "Multiplayer mapping mode" ){
-	}
-};
-
-typedef LazyStatic<MappingMode> LazyStaticMappingMode;
-
-inline MappingMode& globalMappingMode(){
-	return LazyStaticMappingMode::instance();
-}
-
-
 struct GameCombo
 {
 	QComboBox* game_select{};
 	QComboBox* fsgame_entry{};
 };
 static GameCombo s_gameCombo;
-
-
-void GameModeImport( int value ){
-	gamemode_set( value == 0? "sp" : "mp" );
-}
-typedef FreeCaller<void(int), GameModeImport> GameModeImportCaller;
-
-void GameModeExport( const IntImportCallback& importer ){
-	const char *gamemode = gamemode_get();
-	importer( ( string_empty( gamemode ) || string_equal( gamemode, "sp" ) )? 0 : 1 );
-}
-typedef FreeCaller<void(const IntImportCallback&), GameModeExport> GameModeExportCaller;
 
 
 void FSGameImport( int value ){
@@ -206,21 +112,7 @@ typedef FreeCaller<void(const IntImportCallback&), FSGameExport> FSGameExportCal
 void GameImport( int value ){
 	const auto dir = s_gameCombo.fsgame_entry->currentText().toLatin1();
 
-	const char* new_gamename = dir.isEmpty()
-	                           ? globalGameComboConfiguration().basegame_dir
-	                           : dir.constData();
-
-	if ( !path_equal( new_gamename, gamename_get() ) ) {
-		if ( ConfirmModified( "Edit Project Settings" ) ) {
-			ScopeDisableScreenUpdates disableScreenUpdates( "Processing...", "Changing Game Name" );
-
-			EnginePath_Unrealise();
-
-			gamename_set( new_gamename );
-
-			EnginePath_Realise();
-		}
-	}
+	Game_setDirectory( dir.constData() );
 }
 typedef FreeCaller<void(int), GameImport> GameImportCaller;
 

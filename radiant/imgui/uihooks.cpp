@@ -139,12 +139,6 @@ CopiedString g_TextEditor_editorCommand;
 
 // ---- preferences ---------------------------------------------------------------------------------------
 
-void GameDialog_run(){
-	notYet( "Game selection dialog (the game from the global preferences is used)" );
-}
-void PreferencesDialog_showDialog(){ notYet( "Preferences" ); }
-void Game_constructPreferences( PreferencesPage& page ){
-}
 void theme_construct(){
 }
 void theme_construct_menu( Menu* menu ){

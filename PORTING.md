@@ -221,6 +221,14 @@ Done:
   Tesselation" box of the surface inspector, done there. The patch and prefab dialogs
   (`radiant/imgui/patchdialogs.cpp`): patch density, patch deform, cap (text in place of the Qt
   pictures), patch thicken, and the sides of brush prefabs. Return accepts, Escape cancels.
+- Preferences (`radiant/imgui/preferences.cpp`, P): the core's pages (`PreferencesDialog_constructTree`)
+  recorded by an ImGui `PreferencesPageBuilder` once, as a tree of pages and a page of controls. The
+  controls read the current values each time the dialog opens; OK applies them all, saves and asks for a
+  restart if needed (as Qt); Clean resets the preferences and quits. The game selection at startup
+  (`GameDialog_run`) shows the "Game settings" page. The mod selection (Game page: base game, known mod,
+  custom fs_game with a list of the engine path's directories) moved without UI to `gamecombo.h/.cpp`,
+  used by the Qt page too. Differences: path entries have no browse button (no ImGui file dialog yet),
+  the window layout choice shows names instead of pictures.
 
 ### Phase 4: plugins and removing Qt
 
