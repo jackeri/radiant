@@ -1137,6 +1137,7 @@ void TextureClipboard_textureSelected( const char* shader );
 
 void TextureBrowser_Construct(){
 	TextureBrowser_constructUI();
+	GlobalCommands_insert( "ToggleTextures", makeCallbackF( TextureBrowser_toggleShow ), Shortcut( "T" ) );
 	GlobalCommands_insert( "TagSearchUntagged", makeCallbackF( TextureBrowser_showUntagged ) );
 	GlobalCommands_insert( "TagCopy", makeCallbackF( TextureBrowser_copyTag ) );
 	GlobalCommands_insert( "TagPaste", makeCallbackF( TextureBrowser_pasteTag ) );

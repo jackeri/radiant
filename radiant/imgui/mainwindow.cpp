@@ -125,7 +125,7 @@ void ImGuiViewWindow::draw(){
 		m_focusRequested = false;
 	}
 	ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 0, 0 ) );
-	const bool visible = ImGui::Begin( id, nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
+	const bool visible = ImGui::Begin( id, nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNavInputs );
 	ImGui::PopStyleVar();
 
 	const bool focused = ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows );
@@ -327,6 +327,7 @@ CopiedString g_statusText[c_status__count];
 MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this ) ){
 	m_nCurrentStyle = eRegular;
 
+	user_shortcuts_init();
 	register_shortcuts();
 
 	// the entity module calls it on every key change; the entity inspector will redraw from it
@@ -374,11 +375,14 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	AddGridChangeCallback( SetGridStatusCaller( *this ) );
 	AddGridChangeCallback( FreeCaller<void(), XY_UpdateAllWindows>() );
 
+	MainMenu_create();
+
 	AutoSaveTimer_enable( true );
 }
 
 MainFrame::~MainFrame(){
 	AutoSaveTimer_enable( false );
+	Shortcuts_releaseAll();
 
 	TextureWindow_destroy();
 	for ( ImGuiViewWindow* window : { &g_camWindow, &g_xyWindow, &g_texWindow } ) {
@@ -388,6 +392,8 @@ MainFrame::~MainFrame(){
 	}
 	delete std::exchange( m_pXYWnd, nullptr );
 	CamWnd_delete( std::exchange( m_pCamWnd, nullptr ) );
+
+	user_shortcuts_save();
 }
 
 void MainFrame::RedrawStatusText(){
@@ -585,12 +591,15 @@ static void StatusBar_draw(){
 }
 
 void MainWindow_focusLost(){
+	Shortcuts_releaseAll();
 	g_camWindow.focusLost();
 	g_xyWindow.focusLost();
 	g_texWindow.focusLost();
 }
 
 void MainWindow_draw(){
+	Shortcuts_frame();
+	MainMenu_draw();
 	StatusBar_draw();
 
 	const ImGuiID dockspace = ImGui::DockSpaceOverViewport( 0, ImGui::GetMainViewport() );

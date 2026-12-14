@@ -34,6 +34,8 @@
 
 #include "qtmisc.h"
 
+#include <QMenuBar>
+
 #include "generic/vector.h"
 #include "os/path.h"
 
@@ -137,6 +139,7 @@ void KeyEvent_disconnect( const char* name ){
 
 
 void QtMenu::insert( QAction* action ){
+	m_last = action;
 	m_menu->insertAction( m_before, action );
 	if ( m_inserted != nullptr )
 		m_inserted->push_back( action );
@@ -193,6 +196,13 @@ void QtMenu::addSeparator(){
 	insert( action );
 }
 
+void QtMenu::setTooltip( const char* text ){
+	if ( m_last != nullptr ) {
+		m_last->setToolTip( text );
+		m_menu->setToolTipsVisible( true );
+	}
+}
+
 void QtMenu::addDynamic( const Callback<void(Menu&)>& build ){
 	// the section sits before an invisible marker; it is rebuilt each time the menu is about to show
 	auto *marker = new QAction( m_menu );
@@ -215,6 +225,24 @@ void QtMenu::addDynamic( const Callback<void(Menu&)>& build ){
 	rebuild(); // now too: commands in the section get their shortcuts at startup
 	QObject::connect( m_menu, &QMenu::aboutToShow, rebuild );
 }
+
+Menu* QtMenuBar::addMenu( const char* mnemonic ){
+	auto *menu = m_bar->addMenu( mnemonic );
+	menu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
+	return m_menus.emplace_back( std::make_unique<QtMenu>( menu ) ).get();
+}
+
+static void QtMenuBar_unsupported(){
+	ERROR_MESSAGE( "a menu bar holds menus only" );
+}
+void QtMenuBar::addCommand( const char*, const char*, Check ){ QtMenuBar_unsupported(); }
+void QtMenuBar::addToggle( const char*, const char* ){ QtMenuBar_unsupported(); }
+void QtMenuBar::addCallback( const char*, const Callback<void()>& ){ QtMenuBar_unsupported(); }
+void QtMenuBar::addLabel( const char* ){ QtMenuBar_unsupported(); }
+void QtMenuBar::addColour( const char*, const Callback<Vector3()>&, const Callback<void()>& ){ QtMenuBar_unsupported(); }
+void QtMenuBar::addSeparator(){ QtMenuBar_unsupported(); }
+void QtMenuBar::setTooltip( const char* ){ QtMenuBar_unsupported(); }
+void QtMenuBar::addDynamic( const Callback<void(Menu&)>& ){ QtMenuBar_unsupported(); }
 
 QAction* create_check_menu_item_with_mnemonic( QMenu* menu, const char* mnemonic, const char* commandName ){
 	auto *action = toggle_add_accelerator_( commandName );

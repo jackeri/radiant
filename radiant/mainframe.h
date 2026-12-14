@@ -201,6 +201,10 @@ void Radiant_Shutdown();
 void Paths_constructPreferences( class PreferencesPage& page );
 /// The once a second autosave check, running while the main window is.
 void AutoSaveTimer_enable( bool enable );
+/// Loads the user's shortcuts (shortcuts.ini, written back at once with any new commands).
+void user_shortcuts_init();
+void user_shortcuts_save();
+/// Activates the shortcuts of the commands that are in no menu.
 void register_shortcuts();
 void Exit();
 void OpenBugReportURL();

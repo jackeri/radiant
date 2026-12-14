@@ -7,6 +7,7 @@
 #pragma once
 
 #include <functional>
+#include <string>
 
 struct GLFWwindow;
 
@@ -29,3 +30,17 @@ bool UI_runModal( const std::function<bool()>& done );
 void MainWindow_draw();
 /// the main window lost the input focus (releases frozen pointers)
 void MainWindow_focusLost();
+
+// menus.cpp
+/// records the main menu (after the commands and the user's shortcuts) and activates its shortcuts
+void MainMenu_create();
+/// draws the main menu bar
+void MainMenu_draw();
+/// shortcut as shown in menus ("Cmd+S" on macOS)
+std::string Shortcut_displayText( const class Shortcut& shortcut );
+
+// shortcuts.cpp
+/// runs the shortcuts and key events of the keys pressed and released in this frame
+void Shortcuts_frame();
+/// releases the held keys of key events (the window lost the focus)
+void Shortcuts_releaseAll();

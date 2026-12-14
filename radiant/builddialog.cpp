@@ -45,7 +45,6 @@
 #include <QKeyEvent>
 
 
-void Build_refreshMenu( QMenu* menu );
 
 constexpr Qt::ItemFlags c_itemFlags = Qt::ItemIsSelectable | Qt::ItemIsEditable | Qt::ItemIsEnabled | Qt::ItemNeverHasChildren;
 constexpr Qt::ItemFlags c_itemFlagsDraggable = c_itemFlags | Qt::ItemIsDragEnabled;
@@ -110,8 +109,6 @@ void project_cell_edited( QTreeWidgetItem *item, ProjectList& projectList ){
 		//refresh command field
 		item->treeWidget()->currentItemChanged( item, nullptr );
 	}
-
-	Build_refreshMenu( g_bsp_menu );
 }
 
 
@@ -172,8 +169,6 @@ void commands_cell_edited( QTreeWidgetItem *item ){
 		item->setFlags( c_itemFlagsDraggable ); // note: calls this function again with upper condition
 		last_iter_append( item->treeWidget() );
 	}
-
-	Build_refreshMenu( g_bsp_menu );
 }
 
 class QTreeWidget_drag : public QTreeWidget
@@ -253,7 +248,6 @@ protected:
 				blockSignals( false );
 			}
 			m_projectList.m_changed = true;
-			Build_refreshMenu( g_bsp_menu );
 		}
 
 		QTreeWidget::rowsInserted( parent, start, end );
@@ -265,7 +259,6 @@ protected:
 			if ( event->matches( QKeySequence::StandardKey::Delete ) && x != project.end() ) {
 				m_projectList.m_changed = true;
 				project.erase( x );
-				Build_refreshMenu( g_bsp_menu );
 
 				const int id = indexOfTopLevelItem( item );
 				delete item;
@@ -277,7 +270,6 @@ protected:
 			else if ( event->matches( QKeySequence::StandardKey::Paste ) && !m_buildpair_copied.first.empty() ) {
 				m_projectList.m_changed = true;
 				project.insert( x, m_buildpair_copied );
-				Build_refreshMenu( g_bsp_menu );
 
 				insertTopLevelItem( indexOfTopLevelItem( item ), new_item( m_buildpair_copied.first.c_str() ) );
 			}
@@ -591,81 +583,13 @@ void DoBuildMenu(){
 			g_build_project.swap( bakProj );
 			g_lastExecutedBuild = std::next( g_build_project.cbegin(), bakLastIdx );
 			g_build_tools.swap( bakTools );
-			Build_refreshMenu( g_bsp_menu );
 		}
 	}
 	else if( ret == eIDNO ){//RESET
 		build_commands_clear();
 		LoadBuildMenu();
-
-		Build_refreshMenu( g_bsp_menu );
 	}
 	else if ( projectList.m_changed || g_tools_changed ) {
 		g_build_changed = true;
 	}
 }
-
-
-
-#include "qtutil/menu.h"
-#include "mainframe.h"
-#include "preferences.h"
-
-class BuildMenuItem
-{
-	/* using build index to pass build reference: it is okay for now, as we rebuild g_BuildMenuItems entirely on any modification
-	   using build name before was faulty design, as builds may have equal names */
-	const size_t m_buildIdx;
-public:
-	QAction* m_item{};
-	BuildMenuItem( size_t buildIdx ) : m_buildIdx( buildIdx ){
-	}
-	void run() const {
-		RunBSP( m_buildIdx );
-	}
-	typedef ConstMemberCaller<BuildMenuItem, void(), &BuildMenuItem::run> RunCaller;
-};
-
-typedef std::list<BuildMenuItem> BuildMenuItems;
-BuildMenuItems g_BuildMenuItems;
-
-
-QMenu* g_bsp_menu;
-
-void Build_constructMenu( QMenu* menu ){
-	size_t buildIdx{};
-	for ( const auto& [ name, commands ] : g_build_project )
-	{
-		g_BuildMenuItems.push_back( BuildMenuItem( buildIdx++ ) );
-		if ( is_separator( name, commands ) ) {
-			g_BuildMenuItems.back().m_item = menu->addSeparator();
-		}
-		else
-		{
-			g_BuildMenuItems.back().m_item = create_menu_item_with_mnemonic( menu, name.c_str(), BuildMenuItem::RunCaller( g_BuildMenuItems.back() ) );
-			{
-				QString str;
-				for( const BuildCommand& cmd : commands ){
-					str += cmd.c_str();
-					str += '\n';
-				}
-				str.truncate( str.size() - 1 );
-				g_BuildMenuItems.back().m_item->setToolTip( str );
-			}
-		}
-	}
-}
-
-
-void Build_refreshMenu( QMenu* menu ){
-	for ( const BuildMenuItem& item : g_BuildMenuItems )
-	{
-		menu->removeAction( item.m_item );
-	}
-
-	g_BuildMenuItems.clear();
-
-	Build_constructMenu( menu );
-}
-
-

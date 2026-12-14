@@ -95,18 +95,6 @@ void XYWnd::OnContextMenu(){
 
 // ---- commands and shortcuts (step 4) -------------------------------------------------------------------
 
-void command_connect_accelerator( const char* commandName ){
-}
-void command_disconnect_accelerator( const char* commandName ){
-}
-void toggle_add_accelerator( const char* commandName ){
-}
-void toggle_remove_accelerator( const char* name ){
-}
-void KeyEvent_connect( const char* name ){
-}
-void KeyEvent_disconnect( const char* name ){
-}
 void DoCommandListDlg(){ notYet( "Shortcuts dialog" ); }
 void PluginsMenu_populate(){
 }
@@ -239,8 +227,12 @@ bool FindTextureDialog_isOpen(){
 void FindTextureDialog_selectTexture( const char* name ){
 }
 void Layers_registerCommands(){
+	// the commands of the layers window, named by the menus and shortcuts.ini
+	GlobalCommands_insert( "ExpandSelectionToLayers", makeCallbackF( +[](){ notYet( "Layers" ); } ), Shortcut( "Ctrl+Q" ) );
+	GlobalCommands_insert( "LayersMenu", makeCallbackF( +[](){ notYet( "Layers" ); } ), Shortcut( "Shift+Q" ) );
 }
 void Layers_registerShortcuts(){
+	command_connect_accelerator( "LayersMenu" );
 }
 void FeedbackWindow_update( bool show ){
 }

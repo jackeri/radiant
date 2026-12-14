@@ -153,7 +153,19 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
    Qt entity inspector set it; the entity module calls it unconditionally).
    Not yet: keyboard input (step 4), the 2D view's entity menu and the texture browser's menu, tree,
    tags, filter and scroll bar (phase 3), the clipper cursor.
-4. Menus and shortcuts from the command registry; docking layout saved by ImGui.
+4. Menus and shortcuts (done). The main menu is defined once in the core (`radiant/mainmenu.cpp`, moved
+   from `mainframe.cpp`, through `Menu`); the Qt editor builds it with `QtMenuBar`/`QtMenu`, the ImGui
+   editor records it into a tree (`radiant/imgui/menus.cpp`) drawn every frame, dynamic sections rebuilt
+   when drawn. The build menu and Modify > Repeat became dynamic sections (no more Qt refresh code); `Menu`
+   gained `setTooltip` (build commands). Keyboard (`radiant/imgui/shortcuts.cpp`), as in the Qt editor: a
+   shortcut works once its command is in a menu or connected (`command_connect_accelerator`); key events
+   (camera movement) take keys pressed without modifiers, before the shortcuts, and swallow auto-repeat;
+   no shortcuts while typing in a field or while a menu or dialog is open, and the keyboard navigation of
+   ImGui windows keeps the arrows, Space, Return, Tab and Escape (the views take no navigation). Menus show
+   shortcuts with the macOS key names (Cmd, Option, Ctrl). The ImGui editor loads and saves
+   `shortcuts.ini` (`user_shortcuts_init/save` moved to `editor.cpp`); `ToggleTextures` is registered by
+   the core. The docking layout is saved by ImGui in `imgui.ini` (since step 2).
+   Not yet: the toolbar, the Plugins menu (phase 4), the layers commands (phase 3: they say so).
 
 ### Phase 3: panels, in priority order
 
@@ -204,4 +216,10 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
 - ImGui editor: SIGTERM quits like closing the window, without the save prompt (the map is not saved;
   preferences are). The clipboard holds map clippings as plain text, so copying between the Qt and ImGui
   editors does not work (the Qt editor uses its own clipboard format).
+- `shortcuts.ini` entries of commands that the running editor does not have (the other UI's, plugins not
+  loaded) are saved back unchanged; upstream dropped them.
+- The build menu is rebuilt when it is about to show, not when the build list is edited (a torn-off Qt
+  build menu keeps the old list until shown again); the same for Modify > Repeat.
+- ImGui editor: two commands on the same shortcut: the first by name runs (Qt runs none and reports an
+  ambiguous shortcut). Held keys repeat at ImGui's rate.
 - In-tree assimp is linked statically into `assmodel` (upstream: shared `libassimp_`); its `-Werror` is off.

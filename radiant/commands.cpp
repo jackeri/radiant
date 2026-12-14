@@ -136,6 +136,10 @@ void connect_accelerator( const char *name ){
 
 const char* const COMMANDS_VERSION = "1.0-gtk-accelnames";
 
+/// shortcuts.ini entries of commands this editor does not have (the other UI's, plugins not loaded): saved
+/// back unchanged, so that running one editor keeps the other's shortcuts
+static std::map<CopiedString, CopiedString> g_unregisteredShortcuts;
+
 void SaveCommandMap( const char* path ){
 	const auto strINI = StringStream( path, "shortcuts.ini" );
 
@@ -146,12 +150,13 @@ void SaveCommandMap( const char* path ){
 		file << '\n';
 		file << "[Commands]\n";
 
-		auto writeCommandMap = [&file]( const char* name, const Shortcut& accelerator ){
-			file << name << '=';
-			file << accelerator;
-			file << '\n';
+		std::map<CopiedString, CopiedString> lines = g_unregisteredShortcuts;
+		auto collect = [&lines]( const char* name, const Shortcut& accelerator ){
+			lines.insert_or_assign( name, accelerator.toString().c_str() );
 		};
-		GlobalShortcuts_foreach( writeCommandMap );
+		GlobalShortcuts_foreach( collect );
+		for ( const auto& [name, accelerator] : lines )
+			file << name << '=' << accelerator << '\n';
 	}
 }
 
@@ -197,6 +202,10 @@ void LoadCommandMap( const char* path ){
 			globalOutputStream() << "commands import: data version " << dataVersion << " is compatible with code version " << version << '\n';
 			ReadCommandMap visitor( ini );
 			GlobalShortcuts_foreach( visitor );
+			if ( const auto* commands = ini.getSection( "Commands" ) )
+				for ( const auto& [name, value] : *commands )
+					if ( g_shortcuts.find( name ) == g_shortcuts.end() )
+						g_unregisteredShortcuts.insert_or_assign( name, value );
 			globalOutputStream() << "parsed " << visitor.count() << " custom shortcuts\n";
 		}
 		else

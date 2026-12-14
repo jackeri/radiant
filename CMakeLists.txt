@@ -159,7 +159,7 @@ radiant_static_lib(mathlib SOURCES ${MATHLIB_SOURCES})
 set(RADIANTCORE_SOURCES
 	autosave brush brush_primit brushmanip brushmodule brushnode brushtokens brushxml build camwindow
 	clippertool colors commands console csg eclass eclass_def eclass_doom3 eclass_fgd eclass_xml editor entity
-	environment error feedback filetypes filters glwidget grid help image map modelwindow mru nullmodel parse
+	environment error feedback filetypes filters glwidget grid help image mainmenu map modelwindow mru nullmodel parse
 	patch patchmanip patchmodule plugin pluginapi pluginmanager points preferencedictionary preferences qe3 qgl
 	referencecache renderer renderstate scenegraph select selection selection_mtor_clip selection_mtor_drag
 	selection_mtor_rotate selection_mtor_scale selection_mtor_skew selection_mtor_translate selection_mtor_uv
@@ -194,7 +194,8 @@ if(glfw3_FOUND)
 	target_compile_definitions(imgui PRIVATE GL_SILENCE_DEPRECATION)
 	target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
 
-	add_executable(radiant-imgui radiant/imgui/main.cpp radiant/imgui/mainwindow.cpp radiant/imgui/uihooks.cpp)
+	add_executable(radiant-imgui radiant/imgui/main.cpp radiant/imgui/mainwindow.cpp radiant/imgui/menus.cpp
+		radiant/imgui/shortcuts.cpp radiant/imgui/uihooks.cpp)
 	target_include_directories(radiant-imgui PRIVATE ${CMAKE_SOURCE_DIR}/radiant)
 	target_link_libraries(radiant-imgui PRIVATE radiantcore imgui)
 else()

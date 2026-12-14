@@ -1,0 +1,22 @@
+/*
+   The main menu bar, built through the toolkit-free Menu (uimenu.h) by both UIs.
+
+   This file is part of radiant-imgui (GPL, see LICENSE).
+ */
+
+#pragma once
+
+class Menu;
+
+/// What differs between window layouts.
+struct MainMenuStyle
+{
+	bool viewToggles = false;     ///< View: show/hide the camera and the three 2D views (floating windows)
+	bool consoleItem = true;      ///< View: Console
+	bool texturesItem = true;     ///< View: Texture Browser
+	bool orthoViewTypes = true;   ///< View > Orthographic: switch the type of the single 2D view
+	void ( *pluginsMenu )( Menu& bar ) = nullptr; ///< adds the Plugins menu; null: none
+};
+
+/// Adds the menus to \p bar: each top-level menu is bar.addMenu().
+void MainMenu_construct( Menu& bar, const MainMenuStyle& style );

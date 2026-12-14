@@ -32,6 +32,7 @@
 
 #include <QMenu>
 #include <QToolBar>
+class QMenuBar;
 #include "math/vectorfwd.h"
 #include "string/stringfwd.h"
 #include "uimenu.h"
@@ -45,6 +46,7 @@ class QtMenu final : public Menu
 	QAction* m_before;                          // insert before this action; null appends
 	std::vector<QAction*>* m_inserted;          // records the actions of a dynamic section
 	std::vector<std::unique_ptr<QtMenu>> m_submenus;
+	QAction* m_last{};                          // the item added last
 	void insert( QAction* action );
 public:
 	explicit QtMenu( QMenu* menu, QAction* before = nullptr, std::vector<QAction*>* inserted = nullptr )
@@ -60,6 +62,29 @@ public:
 	void addColour( const char* mnemonic, const Callback<Vector3()>& getColour, const Callback<void()>& callback ) override;
 	Menu* addMenu( const char* mnemonic ) override;
 	void addSeparator() override;
+	void setTooltip( const char* text ) override;
+	void addDynamic( const Callback<void(Menu&)>& build ) override;
+};
+
+/// Menu whose top-level menus go to a QMenuBar: only addMenu() is supported.
+class QtMenuBar final : public Menu
+{
+	QMenuBar* m_bar;
+	std::vector<std::unique_ptr<QtMenu>> m_menus;
+public:
+	explicit QtMenuBar( QMenuBar* bar ) : m_bar( bar ){
+	}
+	QMenuBar* menuBar() const {
+		return m_bar;
+	}
+	Menu* addMenu( const char* mnemonic ) override;
+	void addCommand( const char* mnemonic, const char* commandName, Check check ) override;
+	void addToggle( const char* mnemonic, const char* toggleName ) override;
+	void addCallback( const char* mnemonic, const Callback<void()>& callback ) override;
+	void addLabel( const char* text ) override;
+	void addColour( const char* mnemonic, const Callback<Vector3()>& getColour, const Callback<void()>& callback ) override;
+	void addSeparator() override;
+	void setTooltip( const char* text ) override;
 	void addDynamic( const Callback<void(Menu&)>& build ) override;
 };
 

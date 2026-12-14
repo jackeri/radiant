@@ -818,5 +818,4 @@ void TextureBrowser_constructUI(){
 	GlobalCommands_insert( "TagAdd", makeCallbackF( TextureBrowser_addTag ) );
 	GlobalCommands_insert( "TagRename", makeCallbackF( TextureBrowser_renameTag ) );
 	GlobalCommands_insert( "TagDelete", makeCallbackF( TextureBrowser_deleteTag ) );
-	GlobalCommands_insert( "ToggleTextures", makeCallbackF( TextureBrowser_toggleShow ), Shortcut( "T" ) );
 }

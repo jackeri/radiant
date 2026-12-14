@@ -269,3 +269,31 @@ void Build_runRecentExecutedBuild(){
 	if( !g_build_project.empty() )
 		RunBSP( Project_find( g_build_project, g_lastExecutedBuild ) );
 }
+
+
+#include "uimenu.h"
+
+void Build_constructMenu( Menu* menu ){
+	menu->addDynamic( makeCallbackF( +[]( Menu& section ){
+		// a build is passed by index: the items are rebuilt from the project every time
+		static std::list<size_t> s_indices; // grows only: the callbacks point into it
+		while ( s_indices.size() < g_build_project.size() )
+			s_indices.push_back( s_indices.size() );
+		auto index = s_indices.cbegin();
+		for ( const auto& [ name, commands ] : g_build_project )
+		{
+			if ( is_separator( name, commands ) ) {
+				section.addSeparator();
+			}
+			else
+			{
+				section.addCallback( name.c_str(), ConstPointerCaller<size_t, void(), +[]( const size_t* buildIdx ){ RunBSP( *buildIdx ); }>( &*index ) );
+				StringOutputStream tooltip( 256 );
+				for ( const BuildCommand& cmd : commands )
+					tooltip << ( tooltip.empty() ? "" : "\n" ) << cmd.c_str();
+				section.setTooltip( tooltip.c_str() );
+			}
+			++index;
+		}
+	} ) );
+}

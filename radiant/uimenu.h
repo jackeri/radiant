@@ -32,6 +32,8 @@ public:
 	virtual void addColour( const char* mnemonic, const Callback<Vector3()>& getColour, const Callback<void()>& callback ) = 0;
 	virtual Menu* addMenu( const char* mnemonic ) = 0;
 	virtual void addSeparator() = 0;
+	/// Tooltip of the item added last.
+	virtual void setTooltip( const char* text ) = 0;
 	/// Items that change while the editor runs (recent files, current grid size): \p build adds them, and runs
 	/// again every time the menu is shown.
 	virtual void addDynamic( const Callback<void(Menu&)>& build ) = 0;

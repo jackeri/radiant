@@ -773,6 +773,17 @@ void Misc_registerShortcuts(){
 }
 
 
+void user_shortcuts_init(){
+	const auto path = StringStream( SettingsPath_get(), g_pGameDescription->mGameFile, '/' );
+	LoadCommandMap( path );
+	SaveCommandMap( path );
+}
+
+void user_shortcuts_save(){
+	const auto path = StringStream( SettingsPath_get(), g_pGameDescription->mGameFile, '/' );
+	SaveCommandMap( path );
+}
+
 void register_shortcuts(){
 //	Patch_registerShortcuts();
 	Grid_registerShortcuts();

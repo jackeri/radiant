@@ -108,6 +108,11 @@ public:
 	void setValue( const char *section, const char *key, const char *value ){
 		m_sections[ section ][ key ] = value;
 	}
+	/// the keys and values of \p section; null if there is none
+	const std::map<CopiedString, CopiedString>* getSection( const char *section ) const {
+		const auto it = m_sections.find( section );
+		return it == m_sections.end() ? nullptr : &it->second;
+	}
 	std::optional<const char*> getValue( const char *section, const char *key ) const {
 		if( auto sec = m_sections.find( section ); sec != m_sections.cend() )
 			if( auto k = sec->second.find( key ); k != sec->second.cend() )

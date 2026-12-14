@@ -37,6 +37,5 @@ void Build_runRecentExecutedBuild();
 /// the build menu editor ("Customize...")
 void DoBuildMenu();
 
-// Qt UI
-void Build_constructMenu( class QMenu* menu );
-extern QMenu* g_bsp_menu;
+/// The builds, as a section of \p menu rebuilt every time it shows.
+void Build_constructMenu( class Menu* menu );
