@@ -16,35 +16,6 @@
 #include "entity.h"
 
 
-CopiedString GetCommonShader( const char* name ){
-	const char* gotShader = g_pGameDescription->getKeyValue( StringStream<32>( "shader_", name ) );
-	if( !string_empty( gotShader ) ){
-		return gotShader;
-	}
-	else{
-		if( string_empty( g_pGameDescription->getKeyValue( "show_wads" ) ) ){
-			const char* commonDir = g_pGameDescription->getKeyValue( "common_shaders_dir" );
-			if( string_empty( commonDir ) )
-				commonDir = "common/";
-			return StringStream<64>( "textures/", commonDir, name ).c_str();
-		}
-		else{
-			return StringStream<64>( "textures/", name ).c_str();
-		}
-	}
-}
-
-void SetCommonShader( const char* name ){
-	UndoableCommand undo( "textureNameSetSelected" );
-	Select_SetShader( GetCommonShader( name ).c_str() );
-}
-
-
-const char* GetCaulkShader(){
-	static const char* caulk_shader = string_clone( GetCommonShader( "caulk" ).c_str() );
-	return caulk_shader;
-}
-
 class CommonFunc
 {
 public:

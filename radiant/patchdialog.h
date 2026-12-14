@@ -24,11 +24,3 @@
 class QGroupBox* patch_tesselation_create();
 void patch_tesselation_update();
 
-namespace scene
-{
-class Graph;
-}
-
-void Scene_PatchTranslateTexture_Selected( scene::Graph& graph, float s, float t );
-void Scene_PatchRotateTexture_Selected( scene::Graph& graph, float angle );
-void Scene_PatchScaleTexture_Selected( scene::Graph& graph, float s, float t );

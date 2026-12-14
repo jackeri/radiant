@@ -38,8 +38,7 @@
 
 #include "ifilesystem.h"
 
-#include <QWidget>
-#include <QMessageBox>
+#include "uidialogs.h"
 
 #include "stream/textfilestream.h"
 #include "commandlib.h"
@@ -130,14 +129,12 @@ bool ConfirmModified( const char* title ){
 		return true;
 	}
 
-	const QMessageBox::StandardButton result =
-		QMessageBox::question( MainFrame_getWindow(), title,
-		                       "The current map has changed since it was last saved.\nDo you want to save the current map before continuing?",
-		                       QMessageBox::StandardButton::Save | QMessageBox::StandardButton::Discard | QMessageBox::StandardButton::Cancel );
-	if ( result == QMessageBox::StandardButton::Cancel ) {
+	const ESaveChanges result = ui_saveChangesDialog( title,
+		"The current map has changed since it was last saved.\nDo you want to save the current map before continuing?" );
+	if ( result == ESaveChanges::cancel ) {
 		return false;
 	}
-	if ( result == QMessageBox::StandardButton::Save ) {
+	if ( result == ESaveChanges::save ) {
 		if ( Map_Unnamed( g_map ) ) {
 			return Map_SaveAs();
 		}
@@ -146,7 +143,7 @@ bool ConfirmModified( const char* title ){
 			return Map_Save();
 		}
 	}
-	return true; // QMessageBox::StandardButton::Discard
+	return true; // ESaveChanges::discard
 }
 
 void build_init_variables(){
@@ -259,12 +256,4 @@ void RunBSP( size_t buildIdx ){
 // =============================================================================
 // Sys_ functions
 
-void Sys_SetTitle( const char *text, bool modified ){
-	auto title = StringStream( text );
-
-	if ( modified ) {
-		title << " *";
-	}
-
-	MainFrame_getWindow()->setWindowTitle( title.c_str() );
-}
+// Sys_SetTitle is implemented by the UI

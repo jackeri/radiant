@@ -424,7 +424,8 @@ bool color_dialog( QWidget *parent, Vector3& color, const char* title ){
 }
 
 // font is a font file path (empty or "Myriad Pro": the bundled font)
-bool OpenGLFont_dialog( QWidget *parent, const char* font, const int size, CopiedString &newfont, int &newsize ){
+bool OpenGLFont_dialog( const char* font, const int size, CopiedString &newfont, int &newsize ){
+	QWidget *parent = MainFrame_getWindow();
 	const QString file = QFileDialog::getOpenFileName( parent, "OpenGL Font File", font,
 		"Fonts (*.ttf *.otf *.ttc);;All files (*)" );
 	if( file.isEmpty() )
@@ -472,4 +473,42 @@ const char* ui_fileDialog( bool open, const char* title, const char* path, const
 
 bool ui_colorDialog( Vector3& color, const char* title ){
 	return color_dialog( MainFrame_getWindow(), color, title );
+}
+
+#include <QMessageBox>
+
+ESaveChanges ui_saveChangesDialog( const char* title, const char* text ){
+	switch ( QMessageBox::question( MainFrame_getWindow(), title, text,
+	                                QMessageBox::StandardButton::Save | QMessageBox::StandardButton::Discard | QMessageBox::StandardButton::Cancel ) )
+	{
+	case QMessageBox::StandardButton::Save:
+		return ESaveChanges::save;
+	case QMessageBox::StandardButton::Discard:
+		return ESaveChanges::discard;
+	default:
+		return ESaveChanges::cancel;
+	}
+}
+
+#include <string>
+
+void PluginAPI_setDialogs( _QERFuncTable_1& table ){
+	// The plugin API's window handles are QWidget* while the UI is Qt.
+	table.m_pfnMessageBox = []( void* parent, const char* text, const char* caption, EMessageBoxType type, int buttons ){
+		return qt_MessageBox( static_cast<QWidget*>( parent ), text, caption, type, buttons );
+	};
+	table.m_pfnFileDialog = []( void* parent, bool open, const char* title, const char* path, const char* pattern, bool want_load, bool want_import, bool want_save ){
+		return file_dialog( static_cast<QWidget*>( parent ), open, title, path, pattern, want_load, want_import, want_save );
+	};
+	table.m_pfnColorDialog = []( void* parent, Vector3& color, const char* title ){
+		return color_dialog( static_cast<QWidget*>( parent ), color, title );
+	};
+	table.m_pfnDirDialog = []( void* parent, const char* path ) -> const char* {
+		static std::string s_result;
+		const QString dir = dir_dialog( static_cast<QWidget*>( parent ), path != nullptr ? QString::fromUtf8( path ) : QString() );
+		if ( dir.isEmpty() )
+		return nullptr;
+		s_result = dir.toUtf8().constData();
+		return s_result.c_str();
+	};
 }

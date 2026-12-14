@@ -29,7 +29,6 @@
 #include "mainframe.h"
 #include "camwindow.h"
 #include "xywindow.h"
-#include <QWidget>
 
 ClipperPoints g_clipper_points;
 bool g_clipper_flipped = false;
@@ -92,13 +91,7 @@ void Clipper_SelectionChanged( const Selectable& selectable ){
 
 
 void Clipper_modeChanged( bool isClipper ){
-	if( g_pParentWnd ){
-		g_pParentWnd->forEachXYWnd( [isClipper]( XYWnd* xywnd ){
-			isClipper? xywnd->GetWidget()->setCursor( Qt::CursorShape::PointingHandCursor ) : xywnd->GetWidget()->unsetCursor();
-		} );
-		if( g_pParentWnd->GetCamWnd() )
-			isClipper? CamWnd_getWidget( *g_pParentWnd->GetCamWnd() )->setCursor( Qt::CursorShape::PointingHandCursor ) : CamWnd_getWidget( *g_pParentWnd->GetCamWnd() )->unsetCursor();
-	}
+	ClipperViews_setCursor( isClipper );
 
 	if( g_clipper_resetFlip )
 		g_clipper_flipped = false;

@@ -37,5 +37,8 @@ TextOutputStream& getSysPrintErrorStream();
 
 class QWidget* Console_constructWindow();
 
+/// Implemented by the UI: shows console text. \p newline: \p buf contains a line end.
+void Console_write( int level, const char* buf, std::size_t length, bool newline );
+
 // will open/close the log file based on the parameter
 void Sys_LogFile( bool enable );

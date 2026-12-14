@@ -84,12 +84,27 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
      the Qt list window is `feedbackdialog.cpp`.
    - `ToggleItem` (`libs/toggleitem.h`), the import/export callers (`radiant/importexport.h`) and
      `commands.h` no longer pull in Qt.
-   Remaining: 58 of 93 `radiant/*.cpp` compile without Qt headers (all except `plugintoolbar.cpp`, which is
-   Qt UI). They still call about 100 functions defined in Qt files. Core logic to split out of: `mainframe`
-   (paths, status bar text), `map`, `qe3`, `select`, `patchmanip`, `clippertool`, `commands`, `console`
-   (logging), `textures`, `plugin`, and the core parts of the views (`camwindow`, `xywindow`,
-   `texwindow`, `modelwindow`, `surfacedialog`, `filterbar`). The rest are UI functions the ImGui shell
-   implements.
+   - Hooks the core calls and each UI implements, declared next to their core users under "implemented
+     by the UI": console output (`Console_write`; the Qt widget is `consolewidget.cpp`), the save prompt
+     (`ui_saveChangesDialog`), the shortcut editor (`DoCommandListDlg`, Qt: `commandlistdialog.cpp`), the
+     plugin API dialogs (`PluginAPI_setDialogs`), the map, select, patch and CSG dialogs (`DoMapInfo`,
+     `DoFind`, `DoRotateDlg`, `DoScaleDlg`, `DoNewPatchDlg`, `DoCapDlg`, `DoPatchDeformDlg`,
+     `DoPatchThickenDlg`, `CSG_Tool`; Qt: `qtdialogs.cpp`, the work they do is in the core), the wait
+     window of long operations (`WaitWindow_*`), quitting, the engine path prompt, the clipper cursor and
+     the window toggles (`mainframe.h`), and the surface inspector's window (`surfacedialog.h`).
+   - `editor.cpp` holds the core of the former `mainframe.cpp`: paths, game name and mode, module loading,
+     startup and shutdown, screen updates, the status text, the autosave timer (a `MainLoopTimer`) and
+     the global commands. `surfaceinspector.cpp` holds the core of the surface inspector: selected texture
+     values, the texture commands, copying and pasting textures. Patch tesselation and patch texture
+     functions moved to `patchmanip.cpp`, the common shaders (`GetCommonShader`, caulk) to `select.cpp`.
+   - `OpenURL` starts `open`/`xdg-open` (`ShellExecute` on Windows) instead of going through Qt.
+   - Text combos whose items are known only after the game loads (texture compression) use
+     `appendDeferredCombo`.
+   Remaining: 70 of 97 `radiant/*.cpp` compile without Qt headers (all except `plugintoolbar.cpp` among
+   the files meant to be core). They still call core functions defined in the Qt views and browsers:
+   `camwindow` (camera position and angles, `g_camwindow_globals`), `xywindow` (current view type, origin,
+   `g_xywindow_globals`), `texwindow` (selected shader, background colour), `modelwindow`, `build` (build
+   menu variables and commands). The other functions they call from Qt files are the UI hooks above.
 2. `radiant-imgui` skeleton: GLFW window, ImGui docking, GL functions through `glfwGetProcAddress`, the
    main loop timers driven by the GLFW loop, a console window; starts the core and loads a map.
 3. Views: camera, the 2D views and the texture browser render into framebuffers shown as ImGui windows;

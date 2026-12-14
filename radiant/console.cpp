@@ -23,19 +23,13 @@
 
 #include <ctime>
 
-#include "gtkutil/accelerator.h"
-#include "gtkutil/messagebox.h"
+#include "uidialogs.h"
 #include "stream/stringstream.h"
 
 #include "version.h"
 #include "aboutmsg.h"
 #include "mainframe.h"
 
-#include <QPlainTextEdit>
-#include <QContextMenuEvent>
-#include <QMenu>
-#include <QApplication>
-#include <QClipboard>
 
 #ifndef WIN32
 #include <unistd.h> // write()
@@ -67,7 +61,7 @@ void Sys_LogFile( bool enable ){
 			                     << "This is NetRadiant '" RADIANT_VERSION "' compiled " __DATE__ "\n" RADIANT_ABOUTMSG "\n";
 		}
 		else{
-			qt_MessageBox( 0, "Failed to create log file, check write permissions in Radiant directory.\n",
+			ui_messageBox( "Failed to create log file, check write permissions in Radiant directory.\n",
 			                "Console logging", EMessageBoxType::Error );
 		}
 	}
@@ -80,60 +74,6 @@ void Sys_LogFile( bool enable ){
 		g_hLogFile = 0;
 	}
 }
-
-QPlainTextEdit* g_console = 0;
-
-class QPlainTextEdit_console : public QPlainTextEdit
-{
-protected:
-	void contextMenuEvent( QContextMenuEvent *event ) override {
-		QMenu *menu = createStandardContextMenu();
-		connect( menu->addAction( "Copy All" ), &QAction::triggered, [this](){ QApplication::clipboard()->setText( toPlainText() ); } );
-		connect( menu->addAction( "Clear" ), &QAction::triggered, this, &QPlainTextEdit::clear );
-		menu->exec( event->globalPos() );
-		delete menu;
-	}
-};
-
-
-QWidget* Console_constructWindow(){
-	QPlainTextEdit *text = new QPlainTextEdit_console();
-	text->setReadOnly( true );
-	text->setUndoRedoEnabled( false );
-	text->setMinimumHeight( 10 );
-	text->setFocusPolicy( Qt::FocusPolicy::NoFocus );
-
-	{
-		g_console = text;
-
-		//globalExtendedASCIICharacterSet().print();
-
-		text->connect( text, &QObject::destroyed, [](){ g_console = nullptr; } );
-	}
-
-	return text;
-}
-
-//#pragma GCC push_options
-//#pragma GCC optimize ("O0")
-
-class GtkTextBufferOutputStream : public TextOutputStream
-{
-	QPlainTextEdit* textBuffer;
-public:
-	GtkTextBufferOutputStream( QPlainTextEdit* textBuffer ) : textBuffer( textBuffer ) {
-	}
-	std::size_t
-#ifdef __GNUC__
-//__attribute__((optimize("O0")))
-#endif
-	write( const char* buffer, std::size_t length ) override {
-		textBuffer->insertPlainText( QString::fromLatin1( buffer, length ) );
-		return length;
-	}
-};
-
-//#pragma GCC pop_options
 
 std::size_t Sys_Print( int level, const char* buf, std::size_t length ){
 	const bool contains_newline = std::find( buf, buf + length, '\n' ) != buf + length;
@@ -167,42 +107,7 @@ std::size_t Sys_Print( int level, const char* buf, std::size_t length ){
 		}
 #endif
 
-		if ( g_console != 0 ) {
-			g_console->moveCursor( QTextCursor::End ); // must go before setCurrentCharFormat() & insertPlainText()
-
-			{
-				QTextCharFormat format = g_console->currentCharFormat();
-				switch ( level )
-				{
-				case SYS_WRN:
-					format.setForeground( QColor( 255, 127, 0 ) );
-					break;
-				case SYS_ERR:
-					format.setForeground( QColor( 255, 0, 0 ) );
-					break;
-				case SYS_STD:
-				case SYS_VRB:
-				default:
-					format.clearForeground();
-					break;
-				}
-				g_console->setCurrentCharFormat( format );
-			}
-
-			{
-				GtkTextBufferOutputStream textBuffer( g_console );
-				textBuffer << StringRange( buf, length );
-			}
-
- 			if ( contains_newline ) {
-				g_console->ensureCursorVisible();
-
-				// update console widget immediately if we're doing something time-consuming
-				if ( !ScreenUpdates_Enabled() && g_console->isVisible() ) {
-					ScreenUpdates_process();
-				}
-			}
- 		}
+		Console_write( level, buf, length, contains_newline );
 	}
 	return length;
 }

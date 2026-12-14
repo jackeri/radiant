@@ -23,6 +23,26 @@
 
 #include "command.h"
 #include "generic/callback.h"
+#include "string/string.h"
+#include <map>
+
+struct ShortcutValue{
+	Shortcut accelerator;
+	const Shortcut accelerator_default;
+	int type; // 0 = !isRegistered, 1 = command, 2 = toggle
+	ShortcutValue( const Shortcut& a ) : accelerator( a ), accelerator_default( a ), type( 0 ){
+	}
+};
+typedef std::map<CopiedString, ShortcutValue> Shortcuts;
+
+extern Shortcuts g_shortcuts;
+
+template<typename Functor>
+void GlobalShortcuts_foreach( Functor& functor ){
+	for ( auto& [name, shortcut] : g_shortcuts )
+		functor( name.c_str(), shortcut.accelerator );
+}
+
 
 
 const Shortcut& GlobalShortcuts_insert( const char* name, const Shortcut& accelerator = {} );
@@ -45,6 +65,11 @@ void toggle_add_accelerator( const char* commandName );
 void toggle_remove_accelerator( const char* name );
 
 
+/// Activates or removes the shortcut of a registered command or toggle.
+void connect_accelerator( const char *name );
+void disconnect_accelerator( const char *name );
+
+// implemented by the UI: the shortcut editor
 void DoCommandListDlg();
 
 void LoadCommandMap( const char* path );

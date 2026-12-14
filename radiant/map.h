@@ -26,6 +26,8 @@
 #include "signal/signalfwd.h"
 #include "string/stringfwd.h"
 #include "math/vectorfwd.h"
+#include "string/string.h"
+#include <map>
 
 class Map;
 extern Map g_map;
@@ -135,6 +137,13 @@ void Map_Traverse( scene::Node& root, const scene::Traversable::Walker& walker )
 
 
 void SelectBrush( int entitynum, int brushnum );
+/// Entity and brush numbers of the last selected brush, as SelectBrush takes them.
+void GetSelectionIndex( int *ent, int *brush );
+
+typedef std::map<CopiedString, std::size_t> EntityBreakdown;
+/// Number of entities per class name.
+void Scene_EntityBreakdown( EntityBreakdown& entitymap );
+void Scene_CountStuff( int& ents_ingame, int& groupents, int& groupents_ingame );
 
 extern CopiedString g_strLastMap;
 extern bool g_bLoadLastMap;

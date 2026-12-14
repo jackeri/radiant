@@ -26,6 +26,3 @@
 
 void create_filter_toolbar( class QToolBar *toolbar );
 
-CopiedString GetCommonShader( const char* name );
-
-const char* GetCaulkShader();

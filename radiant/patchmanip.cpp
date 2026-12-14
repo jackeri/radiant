@@ -20,6 +20,7 @@
  */
 
 #include "patchmanip.h"
+#include "uidialogs.h"
 
 #include "debugging/debugging.h"
 
@@ -32,22 +33,19 @@
 #include "generic/callback.h"
 
 #include "texturelib.h"
-#include "gtkutil/image.h"
 #include "map.h"
 #include "mainframe.h"
 #include "commands.h"
-#include "gtkmisc.h"
-#include "uidialogs.h"
+#include "uimenu.h"
 #include "texwindow.h"
 #include "xywindow.h"
 #include "select.h"
 #include "patch.h"
 #include "grid.h"
-#include "patchdialog.h"
 
 PatchCreator* g_patchCreator = 0;
 
-void Scene_PatchConstructPrefab( scene::Graph& graph, const AABB aabb, const char* shader, EPatchPrefab eType, int axis, std::size_t width = 3, std::size_t height = 3, bool redisperse = false ){
+void Scene_PatchConstructPrefab( scene::Graph& graph, const AABB aabb, const char* shader, EPatchPrefab eType, int axis, std::size_t width, std::size_t height, bool redisperse ){
 	scene::Path path;
 	if( GlobalSelectionSystem().countSelected() != 0 ){ // find container from selection
 		scene::Instance& instance = GlobalSelectionSystem().ultimateSelected();
@@ -392,7 +390,6 @@ AABB PatchCreator_getBounds(){
 	return AABB( Vector3( 0, 0, 0 ), Vector3( 64, 64, 64 ) );
 }
 
-void DoNewPatchDlg( EPatchPrefab prefab, int minrows, int mincols, int defrows, int defcols, int maxrows, int maxcols );
 
 void Patch_XactCylinder(){
 	UndoableCommand undo( "patchCreateXactCylinder" );
@@ -556,7 +553,6 @@ void Patch_Transpose(){
 	Scene_PatchTranspose_Selected( GlobalSceneGraph() );
 }
 
-void DoCapDlg();
 
 void Patch_Cap(){
 	// FIXME: add support for patch cap creation
@@ -600,7 +596,6 @@ void Patch_CapTexture(){
 void Patch_FitTexture(){
 }
 
-void DoPatchDeformDlg();
 
 void Patch_Deform(){
 	UndoableCommand undo( "patchDeform" );
@@ -608,7 +603,6 @@ void Patch_Deform(){
 	DoPatchDeformDlg();
 }
 
-void DoPatchThickenDlg();
 
 void Patch_Thicken(){
 	UndoableCommand undo( "patchThicken" );
@@ -731,10 +725,6 @@ void Patch_registerCommands(){
 	GlobalCommands_insert( "PatchThicken", makeCallbackF( Patch_Thicken ), Shortcut( "Ctrl+T" ) );
 }
 
-void Patch_constructToolbar( QToolBar* toolbar ){
-	toolbar_append_button( toolbar, "Put caps on the current patch", "curve_cap.png", "CapCurrentCurve" );
-}
-
 void Patch_constructMenu( Menu* menu ){
 	create_menu_item_with_mnemonic( menu, "Simple Patch Mesh...", "SimplePatchMesh" );
 	create_menu_item_with_mnemonic( menu, "Bevel", "PatchBevel" );
@@ -813,211 +803,6 @@ void Patch_constructMenu( Menu* menu ){
 	create_menu_item_with_mnemonic( menu, "Deform...", "PatchDeform" );
 	create_menu_item_with_mnemonic( menu, "Thicken...", "PatchThicken" );
 }
-
-
-#include "gtkutil/dialog.h"
-#include "gtkutil/spinbox.h"
-
-#include <QDialog>
-#include "gtkutil/combobox.h"
-#include <QCheckBox>
-#include <QFormLayout>
-#include <QDialogButtonBox>
-#include <QButtonGroup>
-#include <QRadioButton>
-
-void DoNewPatchDlg( EPatchPrefab prefab, int minrows, int mincols, int defrows, int defcols, int maxrows, int maxcols ){
-	QDialog dialog( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
-	dialog.setWindowTitle( "Patch density" );
-
-	auto *width = new ComboBox;
-	auto *height = new ComboBox;
-	auto *redisperseCheckBox = new QCheckBox( "Square" );
-
-	{
-		auto *form = new QFormLayout( &dialog );
-		form->setSizeConstraint( QLayout::SizeConstraint::SetFixedSize );
-		{
-			{
-#define D_ITEM( x ) if ( x >= mincols && ( !maxcols || x <= maxcols ) ) width->addItem( # x )
-				D_ITEM( 3 );
-				D_ITEM( 5 );
-				D_ITEM( 7 );
-				D_ITEM( 9 );
-				D_ITEM( 11 );
-				D_ITEM( 13 );
-				D_ITEM( 15 );
-				D_ITEM( 17 );
-				D_ITEM( 19 );
-				D_ITEM( 21 );
-				D_ITEM( 23 );
-				D_ITEM( 25 );
-				D_ITEM( 27 );
-				D_ITEM( 29 );
-				D_ITEM( 31 ); // MAX_PATCH_SIZE is 32, so we should be able to do 31...
-#undef D_ITEM
-				form->addRow( "Width:", width );
-			}
-			{
-#define D_ITEM( x ) if ( x >= minrows && ( !maxrows || x <= maxrows ) ) height->addItem( # x )
-				D_ITEM( 3 );
-				D_ITEM( 5 );
-				D_ITEM( 7 );
-				D_ITEM( 9 );
-				D_ITEM( 11 );
-				D_ITEM( 13 );
-				D_ITEM( 15 );
-				D_ITEM( 17 );
-				D_ITEM( 19 );
-				D_ITEM( 21 );
-				D_ITEM( 23 );
-				D_ITEM( 25 );
-				D_ITEM( 27 );
-				D_ITEM( 29 );
-				D_ITEM( 31 ); // MAX_PATCH_SIZE is 32, so we should be able to do 31...
-#undef D_ITEM
-				form->addRow( "Height:", height );
-			}
-
-			if( prefab != EPatchPrefab::Plane ){
-				redisperseCheckBox->setToolTip( "Redisperse columns & rows" );
-				form->addWidget( redisperseCheckBox );
-			}
-		}
-		{
-			auto *buttons = new QDialogButtonBox( QDialogButtonBox::StandardButton::Ok | QDialogButtonBox::StandardButton::Cancel );
-			form->addWidget( buttons );
-			QObject::connect( buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept );
-			QObject::connect( buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject );
-		}
-	}
-
-	// Initialize dialog
-	width->setCurrentIndex( ( defcols - mincols ) / 2 );
-	height->setCurrentIndex( ( defrows - minrows ) / 2 );
-
-	if ( dialog.exec() ) {
-		const int w = width->currentIndex() * 2 + mincols;
-		const int h = height->currentIndex() * 2 + minrows;
-		const bool redisperse = redisperseCheckBox->isChecked();
-		Scene_PatchConstructPrefab( GlobalSceneGraph(), PatchCreator_getBounds(), TextureBrowser_GetSelectedShader(), prefab, GlobalXYWnd_getCurrentViewType(), w, h, redisperse );
-	}
-}
-
-
-void DoPatchDeformDlg(){
-	QDialog dialog( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
-	dialog.setWindowTitle( "Patch deform" );
-
-	auto *spin = new SpinBox( -9999, 9999, 64 );
-
-	RadioHBox radioBox = RadioHBox_new( (const char*[]){ "X", "Y", "Z" } );
-	radioBox.m_radio->button( 2 )->setChecked( true );
-
-	{
-		auto *form = new QFormLayout( &dialog );
-		form->setSizeConstraint( QLayout::SizeConstraint::SetFixedSize );
-		form->addRow( new SpinBoxLabel( "Max deform:", spin ), spin );
-		form->addRow( "", radioBox.m_hbox );
-		{
-			auto *buttons = new QDialogButtonBox( QDialogButtonBox::StandardButton::Ok | QDialogButtonBox::StandardButton::Cancel );
-			form->addWidget( buttons );
-			QObject::connect( buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept );
-			QObject::connect( buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject );
-		}
-	}
-
-	if ( dialog.exec() ) {
-		const int deform = spin->value();
-		const int axis = radioBox.m_radio->checkedId();
-		Scene_PatchDeform( GlobalSceneGraph(), deform, axis );
-	}
-}
-
-
-
-void DoCapDlg(){
-	QDialog dialog( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
-	dialog.setWindowTitle( "Cap" );
-
-	auto *group = new QButtonGroup( &dialog );
-	{
-		auto *form = new QFormLayout( &dialog );
-		form->setSizeConstraint( QLayout::SizeConstraint::SetFixedSize );
-		{
-			const char* iconlabel[][2] = { { "cap_bevel.png", "Bevel" },
-			                               { "cap_endcap.png", "Endcap" },
-			                               { "cap_ibevel.png", "Inverted Bevel" },
-			                               { "cap_iendcap.png", "Inverted Endcap" },
-			                               { "cap_cylinder.png", "Cylinder" } };
-			for( size_t i = 0; i < std::size( iconlabel ); ++i ){
-				const auto [ stricon, strlabel ] = iconlabel[i];
-				auto *label = new QLabel;
-				const int iconSize = label->style()->pixelMetric( QStyle::PixelMetric::PM_LargeIconSize );
-				auto pixmap = new_local_image( stricon );
-				pixmap.setDevicePixelRatio( label->devicePixelRatio() );
-				label->setPixmap( pixmap.scaledToHeight( iconSize * label->devicePixelRatio(), Qt::TransformationMode::SmoothTransformation ) );
-				auto *button = new QRadioButton( strlabel );
-				group->addButton( button, i ); // set ids 0+, default ones are negative
-				form->addRow( label, button );
-			}
-			for( int i = 0; i < form->count(); ++i )
-				form->itemAt( i )->setAlignment( Qt::AlignmentFlag::AlignVCenter );
-		}
-		{
-			auto *buttons = new QDialogButtonBox( QDialogButtonBox::StandardButton::Ok | QDialogButtonBox::StandardButton::Cancel );
-			form->addWidget( buttons );
-			QObject::connect( buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept );
-			QObject::connect( buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject );
-		}
-	}
-
-	// Initialize dialog
-	group->button( 0 )->setChecked( true );
-
-	if( dialog.exec() ){
-		Scene_PatchDoCap_Selected( GlobalSceneGraph(), TextureBrowser_GetSelectedShader(), static_cast<EPatchCap>( group->checkedId() ) );
-	}
-}
-
-
-void DoPatchThickenDlg(){
-	QDialog dialog( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
-	dialog.setWindowTitle( "Patch thicken" );
-
-	const int grid = std::max( GetGridSize(), 1.f );
-	auto *spin = new SpinBox( -9999, 9999, grid, 2, grid );
-
-	RadioHBox radioBox = RadioHBox_new( (const char*[]){ "X", "Y", "Z", "Normal" } );
-	radioBox.m_radio->button( 3 )->setChecked( true );
-
-	auto *check = new QCheckBox( "Side walls" );
-	check->setChecked( true );
-
-	{
-		auto *form = new QFormLayout( &dialog );
-		form->setSizeConstraint( QLayout::SizeConstraint::SetFixedSize );
-		form->addRow( new SpinBoxLabel( "Thickness:", spin ), spin );
-		form->addRow( "", radioBox.m_hbox );
-		form->addWidget( check );
-		{
-			auto *buttons = new QDialogButtonBox( QDialogButtonBox::StandardButton::Ok | QDialogButtonBox::StandardButton::Cancel );
-			form->addWidget( buttons );
-			QObject::connect( buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept );
-			QObject::connect( buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject );
-		}
-	}
-
-	if ( dialog.exec() ) {
-		const int thickness = spin->value();
-		const bool seams = check->isChecked();
-		const int axis = radioBox.m_radio->checkedId(); // 3 == Extrude along normals
-
-		Scene_PatchThicken( GlobalSceneGraph(), thickness, seams, axis );
-	}
-}
-
-
 
 
 class PatchTexdefConstructor
@@ -1179,4 +964,91 @@ void Patch_SetTexdef( const float* hShift, const float* vShift, const float* hSc
 		}
 		Patch_textureChanged();
 	} );
+}
+
+
+// fixed tesselation (patchDef3)
+
+void Patch_getFixedSubdivisions( const Patch& patch, PatchFixedSubdivisions& subdivisions ){
+	subdivisions.m_enabled = patch.m_patchDef3;
+	subdivisions.m_x = patch.m_subdivisions_x;
+	subdivisions.m_y = patch.m_subdivisions_y;
+}
+
+void Patch_setFixedSubdivisions( Patch& patch, const PatchFixedSubdivisions& subdivisions ){
+	patch.undoSave();
+
+	patch.m_patchDef3 = subdivisions.m_enabled;
+	patch.m_subdivisions_x = subdivisions.m_x;
+	patch.m_subdivisions_y = subdivisions.m_y;
+
+	if ( patch.m_subdivisions_x == 0 ) {
+		patch.m_subdivisions_x = 4;
+	}
+	else if ( patch.m_subdivisions_x > MAX_PATCH_SUBDIVISIONS ) {
+		patch.m_subdivisions_x = MAX_PATCH_SUBDIVISIONS;
+	}
+	if ( patch.m_subdivisions_y == 0 ) {
+		patch.m_subdivisions_y = 4;
+	}
+	else if ( patch.m_subdivisions_y > MAX_PATCH_SUBDIVISIONS ) {
+		patch.m_subdivisions_y = MAX_PATCH_SUBDIVISIONS;
+	}
+
+	SceneChangeNotify();
+	Patch_textureChanged();
+	patch.controlPointsChanged();
+}
+
+class PatchGetFixedSubdivisions
+{
+	PatchFixedSubdivisions& m_subdivisions;
+public:
+	PatchGetFixedSubdivisions( PatchFixedSubdivisions& subdivisions ) : m_subdivisions( subdivisions ){
+	}
+	void operator()( Patch& patch ){
+		Patch_getFixedSubdivisions( patch, m_subdivisions );
+		SceneChangeNotify();
+	}
+};
+
+void Scene_PatchGetFixedSubdivisions( PatchFixedSubdivisions& subdivisions ){
+#if 1
+	if ( GlobalSelectionSystem().countSelected() != 0 ) {
+		Patch* patch = Node_getPatch( GlobalSelectionSystem().ultimateSelected().path().top() );
+		if ( patch != 0 ) {
+			Patch_getFixedSubdivisions( *patch, subdivisions );
+		}
+	}
+#else
+	Scene_forEachVisibleSelectedPatch( PatchGetFixedSubdivisions( subdivisions ) );
+#endif
+}
+
+void Scene_PatchSetFixedSubdivisions( const PatchFixedSubdivisions& subdivisions ){
+	UndoableCommand command( "patchSetFixedSubdivisions" );
+	Scene_forEachVisibleSelectedPatch( [subdivisions]( Patch& patch ){ Patch_setFixedSubdivisions( patch, subdivisions ); } );
+}
+
+
+void Scene_PatchRotateTexture_Selected( scene::Graph& graph, float angle ){
+	Scene_forEachVisibleSelectedPatch( [angle]( Patch& patch ){ patch.RotateTexture( angle ); } );
+}
+
+inline float Patch_convertScale( float scale ){
+	if ( scale > 0 ) {
+		return scale;
+	}
+	if ( scale < 0 ) {
+		return -1 / scale;
+	}
+	return 1;
+}
+
+void Scene_PatchScaleTexture_Selected( scene::Graph& graph, float s, float t ){
+	Scene_forEachVisibleSelectedPatch( [s = Patch_convertScale( s ), t = Patch_convertScale( t )]( Patch& patch ){ patch.ScaleTexture( s, t ); } );
+}
+
+void Scene_PatchTranslateTexture_Selected( scene::Graph& graph, float s, float t ){
+	Scene_forEachVisibleSelectedPatch( [s, t]( Patch& patch ){ patch.TranslateTexture( s, t ); } );
 }

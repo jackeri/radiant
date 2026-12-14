@@ -63,7 +63,6 @@ public:
 	void addDynamic( const Callback<void(Menu&)>& build ) override;
 };
 
-void process_gui();
 
 void GlobalShortcuts_setWidget( QWidget *widget );
 
@@ -87,7 +86,6 @@ void toolbar_importState( const char *commandNames );
 
 bool color_dialog( QWidget *parent, Vector3& color, const char* title = "Choose Color" );
 
-bool OpenGLFont_dialog( QWidget *parent, const char* font, const int size, CopiedString &newfont, int &newsize );
 
 class QLineEdit;
 void button_clicked_entry_browse_file( QLineEdit* entry );

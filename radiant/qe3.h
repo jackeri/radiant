@@ -27,7 +27,7 @@
 //
 // system functions
 //
-void    Sys_SetTitle( const char *text, bool modified );
+void    Sys_SetTitle( const char *text, bool modified ); // implemented by the UI
 
 void RunBSP( size_t buildIdx );
 void RunBatch( const std::vector<CopiedString>& commands );

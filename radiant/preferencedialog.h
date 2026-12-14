@@ -27,6 +27,7 @@ public:
 	}
 	PreferenceItem* appendCheckBox( const char* name, const char* flag, const BoolImportCallback& importCallback, const BoolExportCallback& exportCallback ) override;
 	PreferenceItem* appendCombo( const char* name, StringArrayRange values, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ) override;
+	PreferenceItem* appendDeferredCombo( const char* name, const Callback<StringArrayRange()>& values, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ) override;
 	PreferenceItem* appendSlider( const char* name, int lower, int upper, int step_increment, int page_increment, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ) override;
 	PreferenceItem* appendSlider( const char* name, double lower, double upper, double step_increment, double page_increment, const FloatImportCallback& importCallback, const FloatExportCallback& exportCallback ) override;
 	PreferenceItem* appendRadio( const char* name, StringArrayRange names, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ) override;

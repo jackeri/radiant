@@ -46,7 +46,6 @@
 
 #include "brushmanip.h"
 #include "patchmanip.h"
-#include "filterbar.h"
 
 
 struct entity_globals_t

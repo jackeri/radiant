@@ -198,6 +198,39 @@ const char* GameToolsPath_get();
 void Radiant_Initialise();
 void Radiant_Shutdown();
 
+void Paths_constructPreferences( class PreferencesPage& page );
+/// The once a second autosave check, running while the main window is.
+void AutoSaveTimer_enable( bool enable );
+void register_shortcuts();
+void Exit();
+void OpenBugReportURL();
+void OpenHelpURL();
+void OpenUpdateURL();
+void GlobalGL_sharedContextCreated();
+void GlobalGL_sharedContextDestroyed();
+
+// implemented by the UI
+/// Runs pending UI events (keeps the windows responsive during long operations).
+void process_gui();
+/// Window telling the user to wait during a long operation; \p title null keeps it.
+void WaitWindow_show( const char* title, const char* message );
+void WaitWindow_update( const char* title, const char* message );
+void WaitWindow_hide();
+void MainFrame_quit();
+bool MainFrame_mouseButtonsDown();
+/// Asks for the engine path (first start, or the path does not exist).
+void PathsDialog_run();
+/// Registers the preferences and pages of the UI itself (layout...).
+void MainFrame_constructUI();
+void Console_ToggleShow();
+void EntityInspector_ToggleShow();
+void ModelBrowser_ToggleShow();
+void LayersBrowser_ToggleShow();
+void MainFrame_toggleFullscreen();
+void Maximize_View();
+/// Pointing hand cursor in the 2D and 3D views while the clipper is active.
+void ClipperViews_setCursor( bool isClipper );
+
 void Radiant_Restart();
 
 

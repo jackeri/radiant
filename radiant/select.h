@@ -22,6 +22,7 @@
 #pragma once
 
 #include "generic/vector.h"
+#include "string/stringfwd.h"
 
 void Select_GetBounds( Vector3& mins, Vector3& maxs );
 
@@ -39,10 +40,20 @@ void Select_ConnectedEntities( bool targeting, bool targets, bool focus );
 void Select_SetShader( const char* shader );
 void Select_SetShader_Undo( const char* shader );
 
+/// Shader of a common texture (caulk, clip, trigger...) as the game names it.
+CopiedString GetCommonShader( const char* name );
+/// Applies a common shader to the selection, undoably.
+void SetCommonShader( const char* name );
+const char* GetCaulkShader();
+
 void Select_SetTexdef( const class TextureProjection& projection, bool setBasis = true, bool resetBasis = false );
 void Select_SetTexdef( const float* hShift, const float* vShift, const float* hScale, const float* vScale, const float* rotation );
 
 void Select_SetFlags( const class ContentsFlagsValue& flags );
+
+/// Rotates / scales the selection, as one undo step.
+void Select_RotateEulerXYZ( const Vector3& eulerXYZ );
+void Select_ScaleUndoable( float sx, float sy, float sz );
 
 void Select_ProjectTexture( const class texdef_t& texdef, const Vector3* direction );
 void Select_ProjectTexture( const class TextureProjection& projection, const Vector3& normal );

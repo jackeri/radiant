@@ -35,6 +35,15 @@
 //
 
 #include "preferencedialog.h"
+#include "map.h"
+#include "qe3.h"
+#include "select.h"
+#include "patch.h"
+#include "patchmanip.h"
+#include "grid.h"
+#include "math/aabb.h"
+#include "scenelib.h"
+#include "entity.h"
 #include "uidialogs.h"
 
 #include "debugging/debugging.h"
@@ -2497,4 +2506,677 @@ void DoShaderView( const char *shaderFileName, const char *shaderName, bool exte
 		g_textEditor.DoGtkTextEditor( text, shaderName, pathFull, pathIsDir );
 		free( text );
 	}
+}
+
+
+// Map info (from map.cpp)
+
+#include <QDialog>
+#include <QGridLayout>
+#include <QLabel>
+#include <QTreeWidget>
+#include <QHeaderView>
+
+void DoMapInfo(){
+	QDialog dialog( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
+	dialog.setWindowTitle( "Map Info" );
+
+	auto *w_brushes = new QLabel;
+	auto *w_patches = new QLabel;
+	auto *w_ents = new QLabel;
+	auto *w_ents_ingame = new QLabel;
+	auto *w_groupents = new QLabel;
+	auto *w_groupents_ingame = new QLabel;
+
+	auto *tree = new QTreeWidget;
+	tree->setColumnCount( 2 );
+	tree->setSortingEnabled( true );
+	tree->sortByColumn( 0, Qt::SortOrder::AscendingOrder );
+	tree->setUniformRowHeights( true ); // optimization
+	tree->setHorizontalScrollBarPolicy( Qt::ScrollBarPolicy::ScrollBarAlwaysOff );
+	tree->setSizeAdjustPolicy( QAbstractScrollArea::SizeAdjustPolicy::AdjustToContents ); // scroll area will inherit column size
+	tree->header()->setStretchLastSection( false ); // non greedy column sizing
+	tree->header()->setSectionResizeMode( QHeaderView::ResizeMode::ResizeToContents ); // no text elision
+	tree->setRootIsDecorated( false );
+	tree->setHeaderLabels( { "Entity", "Count" } );
+
+	{
+		auto *grid = new QGridLayout( &dialog );
+
+		grid->addWidget( new QLabel( "Total Brushes:" ), 0, 0 );
+		grid->addWidget( w_brushes, 0, 1 );
+		grid->addWidget( new QLabel( "Total Patches:" ), 1, 0 );
+		grid->addWidget( w_patches, 1, 1 );
+		grid->addWidget( new QLabel( "Total Entities:" ), 2, 0 );
+		grid->addWidget( w_ents, 2, 1 );
+		grid->addWidget( new QLabel( "Ingame Entities:" ), 0, 2 );
+		grid->addWidget( w_ents_ingame, 0, 3 );
+		grid->addWidget( new QLabel( "Group Entities:" ), 1, 2 );
+		grid->addWidget( w_groupents, 1, 3 );
+		grid->addWidget( new QLabel( "Ingame Group Entities:" ), 2, 2 );
+		grid->addWidget( w_groupents_ingame, 2, 3 );
+
+		grid->addWidget( new QLabel( "*** Entity breakdown ***" ), 3, 0, 1, 4, Qt::AlignmentFlag::AlignCenter );
+
+		grid->addWidget( tree, 4, 0, 1, 4 );
+	}
+
+	// Initialize fields
+
+	{
+		EntityBreakdown entitymap;
+		Scene_EntityBreakdown( entitymap );
+
+		for ( const auto&[name, count] : entitymap )
+		{
+			auto *item = new QTreeWidgetItem( tree );
+			item->setData( 0, Qt::ItemDataRole::DisplayRole, name.c_str() );
+			item->setData( 1, Qt::ItemDataRole::DisplayRole, int( count ) );
+		}
+	}
+
+	int n_ents_ingame = 0;
+	int n_groupents = 0;
+	int n_groupents_ingame = 0;
+	Scene_CountStuff( n_ents_ingame, n_groupents, n_groupents_ingame );
+
+	StringOutputStream str( 32 );
+	w_brushes->setText( str( "<b><i>", g_brushCount.get(), "</b></i>" ).c_str() );
+	w_patches->setText( str( "<b><i>", g_patchCount.get(), "</b></i>" ).c_str() );
+	w_ents->setText( str( "<b><i>", g_entityCount.get(), "</b></i>" ).c_str() );
+	w_ents_ingame->setText( str( "<b><i>", n_ents_ingame, "</b></i>" ).c_str() );
+	w_groupents->setText( str( "<b><i>", n_groupents, "</b></i>" ).c_str() );
+	w_groupents_ingame->setText( str( "<b><i>", n_groupents_ingame, "</b></i>" ).c_str() );
+
+	dialog.exec();
+}
+
+
+// Find brush (from map.cpp)
+
+#include <QFormLayout>
+#include <QDialogButtonBox>
+#include <QPushButton>
+#include "gtkutil/spinbox.h"
+
+void DoFind(){
+	QDialog dialog( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
+	dialog.setWindowTitle( "Find Entity/Brush" );
+
+	auto *entity = new SpinBox( 0, 999999 );
+	entity->setButtonSymbols( QAbstractSpinBox::ButtonSymbols::NoButtons );
+	auto *brush = new SpinBox( 0, 999999 );
+	brush->setButtonSymbols( QAbstractSpinBox::ButtonSymbols::NoButtons );
+	{
+		auto *form = new QFormLayout( &dialog );
+		form->setSizeConstraint( QLayout::SizeConstraint::SetFixedSize );
+
+		form->addRow( new SpinBoxLabel( "Entity number", entity ), entity );
+		form->addRow( new SpinBoxLabel( "Brush number", brush ), brush );
+		{
+			auto *buttons = new QDialogButtonBox( QDialogButtonBox::StandardButton::Close );
+			buttons->addButton( "Find", QDialogButtonBox::ButtonRole::AcceptRole );
+			form->addWidget( buttons );
+			QObject::connect( buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept );
+			QObject::connect( buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject );
+		}
+	}
+
+	// Initialize dialog
+	int ent, br;
+
+	GetSelectionIndex( &ent, &br );
+	entity->setValue( ent );
+	brush->setValue( br );
+
+	if ( dialog.exec() ) {
+		SelectBrush( entity->value(), brush->value() );
+	}
+}
+
+
+// Arbitrary rotation and scale (from select.cpp)
+
+#include <QWidget>
+#include <QGridLayout>
+#include <QDialogButtonBox>
+#include <QPushButton>
+#include "gtkutil/spinbox.h"
+
+
+class RotateDialog : public QObject
+{
+	QWidget *m_window{};
+	QDoubleSpinBox *m_x;
+	QDoubleSpinBox *m_y;
+	QDoubleSpinBox *m_z;
+	void construct(){
+		m_window = new QWidget( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
+		m_window->setWindowTitle( "Arbitrary rotation" );
+		m_window->installEventFilter( this );
+
+		auto *grid = new QGridLayout( m_window );
+		grid->setSizeConstraint( QLayout::SizeConstraint::SetFixedSize );
+
+		{
+			grid->addWidget( m_x = new DoubleSpinBox( -360, 360, 0, 6, 1, true ), 0, 1 );
+			grid->addWidget( m_y = new DoubleSpinBox( -360, 360, 0, 6, 1, true ), 1, 1 );
+			grid->addWidget( m_z = new DoubleSpinBox( -360, 360, 0, 6, 1, true ), 2, 1 );
+		}
+		{
+			grid->addWidget( new SpinBoxLabel( "  X  ", m_x ), 0, 0 );
+			grid->addWidget( new SpinBoxLabel( "  Y  ", m_y ), 1, 0 );
+			grid->addWidget( new SpinBoxLabel( "  Z  ", m_z ), 2, 0 );
+		}
+		{
+			auto *buttons = new QDialogButtonBox( Qt::Orientation::Vertical );
+			grid->addWidget( buttons, 0, 2, 3, 1 );
+			QObject::connect( buttons->addButton( QDialogButtonBox::StandardButton::Ok ), &QPushButton::clicked, [this](){ ok(); } );
+			QObject::connect( buttons->addButton( QDialogButtonBox::StandardButton::Cancel ), &QPushButton::clicked, [this](){ cancel(); } );
+			QObject::connect( buttons->addButton( QDialogButtonBox::StandardButton::Apply ), &QPushButton::clicked, [this](){ apply(); } );
+		}
+	}
+	void apply(){
+		Select_RotateEulerXYZ( Vector3( m_x->value(), m_y->value(), m_z->value() ) );
+	}
+	void cancel(){
+		m_window->hide();
+
+		m_x->setValue( 0 ); // reset to 0 on close
+		m_y->setValue( 0 );
+		m_z->setValue( 0 );
+	}
+	void ok(){
+		apply();
+	//	cancel();
+		m_window->hide();
+	}
+protected:
+	bool eventFilter( QObject *obj, QEvent *event ) override {
+		if( event->type() == QEvent::ShortcutOverride ) {
+			auto *keyEvent = static_cast<QKeyEvent*>( event );
+			if( keyEvent->key() == Qt::Key_Escape ){
+				cancel();
+				event->accept();
+			}
+			else if( keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter ){
+				ok();
+				event->accept();
+			}
+			else if( keyEvent->key() == Qt::Key_Tab || keyEvent->key() == Qt::Key_Space ){
+				event->accept();
+			}
+		}
+		else if( event->type() == QEvent::Close ) {
+			event->ignore();
+			cancel();
+			return true;
+		}
+		return QObject::eventFilter( obj, event ); // standard event processing
+	}
+public:
+	void show(){
+		if( m_window == nullptr )
+			construct();
+		m_window->show();
+		m_window->raise();
+		m_window->activateWindow();
+	}
+}
+g_rotate_dialog;
+
+void DoRotateDlg(){
+	g_rotate_dialog.show();
+}
+
+
+
+class ScaleDialog : public QObject
+{
+	QWidget *m_window{};
+	QDoubleSpinBox *m_x;
+	QDoubleSpinBox *m_y;
+	QDoubleSpinBox *m_z;
+	void construct(){
+		m_window = new QWidget( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
+		m_window->setWindowTitle( "Arbitrary scale" );
+		m_window->installEventFilter( this );
+
+		auto *grid = new QGridLayout( m_window );
+		grid->setSizeConstraint( QLayout::SizeConstraint::SetFixedSize );
+
+		{
+			grid->addWidget( m_x = new DoubleSpinBox( -32768, 32768, 1, 6, 1, false ), 0, 1 );
+			grid->addWidget( m_y = new DoubleSpinBox( -32768, 32768, 1, 6, 1, false ), 1, 1 );
+			grid->addWidget( m_z = new DoubleSpinBox( -32768, 32768, 1, 6, 1, false ), 2, 1 );
+		}
+		{
+			grid->addWidget( new SpinBoxLabel( "  X  ", m_x ), 0, 0 );
+			grid->addWidget( new SpinBoxLabel( "  Y  ", m_y ), 1, 0 );
+			grid->addWidget( new SpinBoxLabel( "  Z  ", m_z ), 2, 0 );
+		}
+		{
+			auto *buttons = new QDialogButtonBox( Qt::Orientation::Vertical );
+			grid->addWidget( buttons, 0, 2, 3, 1 );
+			QObject::connect( buttons->addButton( QDialogButtonBox::StandardButton::Ok ), &QPushButton::clicked, [this](){ ok(); } );
+			QObject::connect( buttons->addButton( QDialogButtonBox::StandardButton::Cancel ), &QPushButton::clicked, [this](){ cancel(); } );
+			QObject::connect( buttons->addButton( QDialogButtonBox::StandardButton::Apply ), &QPushButton::clicked, [this](){ apply(); } );
+		}
+	}
+	void apply(){
+		Select_ScaleUndoable( m_x->value(), m_y->value(), m_z->value() );
+	}
+	void cancel(){
+		m_window->hide();
+
+		m_x->setValue( 1 ); // reset to 1 on close
+		m_y->setValue( 1 );
+		m_z->setValue( 1 );
+	}
+	void ok(){
+		apply();
+	//	cancel();
+		m_window->hide();
+	}
+protected:
+	bool eventFilter( QObject *obj, QEvent *event ) override {
+		if( event->type() == QEvent::ShortcutOverride ) {
+			auto *keyEvent = static_cast<QKeyEvent*>( event );
+			if( keyEvent->key() == Qt::Key_Escape ){
+				cancel();
+				event->accept();
+			}
+			else if( keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter ){
+				ok();
+				event->accept();
+			}
+			else if( keyEvent->key() == Qt::Key_Tab || keyEvent->key() == Qt::Key_Space ){
+				event->accept();
+			}
+		}
+		else if( event->type() == QEvent::Close ) {
+			event->ignore();
+			cancel();
+			return true;
+		}
+		return QObject::eventFilter( obj, event ); // standard event processing
+	}
+public:
+	void show(){
+		if( m_window == nullptr )
+			construct();
+		m_window->show();
+		m_window->raise();
+		m_window->activateWindow();
+	}
+}
+g_scale_dialog;
+
+void DoScaleDlg(){
+	g_scale_dialog.show();
+}
+
+
+// Patch dialogs (from patchmanip.cpp)
+
+#include "gtkutil/dialog.h"
+#include "gtkutil/spinbox.h"
+
+#include <QDialog>
+#include "gtkutil/combobox.h"
+#include <QCheckBox>
+#include <QFormLayout>
+#include <QDialogButtonBox>
+#include <QButtonGroup>
+#include <QRadioButton>
+
+void DoNewPatchDlg( EPatchPrefab prefab, int minrows, int mincols, int defrows, int defcols, int maxrows, int maxcols ){
+	QDialog dialog( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
+	dialog.setWindowTitle( "Patch density" );
+
+	auto *width = new ComboBox;
+	auto *height = new ComboBox;
+	auto *redisperseCheckBox = new QCheckBox( "Square" );
+
+	{
+		auto *form = new QFormLayout( &dialog );
+		form->setSizeConstraint( QLayout::SizeConstraint::SetFixedSize );
+		{
+			{
+#define D_ITEM( x ) if ( x >= mincols && ( !maxcols || x <= maxcols ) ) width->addItem( # x )
+				D_ITEM( 3 );
+				D_ITEM( 5 );
+				D_ITEM( 7 );
+				D_ITEM( 9 );
+				D_ITEM( 11 );
+				D_ITEM( 13 );
+				D_ITEM( 15 );
+				D_ITEM( 17 );
+				D_ITEM( 19 );
+				D_ITEM( 21 );
+				D_ITEM( 23 );
+				D_ITEM( 25 );
+				D_ITEM( 27 );
+				D_ITEM( 29 );
+				D_ITEM( 31 ); // MAX_PATCH_SIZE is 32, so we should be able to do 31...
+#undef D_ITEM
+				form->addRow( "Width:", width );
+			}
+			{
+#define D_ITEM( x ) if ( x >= minrows && ( !maxrows || x <= maxrows ) ) height->addItem( # x )
+				D_ITEM( 3 );
+				D_ITEM( 5 );
+				D_ITEM( 7 );
+				D_ITEM( 9 );
+				D_ITEM( 11 );
+				D_ITEM( 13 );
+				D_ITEM( 15 );
+				D_ITEM( 17 );
+				D_ITEM( 19 );
+				D_ITEM( 21 );
+				D_ITEM( 23 );
+				D_ITEM( 25 );
+				D_ITEM( 27 );
+				D_ITEM( 29 );
+				D_ITEM( 31 ); // MAX_PATCH_SIZE is 32, so we should be able to do 31...
+#undef D_ITEM
+				form->addRow( "Height:", height );
+			}
+
+			if( prefab != EPatchPrefab::Plane ){
+				redisperseCheckBox->setToolTip( "Redisperse columns & rows" );
+				form->addWidget( redisperseCheckBox );
+			}
+		}
+		{
+			auto *buttons = new QDialogButtonBox( QDialogButtonBox::StandardButton::Ok | QDialogButtonBox::StandardButton::Cancel );
+			form->addWidget( buttons );
+			QObject::connect( buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept );
+			QObject::connect( buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject );
+		}
+	}
+
+	// Initialize dialog
+	width->setCurrentIndex( ( defcols - mincols ) / 2 );
+	height->setCurrentIndex( ( defrows - minrows ) / 2 );
+
+	if ( dialog.exec() ) {
+		const int w = width->currentIndex() * 2 + mincols;
+		const int h = height->currentIndex() * 2 + minrows;
+		const bool redisperse = redisperseCheckBox->isChecked();
+		Scene_PatchConstructPrefab( GlobalSceneGraph(), PatchCreator_getBounds(), TextureBrowser_GetSelectedShader(), prefab, GlobalXYWnd_getCurrentViewType(), w, h, redisperse );
+	}
+}
+
+
+void DoPatchDeformDlg(){
+	QDialog dialog( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
+	dialog.setWindowTitle( "Patch deform" );
+
+	auto *spin = new SpinBox( -9999, 9999, 64 );
+
+	RadioHBox radioBox = RadioHBox_new( (const char*[]){ "X", "Y", "Z" } );
+	radioBox.m_radio->button( 2 )->setChecked( true );
+
+	{
+		auto *form = new QFormLayout( &dialog );
+		form->setSizeConstraint( QLayout::SizeConstraint::SetFixedSize );
+		form->addRow( new SpinBoxLabel( "Max deform:", spin ), spin );
+		form->addRow( "", radioBox.m_hbox );
+		{
+			auto *buttons = new QDialogButtonBox( QDialogButtonBox::StandardButton::Ok | QDialogButtonBox::StandardButton::Cancel );
+			form->addWidget( buttons );
+			QObject::connect( buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept );
+			QObject::connect( buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject );
+		}
+	}
+
+	if ( dialog.exec() ) {
+		const int deform = spin->value();
+		const int axis = radioBox.m_radio->checkedId();
+		Scene_PatchDeform( GlobalSceneGraph(), deform, axis );
+	}
+}
+
+
+
+void DoCapDlg(){
+	QDialog dialog( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
+	dialog.setWindowTitle( "Cap" );
+
+	auto *group = new QButtonGroup( &dialog );
+	{
+		auto *form = new QFormLayout( &dialog );
+		form->setSizeConstraint( QLayout::SizeConstraint::SetFixedSize );
+		{
+			const char* iconlabel[][2] = { { "cap_bevel.png", "Bevel" },
+			                               { "cap_endcap.png", "Endcap" },
+			                               { "cap_ibevel.png", "Inverted Bevel" },
+			                               { "cap_iendcap.png", "Inverted Endcap" },
+			                               { "cap_cylinder.png", "Cylinder" } };
+			for( size_t i = 0; i < std::size( iconlabel ); ++i ){
+				const auto [ stricon, strlabel ] = iconlabel[i];
+				auto *label = new QLabel;
+				const int iconSize = label->style()->pixelMetric( QStyle::PixelMetric::PM_LargeIconSize );
+				auto pixmap = new_local_image( stricon );
+				pixmap.setDevicePixelRatio( label->devicePixelRatio() );
+				label->setPixmap( pixmap.scaledToHeight( iconSize * label->devicePixelRatio(), Qt::TransformationMode::SmoothTransformation ) );
+				auto *button = new QRadioButton( strlabel );
+				group->addButton( button, i ); // set ids 0+, default ones are negative
+				form->addRow( label, button );
+			}
+			for( int i = 0; i < form->count(); ++i )
+				form->itemAt( i )->setAlignment( Qt::AlignmentFlag::AlignVCenter );
+		}
+		{
+			auto *buttons = new QDialogButtonBox( QDialogButtonBox::StandardButton::Ok | QDialogButtonBox::StandardButton::Cancel );
+			form->addWidget( buttons );
+			QObject::connect( buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept );
+			QObject::connect( buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject );
+		}
+	}
+
+	// Initialize dialog
+	group->button( 0 )->setChecked( true );
+
+	if( dialog.exec() ){
+		Scene_PatchDoCap_Selected( GlobalSceneGraph(), TextureBrowser_GetSelectedShader(), static_cast<EPatchCap>( group->checkedId() ) );
+	}
+}
+
+
+void DoPatchThickenDlg(){
+	QDialog dialog( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
+	dialog.setWindowTitle( "Patch thicken" );
+
+	const int grid = std::max( GetGridSize(), 1.f );
+	auto *spin = new SpinBox( -9999, 9999, grid, 2, grid );
+
+	RadioHBox radioBox = RadioHBox_new( (const char*[]){ "X", "Y", "Z", "Normal" } );
+	radioBox.m_radio->button( 3 )->setChecked( true );
+
+	auto *check = new QCheckBox( "Side walls" );
+	check->setChecked( true );
+
+	{
+		auto *form = new QFormLayout( &dialog );
+		form->setSizeConstraint( QLayout::SizeConstraint::SetFixedSize );
+		form->addRow( new SpinBoxLabel( "Thickness:", spin ), spin );
+		form->addRow( "", radioBox.m_hbox );
+		form->addWidget( check );
+		{
+			auto *buttons = new QDialogButtonBox( QDialogButtonBox::StandardButton::Ok | QDialogButtonBox::StandardButton::Cancel );
+			form->addWidget( buttons );
+			QObject::connect( buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept );
+			QObject::connect( buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject );
+		}
+	}
+
+	if ( dialog.exec() ) {
+		const int thickness = spin->value();
+		const bool seams = check->isChecked();
+		const int axis = radioBox.m_radio->checkedId(); // 3 == Extrude along normals
+
+		Scene_PatchThicken( GlobalSceneGraph(), thickness, seams, axis );
+	}
+}
+
+
+// CSG tool (from csg.cpp)
+
+#include "csg.h"
+#include "gtkutil/dialog.h"
+#include "gtkutil/image.h"
+#include "gtkutil/spinbox.h"
+#include "gtkutil/guisettings.h"
+#include "xywindow.h"
+#include "camwindow.h"
+
+#include <QWidget>
+#include <QToolButton>
+#include <QRadioButton>
+#include <QButtonGroup>
+#include <QGridLayout>
+#include <QFrame>
+#include <QStyle>
+
+struct CSGToolDialog
+{
+	CSGToolSettings settings() const {
+		CSGToolSettings settings;
+		settings.offset = spin->value();
+		settings.exclude = radProj->isChecked()? CSGToolSettings::Exclude::projection
+		                 : radCam->isChecked()? CSGToolSettings::Exclude::camera
+		                 : radFaces->isChecked()? CSGToolSettings::Exclude::selectedFaces
+		                 : CSGToolSettings::Exclude::unselectedFaces;
+		settings.caulk = caulk->isChecked();
+		settings.removeInner = removeInner->isChecked();
+		return settings;
+	}
+	QDoubleSpinBox* spin;
+	QWidget *window{};
+	QRadioButton *radFaces, *radPlusFaces, *radProj, *radCam;
+	QToolButton *caulk, *removeInner;
+};
+
+CSGToolDialog g_csgtool_dialog;
+
+class CSG_SpinBoxLabel : public SpinBoxLabel<QDoubleSpinBox>
+{
+	using SpinBoxLabel<QDoubleSpinBox>::SpinBoxLabel;
+protected:
+	void mouseReleaseEvent( QMouseEvent* event ) override {
+		if( !m_dragOccured ){
+			m_spin->setValue( GetGridSize() );
+			m_spin->setSingleStep( GetGridSize() );
+		}
+		SpinBoxLabel::mouseReleaseEvent( event );
+    }
+};
+
+
+void CSG_Tool(){
+	if ( g_csgtool_dialog.window == nullptr ) {
+		g_csgtool_dialog.window = new QWidget( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
+		g_csgtool_dialog.window->setWindowTitle( "CSG Tool" );
+		g_guiSettings.addWindow( g_csgtool_dialog.window, "CSGTool/geometry" );
+
+		{
+			auto *grid = new QGridLayout( g_csgtool_dialog.window ); // 3 x 8
+			grid->setSizeConstraint( QLayout::SizeConstraint::SetFixedSize );
+			{
+				auto *spin = g_csgtool_dialog.spin = new DoubleSpinBox( 0, 9999, 16, 3, 16 );
+				spin->setToolTip( "Thickness" );
+				grid->addWidget( spin, 0, 1 );
+			}
+			{
+				auto *label = new CSG_SpinBoxLabel( "Grid->", g_csgtool_dialog.spin );
+				grid->addWidget( label, 0, 0 );
+			}
+			{
+				//radio button group for choosing the exclude axis
+				auto *radFaces = g_csgtool_dialog.radFaces = new QRadioButton( "-faces" );
+				radFaces->setToolTip( "Exclude selected faces" );
+				grid->addWidget( radFaces, 0, 2 );
+
+				auto *radPlusFaces = g_csgtool_dialog.radPlusFaces = new QRadioButton( "+faces" );
+				radPlusFaces->setToolTip( "Only process selected faces" );
+				grid->addWidget( radPlusFaces, 0, 3 );
+
+				auto *radProj = g_csgtool_dialog.radProj = new QRadioButton( "-proj" );
+				radProj->setToolTip( "Exclude faces, most orthogonal to active projection" );
+				grid->addWidget( radProj, 0, 4 );
+
+				auto *radCam = g_csgtool_dialog.radCam = new QRadioButton( "-cam" );
+				radCam->setToolTip( "Exclude faces, most orthogonal to camera view" );
+				grid->addWidget( radCam, 0, 5 );
+
+				radFaces->setChecked( true );
+			}
+			auto newCheckButton = []( const char *icon, const char *tooltip ){
+				auto *button = new QToolButton;
+				const int iconSize = button->style()->pixelMetric( QStyle::PixelMetric::PM_ToolBarIconSize );
+				button->setIconSize( QSize( iconSize, iconSize ) );
+				button->setIcon( new_local_icon( icon ) );
+				button->setToolTip( tooltip );
+				button->setCheckable( true );
+				button->setChecked( true );
+				return button;
+			};
+			{
+				auto *button = g_csgtool_dialog.caulk = newCheckButton( "csgtool_caulk.png", "Caulk some faces" );
+				grid->addWidget( button, 0, 6 );
+			}
+			{
+				auto *button = g_csgtool_dialog.removeInner = newCheckButton( "csgtool_removeinner.png", "Remove inner brush" );
+				grid->addWidget( button, 0, 7 );
+			}
+			{
+				auto *line = new QFrame;
+				line->setFrameShape( QFrame::Shape::HLine );
+				line->setFrameShadow( QFrame::Shadow::Raised );
+				grid->addWidget( line, 1, 0, 1, 8 );
+			}
+			auto newButton = []( const char *icon, const char *tooltip ){
+				auto *button = new QToolButton;
+				const int iconSize = button->style()->pixelMetric( QStyle::PixelMetric::PM_LargeIconSize );
+				button->setIconSize( QSize( iconSize, iconSize ) );
+				button->setIcon( new_local_icon( icon ) );
+				button->setToolTip( tooltip );
+				return button;
+			};
+			{
+				auto *button = newButton( "csgtool_shrink.png", "Shrink brush" );
+				grid->addWidget( button, 2, 0 );
+				QObject::connect( button, &QAbstractButton::clicked, [](){ CSGTool_shrink( g_csgtool_dialog.settings() ); } );
+			}
+			{
+				auto *button = newButton( "csgtool_expand.png", "Expand brush" );
+				grid->addWidget( button, 2, 1 );
+				QObject::connect( button, &QAbstractButton::clicked, [](){ CSGTool_expand( g_csgtool_dialog.settings() ); } );
+			}
+			{
+				auto *button = newButton( "csgtool_diagonal.png", "Hollow::diagonal joints" );
+				grid->addWidget( button, 2, 3 );
+				QObject::connect( button, &QAbstractButton::clicked, [](){ CSGTool_hollow( eDiag, "brushHollow::Diag", g_csgtool_dialog.settings() ); } );
+			}
+			{
+				auto *button = newButton( "csgtool_wrap.png", "Hollow::wrap" );
+				grid->addWidget( button, 2, 4 );
+				QObject::connect( button, &QAbstractButton::clicked, [](){ CSGTool_hollow( eWrap, "brushHollow::Wrap", g_csgtool_dialog.settings() ); } );
+			}
+			{
+				auto *button = newButton( "csgtool_extrude.png", "Hollow::extrude faces" );
+				grid->addWidget( button, 2, 5 );
+				QObject::connect( button, &QAbstractButton::clicked, [](){ CSGTool_hollow( eExtrude, "brushHollow::Extrude", g_csgtool_dialog.settings() ); } );
+			}
+			{
+				auto *button = newButton( "csgtool_pull.png", "Hollow::pull faces" );
+				grid->addWidget( button, 2, 6 );
+				QObject::connect( button, &QAbstractButton::clicked, [](){ CSGTool_hollow( ePull, "brushHollow::Pull", g_csgtool_dialog.settings() ); } );
+			}
+		}
+	}
+
+	g_csgtool_dialog.window->show();
 }

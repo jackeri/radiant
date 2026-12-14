@@ -22,17 +22,37 @@
 #include "url.h"
 #include "uidialogs.h"
 
-#include "mainframe.h"
-#include "gtkutil/messagebox.h"
-#include <QDesktopServices>
-#include <QUrl>
+#include "debugging/debugging.h"
+
+#if defined( WIN32 )
+#include <windows.h>
+#include <shellapi.h>
+#else
+#include <spawn.h>
+extern char **environ;
+#endif
+
+/// Opens a URL or a local path with the system's default application (web browser, file manager...).
+static bool open_with_system( const char* url ){
+#if defined( WIN32 )
+	return reinterpret_cast<INT_PTR>( ShellExecuteA( nullptr, "open", url, nullptr, nullptr, SW_SHOW ) ) > 32;
+#else
+#if defined( __APPLE__ )
+	const char* opener = "open";
+#else
+	const char* opener = "xdg-open";
+#endif
+	// spawned with an argument vector: no shell quoting of urls or paths with spaces
+	char* argv[] = { const_cast<char*>( opener ), const_cast<char*>( url ), nullptr };
+	pid_t pid;
+	return posix_spawnp( &pid, opener, nullptr, nullptr, argv, environ ) == 0;
+#endif
+}
 
 void OpenURL( const char *url ){
 	// let's put a little comment
 	globalOutputStream() << "OpenURL: " << url << '\n';
-	// QUrl::fromUserInput appears to work well for urls and local paths with spaces
-	// alternatively can prepend file:/// to the latter and use default QUrl constructor
-	if ( !QDesktopServices::openUrl( QUrl::fromUserInput( url ) ) ) {
+	if ( !open_with_system( url ) ) {
 		ui_messageBox( "Failed to launch browser!" );
 	}
 }

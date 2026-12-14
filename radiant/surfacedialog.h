@@ -28,6 +28,52 @@ void SurfaceInspector_Destroy();
 void SurfaceInspector_constructWindow( class QWidget* widget );
 void SurfaceInspector_destroyWindow();
 
+#include "itexdef.h"
+#include <cstddef>
+
+enum EProjectTexture
+{
+	eProjectAxial = 0,
+	eProjectOrtho = 1,
+	eProjectCam = 2,
+};
+void SurfaceInspector_ProjectTexture( EProjectTexture type, const texdef_t& texdef );
+
+class TextureProjection;
+class ContentsFlagsValue;
+const char* SurfaceInspector_GetSelectedShader();
+const TextureProjection& SurfaceInspector_GetSelectedTexdef();
+const ContentsFlagsValue& SurfaceInspector_GetSelectedFlags();
+/// Shift increments matching the grid, for the given texture scales.
+void DoSnapTToGrid( float hscale, float vscale );
+/// the selection is a patch (its texture values are shown as patch values)
+bool SurfaceInspector_patchMode();
+void SurfaceInspector_ResetTexture();
+void SurfaceInspector_InvertTextureHorizontally();
+void SurfaceInspector_InvertTextureVertically();
+void SurfaceInspector_FitTexture();
+void SurfaceInspector_FaceFitWidth();
+void SurfaceInspector_FaceFitHeight();
+void SurfaceInspector_FaceFitWidthOnly();
+void SurfaceInspector_FaceFitHeightOnly();
+void SurfaceInspector_GridChange();
+
+const char* getSurfaceFlagName( std::size_t bit );
+const char* getContentFlagName( std::size_t bit );
+
+class SelectionTest;
+void Scene_copyClosestTexture( SelectionTest& test );
+void Scene_applyClosestTexture( SelectionTest& test, bool shift, bool ctrl, bool alt, bool texturize_selected = false );
+const char* Scene_applyClosestTexture_getUndoName( bool shift, bool ctrl, bool alt );
+
+// implemented by the UI
+void SurfaceInspector_queueDraw();
+void SurfaceInspector_toggleShown();
+/// shift, scale and rotation as shown in the inspector
+texdef_t SurfaceInspector_getDialogTexdef();
+/// the fit counts of the inspector
+void SurfaceInspector_getFit( float& horizontal, float& vertical );
+
 bool SelectedFaces_empty();
 void SelectedFaces_copyTexture();
 void SelectedFaces_pasteTexture();

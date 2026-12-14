@@ -20,6 +20,7 @@
  */
 
 #include "select.h"
+#include "uidialogs.h"
 
 #include "debugging/debugging.h"
 
@@ -35,14 +36,12 @@
 #include "scenelib.h"
 
 #include "gtkutil/idledraw.h"
-#include "gtkutil/dialog.h"
-#include "gtkutil/widget.h"
+#include "toggleitem.h"
 #include "gtkutil/clipboard.h"
 #include "brushmanip.h"
 #include "brush.h"
 #include "patch.h"
 #include "patchmanip.h"
-#include "patchdialog.h"
 #include "surfacedialog.h"
 #include "texwindow.h"
 #include "mainframe.h"
@@ -934,7 +933,7 @@ void Select_FitTexture( float horizontal, float vertical, bool only_dimension ){
 
 
 #include "commands.h"
-#include "dialog.h"
+#include "importexport.h"
 
 inline void hide_node( scene::Node& node, bool hide ){
 	hide
@@ -1571,193 +1570,18 @@ void Selection_SnapToGrid(){
 
 
 
-#include <QWidget>
-#include <QGridLayout>
-#include <QDialogButtonBox>
-#include <QPushButton>
-#include "gtkutil/spinbox.h"
+void Select_RotateEulerXYZ( const Vector3& eulerXYZ ){
+	const auto command = StringStream<64>( "rotateSelectedEulerXYZ -x ", eulerXYZ[0], " -y ", eulerXYZ[1], " -z ", eulerXYZ[2] );
+	UndoableCommand undo( command );
 
-
-class RotateDialog : public QObject
-{
-	QWidget *m_window{};
-	QDoubleSpinBox *m_x;
-	QDoubleSpinBox *m_y;
-	QDoubleSpinBox *m_z;
-	void construct(){
-		m_window = new QWidget( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
-		m_window->setWindowTitle( "Arbitrary rotation" );
-		m_window->installEventFilter( this );
-
-		auto *grid = new QGridLayout( m_window );
-		grid->setSizeConstraint( QLayout::SizeConstraint::SetFixedSize );
-
-		{
-			grid->addWidget( m_x = new DoubleSpinBox( -360, 360, 0, 6, 1, true ), 0, 1 );
-			grid->addWidget( m_y = new DoubleSpinBox( -360, 360, 0, 6, 1, true ), 1, 1 );
-			grid->addWidget( m_z = new DoubleSpinBox( -360, 360, 0, 6, 1, true ), 2, 1 );
-		}
-		{
-			grid->addWidget( new SpinBoxLabel( "  X  ", m_x ), 0, 0 );
-			grid->addWidget( new SpinBoxLabel( "  Y  ", m_y ), 1, 0 );
-			grid->addWidget( new SpinBoxLabel( "  Z  ", m_z ), 2, 0 );
-		}
-		{
-			auto *buttons = new QDialogButtonBox( Qt::Orientation::Vertical );
-			grid->addWidget( buttons, 0, 2, 3, 1 );
-			QObject::connect( buttons->addButton( QDialogButtonBox::StandardButton::Ok ), &QPushButton::clicked, [this](){ ok(); } );
-			QObject::connect( buttons->addButton( QDialogButtonBox::StandardButton::Cancel ), &QPushButton::clicked, [this](){ cancel(); } );
-			QObject::connect( buttons->addButton( QDialogButtonBox::StandardButton::Apply ), &QPushButton::clicked, [this](){ apply(); } );
-		}
-	}
-	void apply(){
-		const Vector3 eulerXYZ( m_x->value(), m_y->value(), m_z->value() );
-
-		const auto command = StringStream<64>( "rotateSelectedEulerXYZ -x ", eulerXYZ[0], " -y ", eulerXYZ[1], " -z ", eulerXYZ[2] );
-		UndoableCommand undo( command );
-
-		GlobalSelectionSystem().rotateSelected( quaternion_for_euler_xyz_degrees( eulerXYZ ) );
-	}
-	void cancel(){
-		m_window->hide();
-
-		m_x->setValue( 0 ); // reset to 0 on close
-		m_y->setValue( 0 );
-		m_z->setValue( 0 );
-	}
-	void ok(){
-		apply();
-	//	cancel();
-		m_window->hide();
-	}
-protected:
-	bool eventFilter( QObject *obj, QEvent *event ) override {
-		if( event->type() == QEvent::ShortcutOverride ) {
-			auto *keyEvent = static_cast<QKeyEvent*>( event );
-			if( keyEvent->key() == Qt::Key_Escape ){
-				cancel();
-				event->accept();
-			}
-			else if( keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter ){
-				ok();
-				event->accept();
-			}
-			else if( keyEvent->key() == Qt::Key_Tab || keyEvent->key() == Qt::Key_Space ){
-				event->accept();
-			}
-		}
-		else if( event->type() == QEvent::Close ) {
-			event->ignore();
-			cancel();
-			return true;
-		}
-		return QObject::eventFilter( obj, event ); // standard event processing
-	}
-public:
-	void show(){
-		if( m_window == nullptr )
-			construct();
-		m_window->show();
-		m_window->raise();
-		m_window->activateWindow();
-	}
-}
-g_rotate_dialog;
-
-void DoRotateDlg(){
-	g_rotate_dialog.show();
+	GlobalSelectionSystem().rotateSelected( quaternion_for_euler_xyz_degrees( eulerXYZ ) );
 }
 
+void Select_ScaleUndoable( float sx, float sy, float sz ){
+	const auto command = StringStream<64>( "scaleSelected -x ", sx, " -y ", sy, " -z ", sz );
+	UndoableCommand undo( command );
 
-
-class ScaleDialog : public QObject
-{
-	QWidget *m_window{};
-	QDoubleSpinBox *m_x;
-	QDoubleSpinBox *m_y;
-	QDoubleSpinBox *m_z;
-	void construct(){
-		m_window = new QWidget( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
-		m_window->setWindowTitle( "Arbitrary scale" );
-		m_window->installEventFilter( this );
-
-		auto *grid = new QGridLayout( m_window );
-		grid->setSizeConstraint( QLayout::SizeConstraint::SetFixedSize );
-
-		{
-			grid->addWidget( m_x = new DoubleSpinBox( -32768, 32768, 1, 6, 1, false ), 0, 1 );
-			grid->addWidget( m_y = new DoubleSpinBox( -32768, 32768, 1, 6, 1, false ), 1, 1 );
-			grid->addWidget( m_z = new DoubleSpinBox( -32768, 32768, 1, 6, 1, false ), 2, 1 );
-		}
-		{
-			grid->addWidget( new SpinBoxLabel( "  X  ", m_x ), 0, 0 );
-			grid->addWidget( new SpinBoxLabel( "  Y  ", m_y ), 1, 0 );
-			grid->addWidget( new SpinBoxLabel( "  Z  ", m_z ), 2, 0 );
-		}
-		{
-			auto *buttons = new QDialogButtonBox( Qt::Orientation::Vertical );
-			grid->addWidget( buttons, 0, 2, 3, 1 );
-			QObject::connect( buttons->addButton( QDialogButtonBox::StandardButton::Ok ), &QPushButton::clicked, [this](){ ok(); } );
-			QObject::connect( buttons->addButton( QDialogButtonBox::StandardButton::Cancel ), &QPushButton::clicked, [this](){ cancel(); } );
-			QObject::connect( buttons->addButton( QDialogButtonBox::StandardButton::Apply ), &QPushButton::clicked, [this](){ apply(); } );
-		}
-	}
-	void apply(){
-		const float sx = m_x->value(), sy = m_y->value(), sz = m_z->value();
-
-		const auto command = StringStream<64>( "scaleSelected -x ", sx, " -y ", sy, " -z ", sz );
-		UndoableCommand undo( command );
-
-		Select_Scale( sx, sy, sz );
-	}
-	void cancel(){
-		m_window->hide();
-
-		m_x->setValue( 1 ); // reset to 1 on close
-		m_y->setValue( 1 );
-		m_z->setValue( 1 );
-	}
-	void ok(){
-		apply();
-	//	cancel();
-		m_window->hide();
-	}
-protected:
-	bool eventFilter( QObject *obj, QEvent *event ) override {
-		if( event->type() == QEvent::ShortcutOverride ) {
-			auto *keyEvent = static_cast<QKeyEvent*>( event );
-			if( keyEvent->key() == Qt::Key_Escape ){
-				cancel();
-				event->accept();
-			}
-			else if( keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter ){
-				ok();
-				event->accept();
-			}
-			else if( keyEvent->key() == Qt::Key_Tab || keyEvent->key() == Qt::Key_Space ){
-				event->accept();
-			}
-		}
-		else if( event->type() == QEvent::Close ) {
-			event->ignore();
-			cancel();
-			return true;
-		}
-		return QObject::eventFilter( obj, event ); // standard event processing
-	}
-public:
-	void show(){
-		if( m_window == nullptr )
-			construct();
-		m_window->show();
-		m_window->raise();
-		m_window->activateWindow();
-	}
-}
-g_scale_dialog;
-
-void DoScaleDlg(){
-	g_scale_dialog.show();
+	Select_Scale( sx, sy, sz );
 }
 
 
@@ -1933,4 +1757,36 @@ void Selection_construct(){
 
 void Selection_destroy(){
 	GlobalSceneGraph().removeBoundsChangedCallback( Selection_boundsChanged );
+}
+
+
+// common shaders of the game (caulk, clip...), named by the game description
+
+CopiedString GetCommonShader( const char* name ){
+	const char* gotShader = g_pGameDescription->getKeyValue( StringStream<32>( "shader_", name ) );
+	if( !string_empty( gotShader ) ){
+		return gotShader;
+	}
+	else{
+		if( string_empty( g_pGameDescription->getKeyValue( "show_wads" ) ) ){
+			const char* commonDir = g_pGameDescription->getKeyValue( "common_shaders_dir" );
+			if( string_empty( commonDir ) )
+				commonDir = "common/";
+			return StringStream<64>( "textures/", commonDir, name ).c_str();
+		}
+		else{
+			return StringStream<64>( "textures/", name ).c_str();
+		}
+	}
+}
+
+void SetCommonShader( const char* name ){
+	UndoableCommand undo( "textureNameSetSelected" );
+	Select_SetShader( GetCommonShader( name ).c_str() );
+}
+
+
+const char* GetCaulkShader(){
+	static const char* caulk_shader = string_clone( GetCommonShader( "caulk" ).c_str() );
+	return caulk_shader;
 }

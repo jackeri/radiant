@@ -24,6 +24,7 @@
 #include <QGroupBox>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QEvent>
 #include <QHeaderView>
 #include <QVBoxLayout>
 
@@ -33,6 +34,29 @@ PreferenceItem* DialogPageBuilder::appendCheckBox( const char* name, const char*
 }
 PreferenceItem* DialogPageBuilder::appendCombo( const char* name, StringArrayRange values, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
 	return item( m_dialog.addCombo( m_grid, name, values, importCallback, exportCallback ) );
+}
+PreferenceItem* DialogPageBuilder::appendDeferredCombo( const char* name, const Callback<StringArrayRange()>& values, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
+	// the dialog is built before OpenGL is initialised: fill the values when the combo is first shown
+	class Filter : public QObject
+	{
+		Callback<StringArrayRange()> m_values;
+	public:
+		Filter( QObject* parent, const Callback<StringArrayRange()>& values ) : QObject( parent ), m_values( values ){
+		}
+	protected:
+		bool eventFilter( QObject *obj, QEvent *event ) override {
+			if( event->type() == QEvent::Polish ) {
+				QComboBox *combo = static_cast<QComboBox *>( obj );
+				for( const char *c : m_values() )
+					combo->addItem( c );
+				obj->removeEventFilter( this );
+			}
+			return QObject::eventFilter( obj, event ); // standard event processing
+		}
+	};
+	QComboBox *combo = m_dialog.addCombo( m_grid, name, StringArrayRange(), importCallback, exportCallback );
+	combo->installEventFilter( new Filter( combo, values ) );
+	return item( combo );
 }
 PreferenceItem* DialogPageBuilder::appendSlider( const char* name, int lower, int upper, int step_increment, int page_increment, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
 	m_dialog.addSlider( m_grid, name, lower, upper, step_increment, page_increment, importCallback, exportCallback );

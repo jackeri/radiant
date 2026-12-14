@@ -21,6 +21,26 @@
 
 #pragma once
 
+enum EHollowType
+{
+	eDiag = 0,
+	eWrap = 1,
+	eExtrude = 2,
+	ePull = 3,
+};
+
+/// Settings of the CSG tool window.
+struct CSGToolSettings
+{
+	float offset = 16;
+	enum class Exclude { selectedFaces, unselectedFaces, projection, camera } exclude = Exclude::selectedFaces;
+	bool caulk = true;
+	bool removeInner = true;
+};
+void CSGTool_hollow( EHollowType type, const char* undoString, const CSGToolSettings& settings );
+void CSGTool_shrink( const CSGToolSettings& settings );
+void CSGTool_expand( const CSGToolSettings& settings );
+
 void CSG_DeleteComponents();
 void CSG_registerCommands();
 

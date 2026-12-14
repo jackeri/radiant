@@ -2427,9 +2427,7 @@ const ModifierFlags c_modifier_copy_texture = c_modifierNone;
 
 
 
-void Scene_copyClosestTexture( SelectionTest& test );
-void Scene_applyClosestTexture( SelectionTest& test, bool shift, bool ctrl, bool alt, bool texturize_selected = false );
-const char* Scene_applyClosestTexture_getUndoName( bool shift, bool ctrl, bool alt );
+#include "surfacedialog.h"
 
 class TexManipulator_
 {

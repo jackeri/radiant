@@ -31,6 +31,7 @@ void TextureBrowser_destroyWindow();
 
 
 const char* TextureBrowser_GetSelectedShader();
+void TextureBrowser_SetSelectedShader( const char* shader );
 void TextureBrowser_show();
 
 void TextureBrowser_Construct();

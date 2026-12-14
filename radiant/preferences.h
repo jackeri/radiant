@@ -47,6 +47,8 @@ public:
 	virtual ~PreferencesPageBuilder() = default;
 	virtual PreferenceItem* appendCheckBox( const char* name, const char* flag, const BoolImportCallback& importCallback, const BoolExportCallback& exportCallback ) = 0;
 	virtual PreferenceItem* appendCombo( const char* name, StringArrayRange values, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ) = 0;
+	/// Combo whose values are known only later (after OpenGL is initialised): \p values runs when it is shown.
+	virtual PreferenceItem* appendDeferredCombo( const char* name, const Callback<StringArrayRange()>& values, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ) = 0;
 	virtual PreferenceItem* appendSlider( const char* name, int lower, int upper, int step_increment, int page_increment, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ) = 0;
 	virtual PreferenceItem* appendSlider( const char* name, double lower, double upper, double step_increment, double page_increment, const FloatImportCallback& importCallback, const FloatExportCallback& exportCallback ) = 0;
 	virtual PreferenceItem* appendRadio( const char* name, StringArrayRange names, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ) = 0;
@@ -76,6 +78,9 @@ public:
 	}
 	PreferenceItem* appendCombo( const char* name, int& data, StringArrayRange values ){
 		return m_builder->appendCombo( name, values, IntImportCaller( data ), IntExportCaller( data ) );
+	}
+	PreferenceItem* appendDeferredCombo( const char* name, const Callback<StringArrayRange()>& values, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
+		return m_builder->appendDeferredCombo( name, values, importCallback, exportCallback );
 	}
 	void appendSlider( const char* name, int& data, int lower, int upper, int step_increment, int page_increment ){
 		m_builder->appendSlider( name, lower, upper, step_increment, page_increment, IntImportCaller( data ), IntExportCaller( data ) );

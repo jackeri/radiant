@@ -40,81 +40,6 @@
 #include "patch.h"
 
 
-class PatchFixedSubdivisions
-{
-public:
-	PatchFixedSubdivisions() : m_enabled( false ), m_x( 0 ), m_y( 0 ){
-	}
-	PatchFixedSubdivisions( bool enabled, std::size_t x, std::size_t y ) : m_enabled( enabled ), m_x( x ), m_y( y ){
-	}
-	bool m_enabled;
-	std::size_t m_x;
-	std::size_t m_y;
-};
-
-void Patch_getFixedSubdivisions( const Patch& patch, PatchFixedSubdivisions& subdivisions ){
-	subdivisions.m_enabled = patch.m_patchDef3;
-	subdivisions.m_x = patch.m_subdivisions_x;
-	subdivisions.m_y = patch.m_subdivisions_y;
-}
-
-const std::size_t MAX_PATCH_SUBDIVISIONS = 32;
-
-void Patch_setFixedSubdivisions( Patch& patch, const PatchFixedSubdivisions& subdivisions ){
-	patch.undoSave();
-
-	patch.m_patchDef3 = subdivisions.m_enabled;
-	patch.m_subdivisions_x = subdivisions.m_x;
-	patch.m_subdivisions_y = subdivisions.m_y;
-
-	if ( patch.m_subdivisions_x == 0 ) {
-		patch.m_subdivisions_x = 4;
-	}
-	else if ( patch.m_subdivisions_x > MAX_PATCH_SUBDIVISIONS ) {
-		patch.m_subdivisions_x = MAX_PATCH_SUBDIVISIONS;
-	}
-	if ( patch.m_subdivisions_y == 0 ) {
-		patch.m_subdivisions_y = 4;
-	}
-	else if ( patch.m_subdivisions_y > MAX_PATCH_SUBDIVISIONS ) {
-		patch.m_subdivisions_y = MAX_PATCH_SUBDIVISIONS;
-	}
-
-	SceneChangeNotify();
-	Patch_textureChanged();
-	patch.controlPointsChanged();
-}
-
-class PatchGetFixedSubdivisions
-{
-	PatchFixedSubdivisions& m_subdivisions;
-public:
-	PatchGetFixedSubdivisions( PatchFixedSubdivisions& subdivisions ) : m_subdivisions( subdivisions ){
-	}
-	void operator()( Patch& patch ){
-		Patch_getFixedSubdivisions( patch, m_subdivisions );
-		SceneChangeNotify();
-	}
-};
-
-void Scene_PatchGetFixedSubdivisions( PatchFixedSubdivisions& subdivisions ){
-#if 1
-	if ( GlobalSelectionSystem().countSelected() != 0 ) {
-		Patch* patch = Node_getPatch( GlobalSelectionSystem().ultimateSelected().path().top() );
-		if ( patch != 0 ) {
-			Patch_getFixedSubdivisions( *patch, subdivisions );
-		}
-	}
-#else
-	Scene_forEachVisibleSelectedPatch( PatchGetFixedSubdivisions( subdivisions ) );
-#endif
-}
-
-void Scene_PatchSetFixedSubdivisions( const PatchFixedSubdivisions& subdivisions ){
-	UndoableCommand command( "patchSetFixedSubdivisions" );
-	Scene_forEachVisibleSelectedPatch( [subdivisions]( Patch& patch ){ Patch_setFixedSubdivisions( patch, subdivisions ); } );
-}
-
 class Subdivisions
 {
 public:
@@ -189,27 +114,4 @@ void patch_tesselation_update(){
 	if( g_subdivisions != nullptr ){
 		g_subdivisions->update();
 	}
-}
-
-
-void Scene_PatchRotateTexture_Selected( scene::Graph& graph, float angle ){
-	Scene_forEachVisibleSelectedPatch( [angle]( Patch& patch ){ patch.RotateTexture( angle ); } );
-}
-
-inline float Patch_convertScale( float scale ){
-	if ( scale > 0 ) {
-		return scale;
-	}
-	if ( scale < 0 ) {
-		return -1 / scale;
-	}
-	return 1;
-}
-
-void Scene_PatchScaleTexture_Selected( scene::Graph& graph, float s, float t ){
-	Scene_forEachVisibleSelectedPatch( [s = Patch_convertScale( s ), t = Patch_convertScale( t )]( Patch& patch ){ patch.ScaleTexture( s, t ); } );
-}
-
-void Scene_PatchTranslateTexture_Selected( scene::Graph& graph, float s, float t ){
-	Scene_forEachVisibleSelectedPatch( [s, t]( Patch& patch ){ patch.TranslateTexture( s, t ); } );
 }

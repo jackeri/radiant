@@ -815,7 +815,7 @@ void Scene_BrushConstructPrefab( scene::Graph& graph, EBrushPrefab type, std::si
 	}
 }
 
-#include "filterbar.h"
+#include "select.h"
 extern bool g_brush_always_caulk;
 
 void Scene_BrushResize_Cuboid( scene::Node*& node, const AABB& bounds ){
