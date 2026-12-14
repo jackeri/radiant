@@ -8,6 +8,7 @@
  */
 
 #include "ui.h"
+#include "completion.h"
 
 #include "findtexturedialog.h"
 #include "csg.h"
@@ -82,14 +83,14 @@ void drawFindReplace(){
 		ImGui::TextUnformatted( "Find:" );
 		ImGui::SameLine( label + ImGui::GetStyle().WindowPadding.x );
 		ImGui::SetNextItemWidth( -FLT_MIN );
-		ImGui::InputText( "##find", g_find, sizeof( g_find ) );
+		InputTextCompleted( "##find", g_find, sizeof( g_find ), NameList::textures );
 		if ( ImGui::IsItemActivated() )
 			g_findActive = true;
 		ImGui::AlignTextToFramePadding();
 		ImGui::TextUnformatted( "Replace:" );
 		ImGui::SameLine( label + ImGui::GetStyle().WindowPadding.x );
 		ImGui::SetNextItemWidth( -FLT_MIN );
-		ImGui::InputTextWithHint( "##replace", "Empty = search mode", g_replace, sizeof( g_replace ) );
+		InputTextCompleted( "##replace", g_replace, sizeof( g_replace ), NameList::textures, 0, nullptr, "Empty = search mode" );
 		if ( ImGui::IsItemActivated() )
 			g_findActive = false;
 		ImGui::Checkbox( "Within selected brushes only", &g_selectedOnly );

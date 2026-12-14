@@ -8,6 +8,7 @@
  */
 
 #include "ui.h"
+#include "completion.h"
 
 #include "entityinspectorcore.h"
 #include "entityinspector.h"
@@ -25,6 +26,7 @@
 #include "mainframe.h"
 #include "select.h"
 #include "uidialogs.h"
+#include "qerplugin.h"
 
 #include "imgui.h"
 #include "imgui_internal.h" // GetActiveID
@@ -32,6 +34,7 @@
 #include <algorithm>
 #include <array>
 #include <map>
+#include <optional>
 #include <vector>
 
 namespace
@@ -72,7 +75,7 @@ int filterKeyChar( ImGuiInputTextCallbackData* data ){
 
 /// Entry showing \p current. The edit is returned in \p edited when the entry is left (Return, Tab or a
 /// click elsewhere) and differs; Escape cancels it.
-bool valueEntry( const char* id, const char* current, CopiedString& edited, float width = -FLT_MIN ){
+bool valueEntry( const char* id, const char* current, CopiedString& edited, float width = -FLT_MIN, std::optional<NameList> names = {} ){
 	static std::map<ImGuiID, std::array<char, 1024>> s_buffers;
 	const ImGuiID itemId = ImGui::GetID( id );
 	auto& buffer = s_buffers[itemId];
@@ -81,7 +84,10 @@ bool valueEntry( const char* id, const char* current, CopiedString& edited, floa
 		buffer.back() = '\0';
 	}
 	ImGui::SetNextItemWidth( width );
-	ImGui::InputText( id, buffer.data(), buffer.size(), ImGuiInputTextFlags_CallbackCharFilter, filterValueChar );
+	if ( names )
+		InputTextCompleted( id, buffer.data(), buffer.size(), *names, 0, filterValueChar );
+	else
+		ImGui::InputText( id, buffer.data(), buffer.size(), ImGuiInputTextFlags_CallbackCharFilter, filterValueChar );
 	if ( ImGui::IsItemDeactivated() && !ImGui::IsKeyPressed( ImGuiKey_Escape ) && !string_equal( buffer.data(), current ) ) {
 		edited = buffer.data();
 		return true;
@@ -152,11 +158,19 @@ void drawAttribute( const char* key, const EntityClassAttribute& attribute ){
 		break;
 	}
 	case EntityAttributeKind::string:
-	case EntityAttributeKind::shader:
-	case EntityAttributeKind::texture:
 		if ( valueEntry( "##value", value, edited ) )
 			setKeyValue( key, edited.c_str() );
 		break;
+	case EntityAttributeKind::shader:
+	case EntityAttributeKind::texture: {
+		// as the Qt inspector: textures without "textures/" only for games showing wads
+		const NameList names = kind == EntityAttributeKind::shader ? NameList::shaders
+		                     : string_empty( GlobalRadiant().getGameDescriptionKeyValue( "show_wads" ) ) ? NameList::allShaders
+		                     : NameList::textures;
+		if ( valueEntry( "##value", value, edited, -FLT_MIN, names ) )
+			setKeyValue( key, edited.c_str() );
+		break;
+	}
 	case EntityAttributeKind::color:
 	case EntityAttributeKind::model:
 	case EntityAttributeKind::sound: {

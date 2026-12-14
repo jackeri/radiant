@@ -194,8 +194,8 @@ Done:
   attribute (bool, text, angle, direction, angles, vector, colour/model/sound with "...", list). Edits apply
   when an entry is left (Return, Tab, a click elsewhere); Escape cancels. The editing without UI moved to
   the core (`entityinspectorcore.cpp`: selected key values, undoable set/delete/clear/spawnflags, camera
-  angles, sound browse, attribute types), used by the Qt inspector too. Not yet: completion of shader and
-  texture names; the colour and file dialogs are still missing (phase 3). The sizes of the parts are not
+  angles, sound browse, attribute types), used by the Qt inspector too. Shader and texture entries
+  complete names (see Name completion below). The sizes of the parts are not
   saved. Shortcuts: a panel can keep a key from them (`Shortcuts_reserveKey`).
 - Entity list (`radiant/imgui/entitylist.cpp`): the scene tree sorted by name (`radiant/graphtree.h`,
   moved out of the Qt `treemodel.cpp`), filter with match mode (preference `EntListSearchFromStart`),
@@ -216,7 +216,8 @@ Done:
   buttons, Match Grid, fit width/height (right click: keep the other side), Reset, Fit with its counts,
   Axial/Ortho/Cam projection, Patch Natural, and for games with `si_flags` the surface and content flags
   and their value, with Unset. Entries apply when left (Return, Tab, a click elsewhere); Escape cancels.
-  Not yet: texture name completion and the arrow keys in the entries (Qt: Up/Down step the value). The
+  The texture entry completes names; in the value entries Up / Down step the value by its step, Page Up /
+  Page Down by ten steps, applied at once (as Qt's spin boxes). The
   Doom 3 patch tesselation box is at the end of Texturing, as in Qt.
 - Patch inspector: upstream NetRadiant-custom has none; its only remainder is the Doom 3 "Fixed
   Tesselation" box of the surface inspector, done there. The patch and prefab dialogs
@@ -246,8 +247,8 @@ Done:
 - Tool dialogs (`radiant/imgui/tooldialogs.cpp`): Find / Replace textures (window; "Find" button in the
   texture browser; a texture clicked in the browser goes to the entry clicked last), arbitrary rotation
   and scale (windows: Apply keeps them, OK closes them, Return/Escape while focused), and the modal Find
-  Entity/Brush, Map Info (sortable entity breakdown) and light intensity dialogs. No texture name
-  completion in Find / Replace.
+  Entity/Brush, Map Info (sortable entity breakdown) and light intensity dialogs. Find / Replace complete
+  texture names.
 - Model browser (`radiant/imgui/modelbrowser.cpp`, the "Models" window, View > Model Browser or "/"): folder
   tree with a Refresh button, the models view with its scroll bar; click, double click, drag to rotate,
   right click to reset and the wheel work as in Qt. Deviation: the folders are scanned when the window is
@@ -276,6 +277,12 @@ Done:
   touched. Qt picks the split pane under the pointer, which can also be the texture browser.
 - No "not in the ImGui editor yet" placeholders remain (`notYet` deleted). Phase 3 is complete pending
   the user's check of each panel; the Qt code stays until then.
+- Name completion (`radiant/imgui/completion.cpp`, `InputTextCompleted`): the entity inspector's shader and
+  texture attributes, the surface inspector's texture and Find / Replace offer the names starting with
+  the typed text (ignoring case) in a list under the entry, from the same lists as Qt (moved out of the
+  Qt `textureentry.h` into `radiant/texturenames.h`). Up / Down select, Return or a click takes the name
+  and leaves the entry. Differences: the list shows nothing when the text is its only match; Escape
+  cancels the edit (Qt: first closes the list).
 - Dialogs stack: a dialog's contents can open another one with UI_postCall (posted calls run in the
   dialog loop; ImGui modal popups are drawn nested). SIGTERM cancels open dialogs, then quits.
 

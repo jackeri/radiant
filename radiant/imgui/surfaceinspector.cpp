@@ -8,6 +8,7 @@
  */
 
 #include "ui.h"
+#include "completion.h"
 
 #include "surfacedialog.h"
 #include "brush.h"
@@ -104,17 +105,50 @@ void applyFlags( const ContentsFlagsValue& flags ){
 	Select_SetFlags( ContentsFlagsValue( flags.m_surfaceFlags, flags.m_contentFlags, flags.m_value, true ) );
 }
 
+struct StepData
+{
+	float step;
+	bool stepped = false;
+};
+
+/// Up / Down add or take one step, Page Up / Page Down ten, as Qt's spin boxes (keys without modifiers)
+int stepCallback( ImGuiInputTextCallbackData* data ){
+	auto* step = static_cast<StepData*>( data->UserData );
+	if ( ImGui::GetIO().KeyMods != ImGuiMod_None )
+		return 0;
+	int steps = 0;
+	if ( data->EventFlag == ImGuiInputTextFlags_CallbackHistory )
+		steps = data->EventKey == ImGuiKey_UpArrow ? 1 : -1;
+	else if ( ImGui::IsKeyPressed( ImGuiKey_PageUp ) )
+		steps = 10;
+	else if ( ImGui::IsKeyPressed( ImGuiKey_PageDown ) )
+		steps = -10;
+	if ( steps != 0 ) {
+		char text[32];
+		snprintf( text, sizeof( text ), "%g", atof( data->Buf ) + steps * step->step );
+		data->DeleteChars( 0, data->BufTextLen );
+		data->InsertChars( 0, text );
+		data->SelectAll();
+		step->stepped = true;
+	}
+	return 0;
+}
+
 /// A number entry: the edit is returned when the entry is left (Return, Tab, a click elsewhere) and
-/// differs; Escape cancels it.
-bool numberEntry( const char* id, float value, float& edited, float width ){
+/// differs; Escape cancels it. With a \p step, a step by the keys is returned at once.
+bool numberEntry( const char* id, float value, float& edited, float width, float step = 0 ){
 	static std::map<ImGuiID, std::array<char, 32>> s_buffers;
 	const ImGuiID itemId = ImGui::GetID( id );
 	auto& buffer = s_buffers[itemId];
 	if ( ImGui::GetActiveID() != itemId )
 		snprintf( buffer.data(), buffer.size(), "%g", value );
 	ImGui::SetNextItemWidth( width );
-	ImGui::InputText( id, buffer.data(), buffer.size(), ImGuiInputTextFlags_CharsScientific | ImGuiInputTextFlags_AutoSelectAll );
-	if ( ImGui::IsItemDeactivated() && !ImGui::IsKeyPressed( ImGuiKey_Escape ) ) {
+	StepData data{ step };
+	ImGuiInputTextFlags flags = ImGuiInputTextFlags_CharsScientific | ImGuiInputTextFlags_AutoSelectAll;
+	if ( step != 0 )
+		flags |= ImGuiInputTextFlags_CallbackHistory | ImGuiInputTextFlags_CallbackAlways;
+	ImGui::InputText( id, buffer.data(), buffer.size(), flags, step != 0 ? stepCallback : nullptr, &data );
+	if ( data.stepped || ( ImGui::IsItemDeactivated() && !ImGui::IsKeyPressed( ImGuiKey_Escape ) ) ) {
 		edited = atof( buffer.data() );
 		return edited != value;
 	}
@@ -130,7 +164,7 @@ void drawTexture(){
 	if ( ImGui::GetActiveID() != id )
 		strncpy( s_buffer, g_texture, sizeof( s_buffer ) - 1 );
 	ImGui::SetNextItemWidth( -FLT_MIN );
-	ImGui::InputText( "##texture", s_buffer, sizeof( s_buffer ) );
+	InputTextCompleted( "##texture", s_buffer, sizeof( s_buffer ), NameList::textures );
 	if ( ImGui::IsItemDeactivated() && !ImGui::IsKeyPressed( ImGuiKey_Escape ) && !string_equal( s_buffer, g_texture ) )
 		UI_postCall( [texture = CopiedString( s_buffer )](){ applyShader( texture ); } );
 }
@@ -162,7 +196,7 @@ void drawValues(){
 		ImGui::TableNextColumn();
 		float value = g_values[i];
 		float edited;
-		bool apply = numberEntry( "##value", value, edited, ImGui::GetContentRegionAvail().x - ( button + spacing ) * 2 );
+		bool apply = numberEntry( "##value", value, edited, ImGui::GetContentRegionAvail().x - ( button + spacing ) * 2, increment( i ) );
 		ImGui::SameLine( 0, spacing );
 		if ( ImGui::Button( "-", ImVec2( button, 0 ) ) ) {
 			edited = value - increment( i );

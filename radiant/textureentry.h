@@ -29,10 +29,7 @@
 #include <QEvent>
 
 #include "generic/static.h"
-#include "signal/isignal.h"
-#include "shaderlib.h"
-
-#include "texwindow.h"
+#include "texturenames.h"
 
 template<typename StringList>
 class EntryCompletion : public QObject
@@ -95,51 +92,6 @@ protected:
 	}
 };
 
-/* loaded ( shaders + textures ) */
-class TextureNameList
-{
-public:
-	void forEach( const ShaderNameCallback& callback ) const {
-		for ( QERApp_ActiveShaders_IteratorBegin(); !QERApp_ActiveShaders_IteratorAtEnd(); QERApp_ActiveShaders_IteratorIncrement() )
-		{
-			const IShader *shader = QERApp_ActiveShaders_IteratorCurrent();
-
-			if ( shader_equal_prefix( shader->getName(), "textures/" ) ) {
-				callback( shader->getName() + 9 );
-			}
-		}
-	}
-	void connect( const SignalHandler& update ) const {
-		TextureBrowser_addActiveShadersChangedCallback( update );
-	}
-};
-
 typedef Static< EntryCompletion<TextureNameList> > GlobalTextureEntryCompletion;
-
-/* shaders + loaded textures */
-class AllShadersNameList
-{
-public:
-	void forEach( const ShaderNameCallback& callback ) const {
-		GlobalShaderSystem().foreachShaderName( callback );
-	}
-	void connect( const SignalHandler& update ) const {
-		TextureBrowser_addActiveShadersChangedCallback( update );
-	}
-};
-
 typedef Static< EntryCompletion<AllShadersNameList> > GlobalAllShadersEntryCompletion;
-
-/* shaders + may also include plain textures, loaded before first use */
-class ShaderList
-{
-public:
-	void forEach( const ShaderNameCallback& callback ) const {
-		GlobalShaderSystem().foreachShaderName( callback );
-	}
-	void connect( const SignalHandler& update ) const {
-		TextureBrowser_addShadersRealiseCallback( update );
-	}
-};
-
 typedef Static< EntryCompletion<ShaderList> > GlobalShaderEntryCompletion;
