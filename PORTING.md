@@ -247,6 +247,12 @@ Done:
   and scale (windows: Apply keeps them, OK closes them, Return/Escape while focused), and the modal Find
   Entity/Brush, Map Info (sortable entity breakdown) and light intensity dialogs. No texture name
   completion in Find / Replace.
+- Model browser (`radiant/imgui/modelbrowser.cpp`, the "Models" window, View > Model Browser or "/"): folder
+  tree with a Refresh button, the models view with its scroll bar; click, double click, drag to rotate,
+  right click to reset and the wheel work as in Qt. Deviation: the folders are scanned when the window is
+  first shown, not at startup. The window is hidden at startup.
+- Texture browser fix: the tag list is read after the tag file is opened (it was empty, with an XPath
+  error in the log).
 - CSG tool (`tooldialogs.cpp`, a window): thickness with "Grid->", the exclude modes, caulk and remove
   inner, Shrink / Expand and the four hollows. Text buttons and checkboxes where Qt has pictures.
 - Entity menu of the views (`radiant/imgui/entitymenu.cpp`): right click in a 2D view (or the 3D view's

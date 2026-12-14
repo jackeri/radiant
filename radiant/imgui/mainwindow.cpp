@@ -320,6 +320,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	SetActiveXY( m_pXYWnd );
 
 	TextureWindow_construct();
+	ModelWindow_construct();
 
 	AddGridChangeCallback( SetGridStatusCaller( *this ) );
 	AddGridChangeCallback( FreeCaller<void(), XY_UpdateAllWindows>() );
@@ -334,6 +335,7 @@ MainFrame::~MainFrame(){
 	Shortcuts_releaseAll();
 
 	TextureWindow_destroy();
+	ModelWindow_destroy();
 	for ( ImGuiViewWindow* window : { &g_camWindow, &g_xyWindow } ) {
 		window->unfreezePointer( false );
 		window->m_fbo.release();
@@ -574,6 +576,7 @@ void MainWindow_focusLost(){
 	g_camWindow.focusLost();
 	g_xyWindow.focusLost();
 	TextureWindow_focusLost();
+	ModelWindow_focusLost();
 }
 
 void MainWindow_draw(){
@@ -609,6 +612,7 @@ void MainWindow_draw(){
 		g_camWindow.draw();
 		g_xyWindow.draw();
 		TextureWindow_draw();
+		ModelWindow_draw();
 		EntityInspector_draw();
 		EntityList_draw();
 		FeedbackWindow_draw();

@@ -527,11 +527,11 @@ void TextureWindow_construct(){
 	g_viewMenu.connectShortcuts();
 	TextureBrowser_constructTagsMenu( &g_tagsMenu );
 	g_tagsMenu.connectShortcuts();
-	TagBuilder.GetAllTags( g_TexBro.m_all_tags );
 	constructDirectories();
 	g_scroll.shown = g_TexBro.m_showTextureScrollbar;
 
-	TextureBrowser_attachWindow( &g_texWindow );
+	TextureBrowser_attachWindow( &g_texWindow ); // opens the tag file
+	TagBuilder.GetAllTags( g_TexBro.m_all_tags );
 }
 
 void TextureWindow_destroy(){

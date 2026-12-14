@@ -87,6 +87,12 @@ void LayersWindow_draw();
 /// the tool windows: find / replace textures, arbitrary rotation and scale
 void ToolDialogs_draw();
 
+// modelbrowser.cpp
+void ModelWindow_construct();
+void ModelWindow_destroy();
+void ModelWindow_focusLost();
+void ModelWindow_draw();
+
 // entitymenu.cpp
 /// the entity menu of the views, while open
 void EntityMenu_draw();

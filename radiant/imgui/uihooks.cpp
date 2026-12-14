@@ -70,7 +70,6 @@ bool MainFrame_mouseButtonsDown(){
 }
 void MainFrame_constructUI(){
 }
-void ModelBrowser_ToggleShow(){ notYet( "Model browser" ); }
 void MainFrame_toggleFullscreen(){ notYet( "Fullscreen" ); }
 void Maximize_View(){ notYet( "Maximize view" ); }
 void ClipperViews_setCursor( bool isClipper ){
@@ -121,10 +120,6 @@ void theme_registerGlobalPreference( PreferenceSystem& preferences ){
 
 
 
-void ModelBrowser_updateScrollbar( int max, int value, int page ){
-}
-void ModelBrowser_treeChanged( const ModelFS& root ){
-}
 
 
 void GroupDialog_Construct(){
