@@ -1,8 +1,10 @@
 /*
-   The toolbar of the ImGui editor: the core's main toolbar and the plugins' buttons (maintoolbar.h) in a
-   strip under the menu bar, wrapped onto more rows when the window is narrow. Icons are the SVG files of
-   the bitmaps folders, rasterized with nanosvg for the display's pixel density. Right click: the
-   buttons to show (preference "ToolbarHiddenButtons", as Qt's toolbar menu).
+   The toolbars of the ImGui editor: the core's main toolbar and the plugins' buttons (maintoolbar.h) in a
+   strip under the menu bar, wrapped onto more rows when the window is narrow; the filter toolbar in a
+   strip on the right, wrapped onto more columns when the window is short (as Qt's). Icons are the SVG
+   files of the bitmaps folders, rasterized with nanosvg for the display's pixel density. Right click: a
+   button's own action if it has one (filter toolbar), else the buttons to show (preference
+   "ToolbarHiddenButtons", as Qt's toolbar menu).
 
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
@@ -29,6 +31,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <map>
 #include <string>
@@ -117,6 +120,7 @@ GLuint Icon_texture( const char* name, int pixels ){
 // ---- items ---------------------------------------------------------------------------------------------
 
 enum class Kind { button, toggle, pluginToggle, separator };
+enum class Bar { main, filter, plugin }; // in the order of Qt's toolbar menu
 
 struct Item
 {
@@ -124,31 +128,36 @@ struct Item
 	CopiedString description; // first line: the tooltip's title
 	CopiedString icon;
 	CopiedString command;
-	bool plugin;
+	Bar bar;
+	std::function<void()> rightClick; // empty: the toolbar's menu
 	mutable bool checked = false; // a plugin's toggle button: changed by its clicks (the plugin cannot set it), as Qt
 };
 std::vector<Item> g_items;
 
 class Recorder : public Toolbar
 {
-	bool m_plugin;
+	Bar m_bar;
 public:
-	explicit Recorder( bool plugin ) : m_plugin( plugin ){
+	explicit Recorder( Bar bar ) : m_bar( bar ){
 	}
 	void button( const char* description, const char* icon, const char* commandName ) override {
-		g_items.push_back( { Kind::button, description, icon, commandName, m_plugin } );
+		g_items.push_back( { Kind::button, description, icon, commandName, m_bar, {} } );
 		command_connect_accelerator( commandName );
 	}
 	void toggleButton( const char* description, const char* icon, const char* commandName ) override {
-		g_items.push_back( { Kind::toggle, description, icon, commandName, m_plugin } );
+		g_items.push_back( { Kind::toggle, description, icon, commandName, m_bar, {} } );
 		toggle_add_accelerator( commandName );
 	}
 	void pluginToggleButton( const char* description, const char* icon, const char* commandName ) override {
-		g_items.push_back( { Kind::pluginToggle, description, icon, commandName, m_plugin } );
+		g_items.push_back( { Kind::pluginToggle, description, icon, commandName, m_bar, {} } );
 		command_connect_accelerator( commandName );
 	}
 	void separator() override {
-		g_items.push_back( { Kind::separator, "", "", "", m_plugin } );
+		g_items.push_back( { Kind::separator, "", "", "", m_bar, {} } );
+	}
+	void rightClick( std::function<void()> action ) override {
+		ASSERT_MESSAGE( !g_items.empty() && g_items.back().bar == m_bar && g_items.back().kind != Kind::separator, "right click without a button" );
+		g_items.back().rightClick = std::move( action );
 	}
 };
 
@@ -166,18 +175,21 @@ std::string tooltip( const Item& item ){
 	return description.substr( 0, end ) + " (" + shortcut + ")" + ( end == std::string::npos ? "" : description.substr( end ) );
 }
 
-/// the items to draw: shown buttons, separators only between two shown groups
-std::vector<const Item*> shownItems(){
+/// the items to draw of the top strip (\p filter false: the main and plugin toolbars) or of the filter
+/// strip: shown buttons, separators only between two shown groups
+std::vector<const Item*> shownItems( bool filter ){
 	std::vector<const Item*> shown;
 	bool pendingSeparator = false;
 	for ( const Item& item : g_items ) {
+		if ( ( item.bar == Bar::filter ) != filter )
+			continue;
 		if ( item.kind == Kind::separator ) {
 			pendingSeparator = !shown.empty();
 			continue;
 		}
 		if ( Toolbar_buttonHidden( item.command.c_str() ) )
 			continue;
-		if ( pendingSeparator || ( !shown.empty() && shown.back()->plugin != item.plugin ) ) // the plugins' buttons: after a separator
+		if ( pendingSeparator || ( !shown.empty() && shown.back()->bar != item.bar ) ) // the plugins' buttons: after a separator
 			shown.push_back( nullptr );
 		pendingSeparator = false;
 		shown.push_back( &item );
@@ -185,18 +197,20 @@ std::vector<const Item*> shownItems(){
 	return shown; // nullptr: a separator
 }
 
+/// the buttons to show, of all the toolbars
 void contextMenu(){
 	if ( !ImGui::BeginPopupContextWindow( "##toolbarmenu", ImGuiPopupFlags_MouseButtonRight ) )
 		return;
 	ImGui::PushItemFlag( ImGuiItemFlags_AutoClosePopups, false ); // several in a row, as Qt's menu
-	bool plugin = false;
-	for ( const Item& item : g_items ) {
-		if ( item.kind == Kind::separator )
-			continue;
-		if ( item.plugin && !plugin ) {
-			plugin = true;
+	std::vector<const Item*> items;
+	for ( const Bar bar : { Bar::main, Bar::filter, Bar::plugin } )
+		for ( const Item& item : g_items )
+			if ( item.bar == bar && item.kind != Kind::separator )
+				items.push_back( &item );
+	for ( std::size_t i = 0; i < items.size(); ++i ) {
+		const Item& item = *items[i];
+		if ( i != 0 && items[i - 1]->bar != item.bar )
 			ImGui::Separator();
-		}
 		bool shown = !Toolbar_buttonHidden( item.command.c_str() );
 		if ( ImGui::MenuItem( item.command.c_str(), nullptr, &shown ) )
 			Toolbar_setButtonHidden( item.command.c_str(), !shown );
@@ -211,9 +225,11 @@ void Toolbar_create(){
 	GlobalPreferenceSystem().registerPreference( "ToolbarHiddenButtons", CopiedStringImportStringCaller( g_toolbarHiddenButtons ),
 	                                             CopiedStringExportStringCaller( g_toolbarHiddenButtons ) );
 	MainToolbarStyle style; // the ImGui editor has the console and texture browser windows and one 2D view
-	Recorder main( false );
+	Recorder main( Bar::main );
 	MainToolbar_construct( main, style );
-	Recorder plugins( true );
+	Recorder filter( Bar::filter );
+	FilterToolbar_construct( filter );
+	Recorder plugins( Bar::plugin );
 	PluginToolbar_construct( plugins );
 }
 
@@ -242,68 +258,112 @@ void Toolbar_destroy(){
 	Toolbar_iconsChanged();
 }
 
-void Toolbar_draw(){
+namespace
+{
+/// draws a button; returns true if the pointer is over it and a right click is its own action
+bool drawItem( const Item* item, float iconSize, int pixels, const ImVec2& buttonSize ){
+	const ImGuiStyle& style = ImGui::GetStyle();
+	const bool checked = item->kind == Kind::toggle ? MenuTree_toggleState( item->command.c_str() )
+	                   : item->kind == Kind::pluginToggle && item->checked;
+	if ( checked )
+		ImGui::PushStyleColor( ImGuiCol_Button, style.Colors[ImGuiCol_ButtonActive] );
+	bool clicked;
+	if ( const GLuint texture = Icon_texture( item->icon.c_str(), pixels ) )
+		clicked = ImGui::ImageButton( item->command.c_str(), ImTextureRef( ImTextureID( texture ) ), ImVec2( iconSize, iconSize ) );
+	else // no icon: the command's first letters
+		clicked = ImGui::Button( StringStream<64>( StringRange( item->command.c_str(), std::min<std::size_t>( 3, string_length( item->command.c_str() ) ) ),
+		                                           "##", item->command.c_str() ), buttonSize );
+	if ( checked )
+		ImGui::PopStyleColor();
+	if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
+		ImGui::SetTooltip( "%s", tooltip( *item ).c_str() );
+	if ( clicked ) {
+		if ( item->kind == Kind::pluginToggle )
+			item->checked = !item->checked;
+		const Callback<void()> callback = itemCommand( *item ).m_callback;
+		UI_postCall( [callback](){ callback(); } );
+	}
+	if ( !item->rightClick || !ImGui::IsItemHovered() )
+		return false;
+	if ( ImGui::IsMouseClicked( ImGuiMouseButton_Right ) )
+		UI_postCall( item->rightClick );
+	return true;
+}
+
+/// A strip of \p items along the viewport's top (horizontal) or right side, wrapped onto more rows or
+/// columns where they do not fit. Returns true if the pointer is over it.
+bool drawStrip( const char* id, const std::vector<const Item*>& items, bool vertical ){
 	const ImGuiStyle& style = ImGui::GetStyle();
 	const float iconSize = std::round( ImGui::GetFontSize() * 1.25f );
 	const int pixels = int( std::ceil( iconSize * ImGui::GetIO().DisplayFramebufferScale.x ) );
-	const float buttonWidth = iconSize + style.FramePadding.x * 2;
-	const float separatorWidth = style.ItemSpacing.x + 1;
-	const float rowHeight = iconSize + style.FramePadding.y * 2;
-	const std::vector<const Item*> shown = shownItems();
+	const ImVec2 buttonSize( iconSize + style.FramePadding.x * 2, iconSize + style.FramePadding.y * 2 );
+	const float buttonLength = vertical ? buttonSize.y : buttonSize.x;
+	const float spacing = vertical ? style.ItemSpacing.y : style.ItemSpacing.x;
+	const float separatorLength = spacing + 1;
 
-	// rows for the viewport's width
+	// lines (rows or columns) for the space along the strip
 	ImGuiViewport* viewport = ImGui::GetMainViewport();
-	const float width = viewport->WorkSize.x - style.WindowPadding.x * 2;
-	int rows = 1;
+	const float length = ( vertical ? viewport->WorkSize.y - style.WindowPadding.y * 2 : viewport->WorkSize.x - style.WindowPadding.x * 2 );
+	std::vector<std::size_t> lineStarts{ 0 };
 	{
 		float x = 0;
-		for ( const Item* item : shown ) {
-			const float w = item == nullptr ? separatorWidth : buttonWidth;
-			if ( x > 0 && x + w > width ) {
-				++rows;
+		for ( std::size_t i = 0; i < items.size(); ++i ) {
+			const float w = items[i] == nullptr ? separatorLength : buttonLength;
+			if ( x > 0 && x + w > length ) {
+				lineStarts.push_back( i );
 				x = 0;
 			}
-			x += w + style.ItemSpacing.x;
+			x += w + spacing;
 		}
 	}
-	const float height = rows * rowHeight + ( rows - 1 ) * style.ItemSpacing.y + style.WindowPadding.y * 2;
+	const int lines = int( lineStarts.size() );
+	const float thickness = vertical
+	                      ? lines * buttonSize.x + ( lines - 1 ) * style.ItemSpacing.x + style.WindowPadding.x * 2
+	                      : lines * buttonSize.y + ( lines - 1 ) * style.ItemSpacing.y + style.WindowPadding.y * 2;
 
-	if ( ImGui::BeginViewportSideBar( "##toolbar", viewport, ImGuiDir_Up, height,
+	bool hovered = false;
+	if ( ImGui::BeginViewportSideBar( id, viewport, vertical ? ImGuiDir_Right : ImGuiDir_Up, thickness,
 	                                  ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar ) ) {
-		float x = 0;
-		for ( const Item* item : shown ) {
-			const float w = item == nullptr ? separatorWidth : buttonWidth;
-			if ( x > 0 && x + w > width )
-				x = 0; // the next row
-			else if ( x > 0 )
-				ImGui::SameLine();
-			x += w + style.ItemSpacing.x;
-			if ( item == nullptr ) {
-				ImGui::SeparatorEx( ImGuiSeparatorFlags_Vertical );
-				continue;
-			}
-			const bool checked = item->kind == Kind::toggle ? MenuTree_toggleState( item->command.c_str() )
-			                   : item->kind == Kind::pluginToggle && item->checked;
-			if ( checked )
-				ImGui::PushStyleColor( ImGuiCol_Button, style.Colors[ImGuiCol_ButtonActive] );
-			bool clicked;
-			if ( const GLuint texture = Icon_texture( item->icon.c_str(), pixels ) )
-				clicked = ImGui::ImageButton( item->command.c_str(), ImTextureRef( ImTextureID( texture ) ), ImVec2( iconSize, iconSize ) );
-			else // no icon: the command's first letters
-				clicked = ImGui::Button( StringStream<64>( StringRange( item->command.c_str(), std::min<std::size_t>( 3, string_length( item->command.c_str() ) ) ),
-				                                           "##", item->command.c_str() ), ImVec2( buttonWidth, rowHeight ) );
-			if ( checked )
-				ImGui::PopStyleColor();
-			if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
-				ImGui::SetTooltip( "%s", tooltip( *item ).c_str() );
-			if ( clicked ) {
-				if ( item->kind == Kind::pluginToggle )
-					item->checked = !item->checked;
-				const Callback<void()> callback = itemCommand( *item ).m_callback;
-				UI_postCall( [callback](){ callback(); } );
+		hovered = ImGui::IsWindowHovered();
+		bool overAction = false;
+		const ImVec2 origin = ImGui::GetCursorScreenPos();
+		const ImU32 separatorColour = ImGui::GetColorU32( ImGuiCol_Separator );
+		for ( int line = 0; line < lines; ++line ) {
+			const std::size_t end = line + 1 < lines ? lineStarts[line + 1] : items.size();
+			ImVec2 pos = vertical ? ImVec2( origin.x + line * ( buttonSize.x + style.ItemSpacing.x ), origin.y )
+			                      : ImVec2( origin.x, origin.y + line * ( buttonSize.y + style.ItemSpacing.y ) );
+			for ( std::size_t i = lineStarts[line]; i < end; ++i ) {
+				if ( items[i] == nullptr ) { // a line across the strip, in the middle of its space
+					const float at = std::floor( ( vertical ? pos.y : pos.x ) + separatorLength / 2 );
+					ImGui::GetWindowDrawList()->AddLine( vertical ? ImVec2( pos.x, at ) : ImVec2( at, pos.y ),
+					                                     vertical ? ImVec2( pos.x + buttonSize.x, at ) : ImVec2( at, pos.y + buttonSize.y ), separatorColour );
+				}
+				else {
+					ImGui::SetCursorScreenPos( pos );
+					overAction |= drawItem( items[i], iconSize, pixels, buttonSize );
+				}
+				const float w = items[i] == nullptr ? separatorLength : buttonLength;
+				( vertical ? pos.y : pos.x ) += w + spacing;
 			}
 		}
-		contextMenu();
+		if ( !overAction || ImGui::IsPopupOpen( "##toolbarmenu" ) )
+			contextMenu();
 	}
 	ImGui::End();
+	return hovered;
+}
+
+bool g_filterHovered = false;
+} // namespace
+
+void Toolbar_draw(){
+	drawStrip( "##toolbar", shownItems( false ), false );
+}
+
+void FilterToolbar_draw(){
+	const bool hovered = drawStrip( "##filtertoolbar", shownItems( true ), true );
+	// the pointer came over the strip: right clicks start again at a button's first texture
+	if ( hovered && !g_filterHovered )
+		FilterToolbar_pointerEntered();
+	g_filterHovered = hovered;
 }

@@ -36,6 +36,9 @@ class QMenuBar;
 #include "math/vectorfwd.h"
 #include "string/stringfwd.h"
 #include "uimenu.h"
+#include "debugging/debugging.h"
+#include <functional>
+#include <map>
 #include <memory>
 #include <vector>
 
@@ -110,20 +113,28 @@ void toolbar_append_separator( QToolBar* toolbar );
 class QtToolbar : public Toolbar
 {
 	QToolBar* m_toolbar;
+	QAction* m_last = nullptr;
+	std::map<QAction*, std::function<void()>>* m_rightClicks;
 public:
-	QtToolbar( QToolBar* toolbar ) : m_toolbar( toolbar ){
+	/// \p rightClicks receives the buttons' right click actions (null: there are none)
+	QtToolbar( QToolBar* toolbar, std::map<QAction*, std::function<void()>>* rightClicks = nullptr ) : m_toolbar( toolbar ), m_rightClicks( rightClicks ){
 	}
 	void button( const char* description, const char* icon, const char* commandName ) override {
-		toolbar_append_button( m_toolbar, description, icon, commandName );
+		m_last = toolbar_append_button( m_toolbar, description, icon, commandName );
 	}
 	void toggleButton( const char* description, const char* icon, const char* commandName ) override {
-		toolbar_append_toggle_button( m_toolbar, description, icon, commandName );
+		m_last = toolbar_append_toggle_button( m_toolbar, description, icon, commandName );
 	}
 	void pluginToggleButton( const char* description, const char* icon, const char* commandName ) override {
-		toolbar_append_button( m_toolbar, description, icon, commandName )->setCheckable( true );
+		m_last = toolbar_append_button( m_toolbar, description, icon, commandName );
+		m_last->setCheckable( true );
 	}
 	void separator() override {
 		toolbar_append_separator( m_toolbar );
+	}
+	void rightClick( std::function<void()> action ) override {
+		ASSERT_MESSAGE( m_rightClicks != nullptr && m_last != nullptr, "right click without a button" );
+		( *m_rightClicks )[m_last] = std::move( action );
 	}
 };
 

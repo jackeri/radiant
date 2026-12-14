@@ -1,13 +1,17 @@
 /*
-   The main toolbar and the plugins' buttons (see maintoolbar.h). Moved from mainframe.cpp, camwidget.cpp,
-   plugintoolbar.cpp and qtmisc.cpp (upstream).
+   The main toolbar, the filter toolbar and the plugins' buttons (see maintoolbar.h). Moved from
+   mainframe.cpp, camwidget.cpp, filterbar.cpp, plugintoolbar.cpp and qtmisc.cpp (upstream).
 
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
 
 #include "maintoolbar.h"
 
+#include "commands.h"
 #include "debugging/debugging.h"
+#include "entity.h"
+#include "math/vector.h"
+#include "select.h"
 #include "itoolbar.h"
 #include "modulesystem.h"
 #include "plugin.h"
@@ -17,6 +21,8 @@
 #include "string/string.h"
 
 #include <cstring>
+#include <memory>
+#include <vector>
 
 CopiedString g_toolbarHiddenButtons =
 	"%OpenMap%"
@@ -120,6 +126,81 @@ void MainToolbar_construct( Toolbar& toolbar, const MainToolbarStyle& style ){
 
 	toolbar.separator();
 	toolbar.button( "Refresh Models", "refresh_models.png", "RefreshReferences" );
+}
+
+namespace
+{
+/// the filter toolbar's right click actions; the last one run, for cycling through textures
+const void* g_recentFilterAction = nullptr;
+
+/// sets the selection's texture; repeated clicks (without leaving the toolbar) take the next texture
+std::function<void()> commonShaders( std::vector<const char*> names ){
+	auto next = std::make_shared<std::size_t>( 0 );
+	return [names = std::move( names ), next](){
+		if ( g_recentFilterAction != next.get() ) {
+			*next = 0;
+			g_recentFilterAction = next.get();
+		}
+		else {
+			*next %= names.size();
+		}
+		SetCommonShader( names[( *next )++] );
+	};
+}
+std::function<void()> command( const char* commandName ){
+	return [commandName](){
+		GlobalCommands_find( commandName ).m_callback();
+		g_recentFilterAction = nullptr;
+	};
+}
+} // namespace
+
+void FilterToolbar_pointerEntered(){
+	g_recentFilterAction = nullptr;
+}
+
+void FilterToolbar_construct( Toolbar& toolbar ){
+	toolbar.toggleButton( "World", "f-world.png", "FilterWorldBrushes" );
+	toolbar.toggleButton( "Structural\nRightClick: MakeStructural", "f-structural.png", "FilterStructural" );
+	toolbar.rightClick( command( "MakeStructural" ) );
+	toolbar.toggleButton( "Details\nRightClick: MakeDetail", "f-details.png", "FilterDetails" );
+	toolbar.rightClick( command( "MakeDetail" ) );
+	toolbar.toggleButton( "Func_Groups\nRightClick: create func_group", "f-funcgroups.png", "FilterFuncGroups" );
+	toolbar.rightClick( [](){
+		Entity_createFromSelection( "func_group", g_vector3_identity );
+		g_recentFilterAction = nullptr;
+	} );
+	toolbar.toggleButton( "Patches", "f-patches.png", "FilterPatches" );
+	toolbar.separator();
+
+	toolbar.toggleButton( "Translucent\nRightClick: toggle tex\n\tnoDraw\n\tnoDrawNonSolid", "f-translucent.png", "FilterTranslucent" );
+	toolbar.rightClick( commonShaders( { "nodraw", "nodrawnonsolid" } ) );
+	toolbar.toggleButton( "Liquids\nRightClick: toggle tex\n\twaterCaulk\n\tlavaCaulk\n\tslimeCaulk", "f-liquids.png", "FilterLiquids" );
+	toolbar.rightClick( commonShaders( { "watercaulk", "lavacaulk", "slimecaulk" } ) );
+	toolbar.toggleButton( "Caulk\nRightClick: tex Caulk", "f-caulk.png", "FilterCaulk" );
+	toolbar.rightClick( commonShaders( { "caulk" } ) );
+	toolbar.toggleButton( "Clips\nRightClick: toggle tex\n\tplayerClip\n\tweapClip", "f-clip.png", "FilterClips" );
+	toolbar.rightClick( commonShaders( { "clip", "weapclip" } ) );
+	toolbar.toggleButton( "HintsSkips\nRightClick: toggle tex\n\thint\n\thintLocal\n\thintSkip", "f-hint.png", "FilterHintsSkips" );
+	toolbar.rightClick( commonShaders( { "hint", "hintlocal", "hintskip" } ) );
+	toolbar.toggleButton( "Sky", "f-sky.png", "FilterSky" );
+	toolbar.separator();
+
+	toolbar.toggleButton( "Entities", "f-entities.png", "FilterEntities" );
+	toolbar.toggleButton( "Point Entities", "f-pointentities.png", "FilterPointEntities" );
+	toolbar.toggleButton( "Lights", "f-lights.png", "FilterLights" );
+	toolbar.toggleButton( "Models", "f-models.png", "FilterModels" );
+	toolbar.toggleButton( "Triggers\nRightClick: tex Trigger", "f-triggers.png", "FilterTriggers" );
+	toolbar.rightClick( commonShaders( { "trigger" } ) );
+	toolbar.separator();
+
+	toolbar.button( "ResetFilters", "f-reset.png", "ResetFilters" );
+	toolbar.separator();
+
+	toolbar.toggleButton( "Region Set Selection\nRightClick: Region Off", "f-region.png", "RegionSetSelection" );
+	toolbar.rightClick( command( "RegionOff" ) );
+	toolbar.toggleButton( "Hide Selected\nRightClick: Show Hidden", "f-hide.png", "HideSelected" );
+	toolbar.rightClick( command( "ShowHidden" ) );
 }
 
 void PluginToolbar_construct( Toolbar& toolbar ){

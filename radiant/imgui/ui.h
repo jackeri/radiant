@@ -47,10 +47,12 @@ std::string Shortcut_displayText( const class Shortcut& shortcut );
 /// ImGui's monospace font (the text editor)
 struct ImFont* UI_monospaceFont();
 
-// toolbar.cpp: the main toolbar and the plugins' buttons under the menu bar
+// toolbar.cpp: the main toolbar and the plugins' buttons under the menu bar, the filter toolbar on the right
 void Toolbar_create();
 void Toolbar_destroy();
 void Toolbar_draw();
+/// after the status bar: the strip ends above it
+void FilterToolbar_draw();
 /// the icons are made again (the theme changed)
 void Toolbar_iconsChanged();
 /// A button showing \p icon (an .svg of the bitmaps folders, by name) \p size logical pixels square, in the

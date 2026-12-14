@@ -734,6 +734,7 @@ void MainWindow_draw(){
 	MainMenu_draw();
 	Toolbar_draw();
 	StatusBar_draw();
+	FilterToolbar_draw();
 
 	const ImGuiID dockspace = ImGui::DockSpaceOverViewport( 0, ImGui::GetMainViewport() );
 	static bool s_layoutChecked = false;

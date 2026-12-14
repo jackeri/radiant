@@ -330,6 +330,13 @@ directly through it if a dialog needs more.
   (Qt: a main and a plugin toolbar, movable). Plugin toggle buttons are checked by their clicks, not by
   the plugin, as in Qt. With the Light theme the icons get the darker colours of Qt's light icons,
   changed in memory (Qt writes `bitmaps_light/` into the settings folder).
+- Filter toolbar: described in the core too (`FilterToolbar_construct`, moved from the Qt `filterbar.cpp`,
+  which now only builds it); `Toolbar::rightClick` gives a button a right click action (make
+  structural/detail, func_group, Region Off, Show Hidden, a common texture: repeated right clicks cycle
+  through the button's textures until the pointer leaves the bar, as Qt). ImGui: a strip on the right
+  between the toolbar and the status bar, wrapping onto more columns in a short window; right click
+  elsewhere on it: the buttons to show (one menu for all the toolbars, as Qt's). Not movable (Qt's
+  toolbars are).
 - GUI themes (`radiant/imgui/theme.cpp`, Misc > Theming > GUI Theme): ImGui's Dark (default), Light and
   Classic styles, kept in the preference `ImGuiTheme` (not Qt's `GUITheme`: Qt's seven themes are style
   sheets). `Menu::addCallback` gained a check state for the menu's radio items.
