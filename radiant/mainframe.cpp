@@ -100,6 +100,7 @@
 #include "pluginmanager.h"
 #include "pluginmenu.h"
 #include "plugintoolbar.h"
+#include "maintoolbar.h"
 #include "preferences.h"
 #include "qe3.h"
 #include "qgl.h"
@@ -201,10 +202,6 @@ LatchedBool g_Layout_builtInGroupDialog( false, "Built-In Group Dialog" );
 
 
 
-static void Patch_constructToolbar( QToolBar* toolbar ){
-	toolbar_append_button( toolbar, "Put caps on the current patch", "curve_cap.png", "CapCurrentCurve" );
-}
-
 void create_main_menu( QMenuBar *menubar, MainFrame::EViewStyle style ){
 	QtMenuBar bar( menubar );
 	MainMenuStyle menuStyle;
@@ -217,123 +214,18 @@ void create_main_menu( QMenuBar *menubar, MainFrame::EViewStyle style ){
 	MainMenu_construct( bar, menuStyle );
 }
 
-void File_constructToolbar( QToolBar* toolbar ){
-	toolbar_append_button( toolbar, "Open an existing map", "file_open.png", "OpenMap" );
-	toolbar_append_button( toolbar, "Save the active map", "file_save.png", "SaveMap" );
-}
-
-void UndoRedo_constructToolbar( QToolBar* toolbar ){
-	toolbar_append_button( toolbar, "Undo", "undo.png", "Undo" );
-	toolbar_append_button( toolbar, "Redo", "redo.png", "Redo" );
-}
-
-void RotateFlip_constructToolbar( QToolBar* toolbar ){
-//	toolbar_append_button( toolbar, "x-axis Flip", "brush_flipx.png", "MirrorSelectionX" );
-//	toolbar_append_button( toolbar, "x-axis Rotate", "brush_rotatex.png", "RotateSelectionX" );
-//	toolbar_append_button( toolbar, "y-axis Flip", "brush_flipy.png", "MirrorSelectionY" );
-//	toolbar_append_button( toolbar, "y-axis Rotate", "brush_rotatey.png", "RotateSelectionY" );
-//	toolbar_append_button( toolbar, "z-axis Flip", "brush_flipz.png", "MirrorSelectionZ" );
-//	toolbar_append_button( toolbar, "z-axis Rotate", "brush_rotatez.png", "RotateSelectionZ" );
-	toolbar_append_button( toolbar, "Flip Horizontally", "brush_flip_hor.png", "MirrorSelectionHorizontally" );
-	toolbar_append_button( toolbar, "Flip Vertically", "brush_flip_vert.png", "MirrorSelectionVertically" );
-
-	toolbar_append_button( toolbar, "Rotate Anticlockwise", "brush_rotate_anti.png", "RotateSelectionAnticlockwise" );
-	toolbar_append_button( toolbar, "Rotate Clockwise", "brush_rotate_clock.png", "RotateSelectionClockwise" );
-}
-
-void Select_constructToolbar( QToolBar* toolbar ){
-	toolbar_append_button( toolbar, "Select touching", "selection_selecttouching.png", "SelectTouching" );
-	toolbar_append_button( toolbar, "Select inside", "selection_selectinside.png", "SelectInside" );
-}
-
-void CSG_constructToolbar( QToolBar* toolbar ){
-	toolbar_append_button( toolbar, "CSG Subtract", "selection_csgsubtract.png", "CSGSubtract" );
-	toolbar_append_button( toolbar, "CSG Wrap Merge", "selection_csgmerge.png", "CSGWrapMerge" );
-	toolbar_append_button( toolbar, "Room", "selection_makeroom.png", "CSGroom" );
-	toolbar_append_button( toolbar, "CSG Tool", "ellipsis.png", "CSGTool" );
-}
-
-void ComponentModes_constructToolbar( QToolBar* toolbar ){
-	toolbar_append_toggle_button( toolbar, "Select Vertices", "modify_vertices.png", "DragVertices" );
-	toolbar_append_toggle_button( toolbar, "Select Edges", "modify_edges.png", "DragEdges" );
-	toolbar_append_toggle_button( toolbar, "Select Faces", "modify_faces.png", "DragFaces" );
-}
-
-void XYWnd_constructToolbar( QToolBar* toolbar ){
-	toolbar_append_button( toolbar, "Change views", "view_change.png", "NextView" );
-}
-
-void Manipulators_constructToolbar( QToolBar* toolbar ){
-	toolbar_append_toggle_button( toolbar, "Resize (Q)", "select_mouseresize.png", "MouseDrag" ); // hardcoded shortcut tip of "MouseDragOrTransform"...
-	toolbar_append_toggle_button( toolbar, "Clipper", "select_clipper.png", "ToggleClipper" );
-	toolbar_append_toggle_button( toolbar, "Translate", "select_mousetranslate.png", "MouseTranslate" );
-	toolbar_append_toggle_button( toolbar, "Rotate", "select_mouserotate.png", "MouseRotate" );
-	toolbar_append_toggle_button( toolbar, "Scale", "select_mousescale.png", "MouseScale" );
-	toolbar_append_toggle_button( toolbar, "Transform (Q)", "select_mousetransform.png", "MouseTransform" ); // hardcoded shortcut tip of "MouseDragOrTransform"...
-//	toolbar_append_toggle_button( toolbar, "Build", "select_mouserotate.png", "MouseBuild" );
-	toolbar_append_toggle_button( toolbar, "UV Tool", "select_mouseuv.png", "MouseUV" );
-}
-
-extern CopiedString g_toolbarHiddenButtons;
-
 #include <QSvgGenerator>
 void create_main_toolbar( QToolBar *toolbar,  MainFrame::EViewStyle style ){
 	QSvgGenerator dummy; // reference symbol, so that Qt5Svg.dll required dependency is explicit, also install-dlls-msys2-mingw.sh will find it
 
- 	File_constructToolbar( toolbar );
-	toolbar_append_separator( toolbar );
-
-	UndoRedo_constructToolbar( toolbar );
-	toolbar_append_separator( toolbar );
-
-	RotateFlip_constructToolbar( toolbar );
-	toolbar_append_separator( toolbar );
-
-	Select_constructToolbar( toolbar );
-	toolbar_append_separator( toolbar );
-
-	CSG_constructToolbar( toolbar );
-	toolbar_append_separator( toolbar );
-
-	ComponentModes_constructToolbar( toolbar );
-	toolbar_append_separator( toolbar );
-
-	if ( style != MainFrame::eSplit ) {
-		XYWnd_constructToolbar( toolbar );
-		toolbar_append_separator( toolbar );
-	}
-
-	CamWnd_constructToolbar( toolbar );
-	toolbar_append_separator( toolbar );
-
-	Manipulators_constructToolbar( toolbar );
-	toolbar_append_separator( toolbar );
-
-	if ( !string_equal( g_pGameDescription->getKeyValue( "no_patch" ), "1" ) ) {
-		Patch_constructToolbar( toolbar );
-		toolbar_append_separator( toolbar );
-	}
-
-	toolbar_append_toggle_button( toolbar, "Texture Lock", "texture_lock.png", "TogTexLock" );
-	toolbar_append_toggle_button( toolbar, "Texture Vertex Lock", "texture_vertexlock.png", "TogTexVertexLock" );
-	toolbar_append_separator( toolbar );
-
-	toolbar_append_button( toolbar, "Entities", "entities.png", "ToggleEntityInspector" );
+	MainToolbarStyle toolbarStyle;
+	toolbarStyle.nextViewButton = style != MainFrame::eSplit;
 	// disable the console and texture button in the regular layouts
-	if ( style != MainFrame::eRegular && style != MainFrame::eRegularLeft ) {
-		toolbar_append_button( toolbar, "Console", "console.png", "ToggleConsole" );
-	}
-	if ( ( style != MainFrame::eRegular && style != MainFrame::eRegularLeft ) || g_Layout_builtInGroupDialog.m_value ) {
-		toolbar_append_button( toolbar, "Texture Browser", "texture_browser.png", "ToggleTextures" );
-	}
-
-	// TODO: call light inspector
-	//QAction* g_view_lightinspector_button = toolbar_append_button( toolbar, "Light Inspector", "lightinspector.png", "ToggleLightInspector" );
-
-	toolbar_append_separator( toolbar );
-	toolbar_append_button( toolbar, "Refresh Models", "refresh_models.png", "RefreshReferences" );
+	toolbarStyle.consoleButton = style != MainFrame::eRegular && style != MainFrame::eRegularLeft;
+	toolbarStyle.texturesButton = ( style != MainFrame::eRegular && style != MainFrame::eRegularLeft ) || g_Layout_builtInGroupDialog.m_value;
+	QtToolbar adapter( toolbar );
+	MainToolbar_construct( adapter, toolbarStyle );
 }
-
 
 void create_main_statusbar( QStatusBar *statusbar, QLabel *pStatusLabel[c_status__count] ){
 	statusbar->setSizeGripEnabled( false );

@@ -144,7 +144,5 @@ void CamWnd_constructUI(){
 	GlobalToggles_insert( "ToggleCamera", ToggleShown::ToggleCaller( g_camera_shown ), ToggleItem::AddCallbackCaller( g_camera_shown.m_item ), Shortcut( "Ctrl+Shift+C" ) );
 }
 
-void CamWnd_constructToolbar( QToolBar* toolbar ){
-	toolbar_append_toggle_button( toolbar, "Cubic clip the camera view", "view_cubicclipping.png", "ToggleCubicClip" );
-}
+
 

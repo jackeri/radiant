@@ -271,25 +271,6 @@ struct ToolbarItem
 	bool m_enabled = true;
 };
 
-CopiedString g_toolbarHiddenButtons =
-	"%OpenMap%"
-	"%SaveMap%"
-	"%Undo%"
-	"%Redo%"
-	"%SelectTouching%"
-	"%SelectInside%"
-	"%NextView%"
-	"%ToggleCubicClip%"
-	"%CapCurrentCurve%"
-	"%ToggleEntityInspector%"
-	"%ToggleConsole%"
-	"%ToggleTextures%"
-	"%RefreshReferences%"
-	"%bobToolz::PolygonBuilder%"
-	"%bobToolz::TreePlanter%"
-	"%bobToolz::PlotSplines%"
-	"%bobToolz::DropEntity%"
-	"%bobToolz::FlipTerrain%";
 
 class ToolbarItems
 {
@@ -336,16 +317,6 @@ class ToolbarItems
 			}
 		}
 	}
-	 // modify particular entires, so that layout dependent entries will not be wiped, when toggling buttons visibility in different layout
-	void exportState( const char *commandName, bool enable ){
-		auto& entries = g_toolbarHiddenButtons;
-		const auto entry = StringStream<64>( '%', commandName, '%' );
-		const char *found = strstr( entries.c_str(), entry );
-		if( enable && found != nullptr ) // enable = wipe
-			entries = StringStream( StringRange( entries.c_str(), found ), found + string_length( entry ) );
-		if( !enable && found == nullptr ) // disable = add
-			entries = StringStream( entries, entry );
-	}
 public:
 	void importState( const char *commandNames ){
 		StringOutputStream str( 64 );
@@ -365,7 +336,7 @@ public:
 				auto *action = menu->addAction( item->m_action->icon(), item->m_commandName.c_str(), [item, this]( bool checked ){
 					item_enable( item, checked );
 					update_separators_visibility();
-					exportState( item->m_commandName.c_str(), checked );
+					Toolbar_setButtonHidden( item->m_commandName.c_str(), !checked );
 				} );
 				action->setCheckable( true );
 				action->setChecked( item->m_enabled );

@@ -105,6 +105,29 @@ QAction* toolbar_append_toggle_button( QToolBar* toolbar, const char* descriptio
 
 void toolbar_append_separator( QToolBar* toolbar );
 
+#include "maintoolbar.h"
+/// builds a QToolBar from the core's toolbar description (maintoolbar.h)
+class QtToolbar : public Toolbar
+{
+	QToolBar* m_toolbar;
+public:
+	QtToolbar( QToolBar* toolbar ) : m_toolbar( toolbar ){
+	}
+	void button( const char* description, const char* icon, const char* commandName ) override {
+		toolbar_append_button( m_toolbar, description, icon, commandName );
+	}
+	void toggleButton( const char* description, const char* icon, const char* commandName ) override {
+		toolbar_append_toggle_button( m_toolbar, description, icon, commandName );
+	}
+	void pluginToggleButton( const char* description, const char* icon, const char* commandName ) override {
+		toolbar_append_button( m_toolbar, description, icon, commandName )->setCheckable( true );
+	}
+	void separator() override {
+		toolbar_append_separator( m_toolbar );
+	}
+};
+
+
 void toolbar_construct_control_menu( QMenu *menu );
 void toolbar_importState( const char *commandNames );
 

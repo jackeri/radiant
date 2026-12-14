@@ -67,7 +67,6 @@ void CamWnd_Shown_Construct( QWidget* parent );
 
 void GlobalCamera_setCamWnd( CamWnd& camwnd );
 
-void CamWnd_constructToolbar( class QToolBar* toolbar );
 void CamWnd_registerShortcuts();
 
 void GlobalCamera_Benchmark();

@@ -35,64 +35,11 @@
 #include "plugin.h"
 #include "pluginmanager.h"
 
-void toolbar_insert( QToolBar *toolbar, const char* icon, const char* text, const char* tooltip, IToolbarButton::EType type, const IToolbarButton* ibutton, const char *pluginName ){
-	switch ( type )
-	{
-	case IToolbarButton::eSpace:
-		toolbar_append_separator( toolbar );
-		return;
-	case IToolbarButton::eButton:
-		{
-			toolbar_append_button( toolbar, tooltip, new_local_icon( icon ), plugin_construct_command_name( pluginName, text ).c_str() );
-			// QAction *button = toolbar->addAction( new_plugin_icon( icon ), text, [ibutton](){ ibutton->activate(); } );
-			// button->setToolTip( tooltip );
-		}
-		return;
-	case IToolbarButton::eToggleButton:
-		{
-			//. fixme need consistent plugin command names (same in menu and toolbar) for the current command system
-			// now they are defined in 3 places, also must be used in menu to work in toolbar
-			// also no defined toggle menu item support (->setCheckable( true ) is some workaround now)
-			toolbar_append_button( toolbar, tooltip, new_local_icon( icon ), plugin_construct_command_name( pluginName, text ).c_str() )->setCheckable( true );
-			// toolbar_append_toggle_button( toolbar, tooltip, new_plugin_icon( icon ), plugin_construct_command_name( pluginName, text ).c_str() );
-			// QAction *button = toolbar->addAction( new_plugin_icon( icon ), text, [ibutton](){ ibutton->activate(); } );
-			// button->setToolTip( tooltip );
-			// button->setCheckable( true );
-		}
-		return;
-	case IToolbarButton::eRadioButton:
-		ERROR_MESSAGE( "IToolbarButton::eRadioButton not implemented" );
-		return;
-	default:
-		ERROR_MESSAGE( "invalid toolbar button type" );
-		return;
-	}
-}
-
-void PlugInToolbar_AddButton( QToolBar* toolbar, const IToolbarButton* button, const char *pluginName ){
-	toolbar_insert( toolbar, button->getImage(), button->getText(), button->getTooltip(), button->getType(), button, pluginName );
-}
-
 QToolBar* g_plugin_toolbar = 0;
 
 void PluginToolbar_populate(){
-	class AddToolbarItemVisitor : public ToolbarModules::Visitor
-	{
-		QToolBar* m_toolbar;
-	public:
-		AddToolbarItemVisitor( QToolBar* toolbar )
-			: m_toolbar( toolbar ){
-		}
-		void visit( const char* name, const _QERPlugToolbarTable& table ) const override {
-			const std::size_t count = table.m_pfnToolbarButtonCount();
-			for ( std::size_t i = 0; i < count; ++i )
-			{
-				PlugInToolbar_AddButton( m_toolbar, table.m_pfnGetToolbarButton( i ), name );
-			}
-		}
-	} visitor( g_plugin_toolbar );
-
-	Radiant_getToolbarModules().foreachModule( visitor );
+	QtToolbar adapter( g_plugin_toolbar );
+	PluginToolbar_construct( adapter );
 }
 
 void PluginToolbar_clear(){

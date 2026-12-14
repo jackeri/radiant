@@ -43,6 +43,11 @@ void MainMenu_draw();
 /// shortcut as shown in menus ("Cmd+S" on macOS)
 std::string Shortcut_displayText( const class Shortcut& shortcut );
 
+// toolbar.cpp: the main toolbar and the plugins' buttons under the menu bar
+void Toolbar_create();
+void Toolbar_destroy();
+void Toolbar_draw();
+
 // shortcuts.cpp
 /// runs the shortcuts and key events of the keys pressed and released in this frame
 void Shortcuts_frame();

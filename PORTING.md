@@ -165,7 +165,8 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
    shortcuts with the macOS key names (Cmd, Option, Ctrl). The ImGui editor loads and saves
    `shortcuts.ini` (`user_shortcuts_init/save` moved to `editor.cpp`); `ToggleTextures` is registered by
    the core. The docking layout is saved by ImGui in `imgui.ini` (since step 2).
-   Not yet: the toolbar, the Plugins menu (phase 4), the layers commands (phase 3: they say so).
+   Not yet: the Plugins menu (phase 4), the layers commands (phase 3: they say so). The toolbar came in
+   phase 4.
 
 ### Phase 3: panels, in priority order
 
@@ -299,7 +300,17 @@ directly through it if a dialog needs more.
   opens one from a draw function), the Plugins menu (rebuilt when shown) and the plugins' shortcuts. The
   plugin manager passes the main window as `void*`; the ImGui editor passes null. Modal dialogs of size
   0 x 0 fit their contents.
-- No plugin toolbar (the ImGui editor has no toolbar).
+- Toolbar (`radiant/imgui/toolbar.cpp`): the main toolbar and the plugins' buttons are described once in
+  the core (`radiant/maintoolbar.cpp`, through the toolkit-free `Toolbar`; moved from `mainframe.cpp`,
+  `camwidget.cpp`, `plugintoolbar.cpp`, with the hidden-buttons preference from `qtmisc.cpp`), built by
+  both editors. ImGui: a strip under the menu bar, wrapping onto more rows in a narrow window; toggle
+  buttons show their state; tooltips with the shortcut, as Qt; the toolbar's commands get their
+  shortcuts (as Qt: a command only on the toolbar has a working shortcut); right click: the buttons to
+  show (preference `ToolbarHiddenButtons`, the same as Qt's). The icons are the SVG files of `bitmaps/`
+  and `plugins/bitmaps/`, rasterized with nanosvg (vendored, `libs/nanosvg`, approved) for the display's
+  pixel density; a button without an icon shows the command's first letters. Differences: one strip
+  (Qt: a main and a plugin toolbar, movable); plugin toggle buttons show no state (Qt: checked by clicks
+  only, not by the plugin); the light theme's icons (`bitmaps_light`) are not used.
 
 All plugin dialogs are ported (form in the ImGui editor, the Qt dialog kept for the Qt editor until the
 user confirms the forms; then the Qt code goes):

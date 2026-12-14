@@ -357,6 +357,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	AddGridChangeCallback( FreeCaller<void(), XY_UpdateAllWindows>() );
 
 	MainMenu_create();
+	Toolbar_create();
 
 	AutoSaveTimer_enable( true );
 }
@@ -367,6 +368,7 @@ MainFrame::~MainFrame(){
 
 	TextureWindow_destroy();
 	ModelWindow_destroy();
+	Toolbar_destroy();
 	for ( ImGuiViewWindow* window : { &g_camWindow, &g_xyWindow } ) {
 		window->unfreezePointer( false );
 		window->m_fbo.release();
@@ -654,6 +656,7 @@ void MainWindow_focusLost(){
 void MainWindow_draw(){
 	Shortcuts_frame();
 	MainMenu_draw();
+	Toolbar_draw();
 	StatusBar_draw();
 
 	const ImGuiID dockspace = ImGui::DockSpaceOverViewport( 0, ImGui::GetMainViewport() );
