@@ -22,11 +22,12 @@
 #include "string/string.h"
 
 #include "imgui.h"
-#include "imgui_internal.h" // ScrollbarEx
+#include "imgui_internal.h" // ScrollbarEx, ActivateItemByID
 
 #include <cmath>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 // commands of the tags list, below
@@ -322,11 +323,29 @@ void drawLeftPane(){
 		                                                           : "Matching names containing the filter (click: at the start)" );
 	ImGui::SameLine();
 	ImGui::SetNextItemWidth( -FLT_MIN );
-	if ( ImGui::InputTextWithHint( "##filter", "Filter", g_filter, sizeof( g_filter ), ImGuiInputTextFlags_EscapeClearsAll ) ) {
+	// as Qt's: the entry takes the keyboard while the pointer is over it, and gives it back when it leaves
+	static bool s_hoverActivated = false; // the cursor goes to the end (not all selected, as ImGui would)
+	const auto toEnd = []( ImGuiInputTextCallbackData* data ){
+		if ( std::exchange( s_hoverActivated, false ) )
+			data->SelectionStart = data->SelectionEnd = data->CursorPos = data->BufTextLen;
+		return 0;
+	};
+	if ( ImGui::InputTextWithHint( "##filter", "Filter", g_filter, sizeof( g_filter ), ImGuiInputTextFlags_EscapeClearsAll | ImGuiInputTextFlags_CallbackAlways, toEnd ) ) {
 		g_TexBro.m_filter_string = g_filter;
 		g_TexBro.heightChanged();
 		g_TexBro.m_originInvalid = true;
 		g_TexBro.queueDraw();
+	}
+	{
+		const ImGuiID id = ImGui::GetItemID();
+		const bool hovered = ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByActiveItem );
+		if ( hovered && ImGui::GetActiveID() == 0 && !ImGui::IsAnyMouseDown() && !ImGui::IsPopupOpen( "", ImGuiPopupFlags_AnyPopup ) ) {
+			ImGui::ActivateItemByID( id );
+			s_hoverActivated = true;
+		}
+		else if ( !hovered && ImGui::GetActiveID() == id && !ImGui::IsAnyMouseDown() ) {
+			ImGui::ClearActiveID();
+		}
 	}
 
 	if ( ImGui::BeginTabBar( "##tabs", ImGuiTabBarFlags_AutoSelectNewTabs ) ) {

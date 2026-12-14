@@ -4,7 +4,8 @@
    The list is a window under the entry that never takes the focus: the entry stays active while it is
    shown. A click in it leaves the entry (ImGui releases an active entry on a click elsewhere, inside
    InputText), so the click is matched against the list as it was drawn in the previous frame, and the
-   name is written into the buffer before the caller looks at the deactivated entry.
+   name is written into the buffer before the caller looks at the deactivated entry. Escape closes the
+   list first (the entry keeps the edit), then cancels the edit, as Qt.
 
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
@@ -177,6 +178,12 @@ bool InputTextCompleted( const char* label, char* buffer, std::size_t size, Name
 		s_state = State();
 		s_state.id = id;
 	}
+	// Escape with the list shown closes the list and keeps the edit (as Qt); the entry does not see the key
+	if ( s_state.id == id && s_state.shown && ImGui::GetActiveID() == id && ImGui::IsKeyPressed( ImGuiKey_Escape, false ) ) {
+		s_state.edited = false; // the list shows again on typing
+		s_state.shown = false;
+		ImGui::SetKeyOwner( ImGuiKey_Escape, ImGui::GetID( "##completion escape" ), ImGuiInputFlags_LockUntilRelease );
+	}
 	bool result = ImGui::InputTextWithHint( label, hint, buffer, size, flags, callback, &data );
 	if ( s_state.id != id )
 		return result;
@@ -199,7 +206,7 @@ bool InputTextCompleted( const char* label, char* buffer, std::size_t size, Name
 	}
 	if ( s_state.edited )
 		updateMatches( buffer, names );
-	s_state.shown = !s_state.matches.empty();
+	s_state.shown = s_state.edited && !s_state.matches.empty();
 	if ( s_state.shown )
 		drawList();
 	else

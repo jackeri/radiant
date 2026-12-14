@@ -188,9 +188,9 @@ Done:
   The View and Tags menus moved to the core (`TextureBrowser_constructViewMenu/TagsMenu`, through `Menu`).
   A view can now be drawn inside another ImGui window (`ImGuiViewWindow::drawView`). Not yet
   confirmed by the user; the Qt texture browser stays. Differences: a directory opens on a single click (Qt:
-  activation, a double click on macOS); the filter does not take the keyboard when the pointer is over it;
-  the "Find" button opens Find / Replace (tool dialogs). Shader info is a message box. The left
-  pane width is kept in `imgui.ini` (ImGui saves resizable child windows).
+  activation, a double click on macOS); the "Find" button opens Find / Replace (tool dialogs). Shader info is a message box. The left
+  pane width is kept in `imgui.ini` (ImGui saves resizable child windows). As Qt, the filter entry takes
+  the keyboard while the pointer is over it (cursor at the end) and gives it back when the pointer leaves.
 - Entity inspector (`radiant/imgui/entityinspector.cpp`): class list with a filter (double click sets the
   class), class description with highlighted "key :" names, spawnflags, key/value list (Delete removes the
   selected key), key and value entries (Return in the key goes to the value, Return there applies), select
@@ -299,8 +299,8 @@ Done:
   texture attributes, the surface inspector's texture and Find / Replace offer the names starting with
   the typed text (ignoring case) in a list under the entry, from the same lists as Qt (moved out of the
   Qt `textureentry.h` into `radiant/texturenames.h`). Up / Down select, Return or a click takes the name
-  and leaves the entry. Differences: the list shows nothing when the text is its only match; Escape
-  cancels the edit (Qt: first closes the list).
+  and leaves the entry; Escape closes the list (the edit stays; typing shows it again), a second Escape
+  cancels the edit, as Qt. Difference: the list shows nothing when the text is its only match.
 - Dialogs stack: a dialog's contents can open another one with UI_postCall (posted calls run in the
   dialog loop; ImGui modal popups are drawn nested). SIGTERM cancels open dialogs, then quits.
 
