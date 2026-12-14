@@ -72,6 +72,10 @@ void TextureWindow_construct();
 void TextureWindow_destroy();
 void TextureWindow_draw();
 void TextureWindow_focusLost();
+/// Maximize view: the texture browser over the whole work area
+bool TextureWindow_hovered();
+bool TextureWindow_maximized();
+void TextureWindow_setMaximized( bool maximized );
 
 // entityinspector.cpp
 void EntityInspector_create();

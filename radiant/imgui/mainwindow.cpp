@@ -646,6 +646,9 @@ void Maximize_View(){
 		g_maximized->setFocus();
 		g_maximized = nullptr;
 	}
+	else if ( TextureWindow_maximized() || TextureWindow_hovered() ) {
+		TextureWindow_setMaximized( !TextureWindow_maximized() );
+	}
 	else { // the view under the pointer, else the one with the focus, else the camera
 		g_maximized = g_xyWindow.m_hovered || ( !g_camWindow.m_hovered && g_xyWindow.m_focused ) ? &g_xyWindow : &g_camWindow;
 		g_maximized->setFocus();

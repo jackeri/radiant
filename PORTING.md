@@ -275,9 +275,9 @@ Done:
   questions as in Qt; no progress check marks (the copy runs in one go).
 - OpenGL font: the ImGui file dialog (*.ttf *.otf *.ttc), then the size (4..72).
 - Fullscreen (F11): GLFW fullscreen on the monitor holding the window; again: back to the window.
-- Maximize view (F12): the 2D view or camera under the pointer (else the focused one, else the camera)
-  is drawn over the whole work area; its docked window shows "maximized"; the docking layout is not
-  touched. Qt picks the split pane under the pointer, which can also be the texture browser.
+- Maximize view (F12): the texture browser, 2D view or camera under the pointer (else the focused view,
+  else the camera) is drawn over the whole work area; its docked window shows "maximized"; the docking
+  layout is not touched. As Qt, which picks the split pane under the pointer.
 - No "not in the ImGui editor yet" placeholders remain (`notYet` deleted). Phase 3 is complete pending
   the user's check of each panel; the Qt code stays until then.
 - Name completion (`radiant/imgui/completion.cpp`, `InputTextCompleted`): the entity inspector's shader and
@@ -319,8 +319,8 @@ directly through it if a dialog needs more.
   show (preference `ToolbarHiddenButtons`, the same as Qt's). The icons are the SVG files of `bitmaps/`
   and `plugins/bitmaps/`, rasterized with nanosvg (vendored, `libs/nanosvg`, approved) for the display's
   pixel density; a button without an icon shows the command's first letters. Differences: one strip
-  (Qt: a main and a plugin toolbar, movable); plugin toggle buttons show no state (Qt: checked by clicks
-  only, not by the plugin). With the Light theme the icons get the darker colours of Qt's light icons,
+  (Qt: a main and a plugin toolbar, movable). Plugin toggle buttons are checked by their clicks, not by
+  the plugin, as in Qt. With the Light theme the icons get the darker colours of Qt's light icons,
   changed in memory (Qt writes `bitmaps_light/` into the settings folder).
 - GUI themes (`radiant/imgui/theme.cpp`, Misc > Theming > GUI Theme): ImGui's Dark (default), Light and
   Classic styles, kept in the preference `ImGuiTheme` (not Qt's `GUITheme`: Qt's seven themes are style

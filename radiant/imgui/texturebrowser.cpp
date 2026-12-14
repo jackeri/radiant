@@ -549,6 +549,27 @@ void TextureWindow_focusLost(){
 	g_texWindow.focusLost();
 }
 
+namespace
+{
+bool g_maximized = false; ///< drawn over the whole work area (View > Maximize view)
+bool g_hovered = false;   ///< the pointer is over the window
+
+/// the left pane and the textures
+void drawContents(){
+	ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImGui::GetStyle().FramePadding );
+	ImGui::BeginChild( "##left", ImVec2( 220, 0 ), ImGuiChildFlags_ResizeX | ImGuiChildFlags_AlwaysUseWindowPadding );
+	ImGui::PopStyleVar();
+	drawLeftPane();
+	ImGui::EndChild();
+	ImGui::SameLine( 0, 0 );
+	ImGui::BeginChild( "##textures", ImVec2( 0, 0 ), ImGuiChildFlags_None,
+	                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNavInputs );
+	drawTextures();
+	drawContextMenu();
+	ImGui::EndChild();
+}
+} // namespace
+
 void TextureWindow_draw(){
 	static bool s_startupShaders = false;
 	if ( !s_startupShaders && GlobalOpenGL().contextValid ) {
@@ -557,24 +578,52 @@ void TextureWindow_draw(){
 	}
 	TextureBrowser_exportTitle( makeCallbackF( +[]( const char* title ){ g_texWindow.m_title = title; } ) );
 
-	g_texWindow.applyFocusRequest();
+	if ( !g_maximized )
+		g_texWindow.applyFocusRequest();
 	ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 0, 0 ) );
 	const bool visible = ImGui::Begin( StringStream( g_texWindow.m_title, "###", g_texWindow.m_name ), nullptr,
 	                                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
 	ImGui::PopStyleVar();
-	g_texWindow.trackFocus();
+	if ( !g_maximized ) {
+		g_texWindow.trackFocus();
+		g_hovered = ImGui::IsWindowHovered( ImGuiHoveredFlags_RootAndChildWindows );
+	}
 	if ( visible ) {
-		ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImGui::GetStyle().FramePadding );
-		ImGui::BeginChild( "##left", ImVec2( 220, 0 ), ImGuiChildFlags_ResizeX | ImGuiChildFlags_AlwaysUseWindowPadding );
-		ImGui::PopStyleVar();
-		drawLeftPane();
-		ImGui::EndChild();
-		ImGui::SameLine( 0, 0 );
-		ImGui::BeginChild( "##textures", ImVec2( 0, 0 ), ImGuiChildFlags_None,
-		                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNavInputs );
-		drawTextures();
-		drawContextMenu();
-		ImGui::EndChild();
+		if ( g_maximized )
+			ImGui::TextDisabled( " maximized" );
+		else
+			drawContents();
 	}
 	ImGui::End();
+
+	if ( g_maximized ) { // over the docked windows, as the maximized views (mainwindow.cpp)
+		g_texWindow.applyFocusRequest();
+		const ImGuiViewport* viewport = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos( viewport->WorkPos );
+		ImGui::SetNextWindowSize( viewport->WorkSize );
+		ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 0, 0 ) );
+		ImGui::PushStyleVar( ImGuiStyleVar_WindowBorderSize, 0 );
+		ImGui::Begin( "###maximized Textures", nullptr,
+		              ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings
+		            | ImGuiWindowFlags_NoScrollWithMouse );
+		ImGui::PopStyleVar( 2 );
+		g_texWindow.trackFocus();
+		g_hovered = ImGui::IsWindowHovered( ImGuiHoveredFlags_RootAndChildWindows );
+		drawContents();
+		ImGui::End();
+	}
+}
+
+bool TextureWindow_hovered(){
+	return g_hovered;
+}
+
+bool TextureWindow_maximized(){
+	return g_maximized;
+}
+
+void TextureWindow_setMaximized( bool maximized ){
+	g_maximized = maximized;
+	g_texWindow.setFocus();
+	UI_requestFrame();
 }

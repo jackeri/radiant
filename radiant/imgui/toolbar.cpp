@@ -125,6 +125,7 @@ struct Item
 	CopiedString icon;
 	CopiedString command;
 	bool plugin;
+	mutable bool checked = false; // a plugin's toggle button: changed by its clicks (the plugin cannot set it), as Qt
 };
 std::vector<Item> g_items;
 
@@ -267,7 +268,8 @@ void Toolbar_draw(){
 				ImGui::SeparatorEx( ImGuiSeparatorFlags_Vertical );
 				continue;
 			}
-			const bool checked = item->kind == Kind::toggle && MenuTree_toggleState( item->command.c_str() );
+			const bool checked = item->kind == Kind::toggle ? MenuTree_toggleState( item->command.c_str() )
+			                   : item->kind == Kind::pluginToggle && item->checked;
 			if ( checked )
 				ImGui::PushStyleColor( ImGuiCol_Button, style.Colors[ImGuiCol_ButtonActive] );
 			bool clicked;
@@ -281,6 +283,8 @@ void Toolbar_draw(){
 			if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
 				ImGui::SetTooltip( "%s", tooltip( *item ).c_str() );
 			if ( clicked ) {
+				if ( item->kind == Kind::pluginToggle )
+					item->checked = !item->checked;
 				const Callback<void()> callback = itemCommand( *item ).m_callback;
 				UI_postCall( [callback](){ callback(); } );
 			}
