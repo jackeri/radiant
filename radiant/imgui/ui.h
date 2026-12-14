@@ -77,6 +77,10 @@ void SurfaceInspector_draw();
 /// Asks for a folder, starting at \p path; null if cancelled. The path ends with a slash.
 const char* UI_folderDialog( const char* title, const char* path );
 
+// layers.cpp
+/// the layers window while shown, and the "move to layer" menu (Shift+Q)
+void LayersWindow_draw();
+
 // entitylist.cpp
 /// the entity list window, while shown (EntityList_toggleShown)
 void EntityList_draw();

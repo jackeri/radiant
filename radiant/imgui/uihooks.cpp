@@ -71,7 +71,6 @@ bool MainFrame_mouseButtonsDown(){
 void MainFrame_constructUI(){
 }
 void ModelBrowser_ToggleShow(){ notYet( "Model browser" ); }
-void LayersBrowser_ToggleShow(){ notYet( "Layers" ); }
 void MainFrame_toggleFullscreen(){ notYet( "Fullscreen" ); }
 void Maximize_View(){ notYet( "Maximize view" ); }
 void ClipperViews_setCursor( bool isClipper ){
@@ -157,14 +156,6 @@ bool FindTextureDialog_isOpen(){
 	return false;
 }
 void FindTextureDialog_selectTexture( const char* name ){
-}
-void Layers_registerCommands(){
-	// the commands of the layers window, named by the menus and shortcuts.ini
-	GlobalCommands_insert( "ExpandSelectionToLayers", makeCallbackF( +[](){ notYet( "Layers" ); } ), Shortcut( "Ctrl+Q" ) );
-	GlobalCommands_insert( "LayersMenu", makeCallbackF( +[](){ notYet( "Layers" ); } ), Shortcut( "Shift+Q" ) );
-}
-void Layers_registerShortcuts(){
-	command_connect_accelerator( "LayersMenu" );
 }
 
 // ---- clipboard -----------------------------------------------------------------------------------------

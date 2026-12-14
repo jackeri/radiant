@@ -613,6 +613,7 @@ void MainWindow_draw(){
 		EntityList_draw();
 		FeedbackWindow_draw();
 		SurfaceInspector_draw();
+		LayersWindow_draw();
 	}
 	Console_draw();
 

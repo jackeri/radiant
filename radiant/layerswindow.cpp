@@ -22,6 +22,7 @@
 #include "layerswindow.h"
 
 #include "layers.h"
+#include "layerops.h"
 #include <QApplication>
 #include <QTreeWidget>
 #include <QHeaderView>
@@ -63,112 +64,6 @@
 	buttons to hide/show all layers
 ? tree item highlight is torn with 'default' theme in windows
 */
-
-class LayerAssignVisitor : public SelectionSystem::Visitor
-{
-	Layer *m_layer;
-public:
-	LayerAssignVisitor( Layer *layer ) : m_layer( layer ){
-	}
-	void visit( scene::Instance& instance ) const override {
-		scene::Node& node = instance.path().top().get();
-		if( Entity *entity = Node_getEntity( node ); entity == nullptr || !entity->isContainer() )
-			node.m_layer = m_layer;
-	}
-};
-
-class LayerCollectVisitor : public SelectionSystem::Visitor
-{
-	std::vector<Layer*>& m_layers;
-public:
-	LayerCollectVisitor( std::vector<Layer*>& layers ) : m_layers( layers ){
-	}
-	void visit( scene::Instance& instance ) const override {
-		Layer *layer = instance.path().top().get().m_layer;
-		if( layer != nullptr && std::ranges::find( m_layers, layer ) == m_layers.cend() )
-			m_layers.push_back( layer );
-	}
-};
-
-class LayerHideWalker : public scene::Graph::Walker
-{
-	const std::vector<Layer*>& m_layers;
-public:
-	LayerHideWalker( const std::vector<Layer*>& layers ) : m_layers( layers ){
-	}
-	bool pre( const scene::Path& path, scene::Instance& instance ) const override {
-		scene::Node& node = path.top().get();
-		if( std::ranges::find( m_layers, node.m_layer ) != m_layers.cend() ){
-			node.enable( scene::Node::eLayerHidden );
-			if( Selectable* selectable = Instance_getSelectable( instance ) )
-				selectable->setSelected( false );
-		}
-		return true;
-	}
-	void post( const scene::Path& path, scene::Instance& instance ) const override {
-		scene::Node& node = path.top().get();
-		if( Node_isEntity( node ) ) // hide group entity labels, when their content is entirely hidden
-			if( scene::Traversable* traversable = Node_getTraversable( node ) )
-				if( Traversable_all_of_children( traversable, []( const scene::Node& node ){ return node.excluded( scene::Node::eLayerHidden ); } ) )
-					node.enable( scene::Node::eLayerHidden );
-	}
-};
-class LayerShowWalker : public scene::Graph::Walker
-{
-	const std::vector<Layer*>& m_layers;
-public:
-	LayerShowWalker( const std::vector<Layer*>& layers ) : m_layers( layers ){
-	}
-	bool pre( const scene::Path& path, scene::Instance& instance ) const override {
-		scene::Node& node = path.top().get();
-		if( std::ranges::find( m_layers, node.m_layer ) != m_layers.cend() ){
-			node.disable( scene::Node::eLayerHidden );
-		}
-		return true;
-	}
-	void post( const scene::Path& path, scene::Instance& instance ) const override {
-		scene::Node& node = path.top().get();
-		if( Node_isEntity( node ) ) // unhide group entity labels, when their content is partially visible
-			if( scene::Traversable* traversable = Node_getTraversable( node ) )
-				if( Traversable_any_of_children( traversable, []( const scene::Node& node ){
-				return !node.excluded( scene::Node::eLayerHidden ) && !node.isRoot(); } ) ) // also not misc_model content node
-					node.disable( scene::Node::eLayerHidden );
-	}
-};
-
-class LayerSelectWalker : public scene::Graph::Walker
-{
-	const std::vector<Layer*>& m_layers;
-	const bool m_select;
-public:
-	LayerSelectWalker( const std::vector<Layer*>& layers, bool select ) : m_layers( layers ), m_select( select ){
-	}
-	bool pre( const scene::Path& path, scene::Instance& instance ) const override {
-		scene::Node& node = path.top().get();
-		if( node.visible() && std::ranges::find( m_layers, node.m_layer ) != m_layers.cend() ){
-			Instance_setSelected( instance, m_select );
-		}
-		return true;
-	}
-};
-
-class LayerDeletetWalker : public scene::Graph::Walker
-{
-	const std::vector<Layer*>& m_layers;
-	Layer *m_currentLayer;
-public:
-	LayerDeletetWalker( const std::vector<Layer*>& layers, Layer *currentLayer ) : m_layers( layers ), m_currentLayer( currentLayer ){
-	}
-	bool pre( const scene::Path& path, scene::Instance& instance ) const override {
-		scene::Node& node = path.top().get();
-		if( std::ranges::find( m_layers, node.m_layer ) != m_layers.cend() ){
-			node.m_layer = m_currentLayer;
-		}
-		return true;
-	}
-};
-
-
 
 class LayersBrowser
 {
@@ -373,7 +268,7 @@ void context_menu( const QPoint& pos ){
 	Layers& layers = *Node_getLayers( GlobalSceneGraph().root() );
 
 	menu->addAction( "Move Selection to This Layer", [&](){
-		GlobalSelectionSystem().foreachSelected( LayerAssignVisitor( layer ) );
+		Layers_assignSelection( layer );
 	} )->setDisabled( item == nullptr );
 
 	menu->addAction( g_lbro.m_iconSelectAdd, "New Layer", [&](){
@@ -389,7 +284,7 @@ void context_menu( const QPoint& pos ){
 		if( std::ranges::find( dels, layers.m_currentLayer ) != dels.cend() )
 			item_setCurrent( tree->topLevelItem( LAYERIDX0 ) );
 
-		GlobalSceneGraph().traverse( LayerDeletetWalker( dels, layers.m_currentLayer ) );
+		Layers_reassignNodes( dels, layers.m_currentLayer );
 		it->m_parent->m_children.erase( it );
 	} )->setDisabled( item == nullptr
 	             || ( item->parent() == nullptr && tree->topLevelItemCount() == 1 ) ); // trying to delete the only toplevel item
@@ -424,7 +319,7 @@ void context_moveto_menu(){
 
 		Node_getLayers( GlobalSceneGraph().root() )->forEach( []( Layer& layer ){
 			g_lbro.m_movetoMenu->addAction( QString( "-> " ) + layer.m_name.c_str(), [layer = &layer](){
-				GlobalSelectionSystem().foreachSelected( LayerAssignVisitor( layer ) );
+				Layers_assignSelection( layer );
 			} )->setDisabled( GlobalSelectionSystem().countSelected() == 0 );
 		} );
 
@@ -445,18 +340,7 @@ public:
 		item_setIcons( item );
 	}
 	void setVisible() const {
-		if( m_setVisible ){
-			GlobalSceneGraph().traverse( LayerShowWalker( m_layers ) );
-		}
-		else{
-			GlobalSceneGraph().traverse( LayerHideWalker( m_layers ) );
-			/* not hiding worldspawn node so that newly created brushes are visible */
-			if( scene::Node* w = Map_FindWorldspawn( g_map ) )
-				w->disable( scene::Node::eLayerHidden );
-			if( GlobalSelectionSystem().countSelectedComponents() != 0 )
-				GlobalSelectionSystem().setSelectedAllComponents( false );
-		}
-		SceneChangeNotify();
+		Layers_setVisible( m_layers, m_setVisible );
 	}
 };
 
@@ -474,10 +358,10 @@ void itemClicked( QTreeWidgetItem *item, int column ){
 			if( kb == Qt::KeyboardModifier::NoModifier || kb == Qt::KeyboardModifier::ControlModifier || kb == Qt::KeyboardModifier::AltModifier ){
 				if( kb != Qt::KeyboardModifier::ControlModifier && kb != Qt::KeyboardModifier::AltModifier)
 					GlobalSelectionSystem().setSelectedAll( false );
-				GlobalSceneGraph().traverse( LayerSelectWalker( item_getLayers( item ), kb != Qt::KeyboardModifier::AltModifier ) );
+				Layers_select( item_getLayers( item ), kb != Qt::KeyboardModifier::AltModifier );
 			}
 			else if( kb == Qt::KeyboardModifier::ShiftModifier ){
-				GlobalSelectionSystem().foreachSelected( LayerAssignVisitor( item_getLayer( item ) ) );
+				Layers_assignSelection( item_getLayer( item ) );
 			}
 		}
 		else if( column == Column::visible ){
@@ -562,18 +446,6 @@ void LayersBrowser_destroyWindow(){
 	g_lbro.m_tree = nullptr;
 }
 
-
-void Scene_ExpandSelectionToLayers(){
-	std::vector<Layer*> layers;
-	GlobalSelectionSystem().foreachSelected( LayerCollectVisitor( layers ) );
-	for( size_t i = 0, end = layers.size(); i < end; ++i ){ // vector may be changed during loop
-		layers[ i ]->forEach( [&]( Layer& layer ){
-			if( std::ranges::find( layers, &layer ) == layers.cend() )
-				layers.push_back( &layer );
-		} );
-	}
-	GlobalSceneGraph().traverse( LayerSelectWalker( layers, true ) );
-}
 
 #include "commands.h"
 void Layers_registerCommands(){

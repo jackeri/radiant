@@ -235,6 +235,13 @@ Done:
   without extension gets the chosen filter's; another extension is refused; saving over a file asks
   first. Places: home, engine path, editor folder; the path field takes a typed folder. Hidden files
   are not listed. Path preferences have a browse button. The colour dialog is ImGui's colour picker.
+- Layers window (`radiant/imgui/layers.cpp`): rows with the current layer mark (on the layer's colour),
+  the layer tree, a select button (Cmd: add, Option: deselect, Shift: move the selection there; its
+  label follows the modifiers held) and a visibility check box; right click menu (move selection, new,
+  delete, rename, colour), New Layer / Show All / Hide All, Shift+Q "move to layer" menu at the mouse,
+  Ctrl+Q expands the selection to its layers. The operations moved without UI to `layerops.h/.cpp`,
+  used by the Qt window too. Difference: drag and drop only re-parents (onto a layer: last sub layer;
+  below the list: last top layer), Qt also reorders among siblings. Layers can be collapsed.
 - Dialogs stack: a dialog's contents can open another one with UI_postCall (posted calls run in the
   dialog loop; ImGui modal popups are drawn nested). SIGTERM cancels open dialogs, then quits.
 
