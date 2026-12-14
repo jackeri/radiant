@@ -988,6 +988,73 @@ void BuildProgress_draw( const BuildStatus& status, float x, float y, float widt
 	if ( !g_buildRedraw.isActive() )
 		g_buildRedraw.start();
 }
+
+// The last build's result, in place of the command field for a minute after it ended (a click hides it).
+unsigned g_resultSerial = 0;         ///< of the result seen
+bool g_resultShown = false;
+MainLoopTimer g_resultExpiry( makeCallbackF( +[](){ g_resultShown = false; UI_requestFrame(); } ), 60000, false );
+
+std::string shortcutOf( const char* command ){
+	const std::string text = Shortcut_displayText( GlobalCommands_find( command ).m_accelerator );
+	return text.empty() ? std::string( "(no shortcut)" ) : text;
+}
+
+/// a build ended: show its result, the console when it failed, and ask for attention if the editor is behind
+void BuildResult_noticed( const BuildResult& result ){
+	g_resultShown = true;
+	g_resultExpiry.start();
+	if ( result.outcome == BuildResult::failed )
+		Console_ToggleShow();
+	if ( result.outcome != BuildResult::stopped && !glfwGetWindowAttrib( UI_window(), GLFW_FOCUSED ) )
+		glfwRequestWindowAttention( UI_window() ); // macOS: the Dock icon bounces; Windows: the taskbar button flashes
+}
+
+/// true if the result was drawn (in place of the command field)
+bool BuildResult_draw( float x, float y, float width ){
+	const BuildResult result = BuildMonitor_result();
+	if ( result.serial != g_resultSerial ) {
+		g_resultSerial = result.serial;
+		BuildResult_noticed( result );
+	}
+	if ( !g_resultShown || result.outcome == BuildResult::none )
+		return false;
+
+	const bool light = ImGui::GetStyle().Colors[ImGuiCol_WindowBg].x > 0.5f;
+	const auto time = StringStream<32>( " (", result.seconds / 60, ':', result.seconds % 60 < 10 ? "0" : "", result.seconds % 60, ")" );
+	std::string text;
+	ImVec4 colour;
+	switch ( result.outcome )
+	{
+	case BuildResult::finished:
+		text = std::string( "Build finished" ) + time.c_str();
+		colour = light ? ImVec4( 0.1f, 0.5f, 0.2f, 1 ) : ImVec4( 0.4f, 0.85f, 0.45f, 1 );
+		break;
+	case BuildResult::leaked:
+		text = std::string( "Map leaked" ) + time.c_str() + ": the red line shows the leak; "
+		     + shortcutOf( "NextLeakSpot" ) + " / " + shortcutOf( "PrevLeakSpot" ) + " follow it";
+		colour = light ? ImVec4( 0.7f, 0.35f, 0, 1 ) : ImVec4( 1, 0.65f, 0.25f, 1 );
+		break;
+	case BuildResult::stopped:
+		text = std::string( "Build stopped" ) + time.c_str();
+		colour = light ? ImVec4( 0.7f, 0.35f, 0, 1 ) : ImVec4( 1, 0.65f, 0.25f, 1 );
+		break;
+	default:
+		text = std::string( "Build failed" ) + time.c_str() + ( *result.message != '\0' ? ": " : "" ) + result.message;
+		colour = light ? ImVec4( 0.75f, 0.1f, 0.1f, 1 ) : ImVec4( 1, 0.4f, 0.35f, 1 );
+		break;
+	}
+	const ImVec2 min( x, y + ( ImGui::GetFrameHeight() - ImGui::GetTextLineHeight() ) / 2 );
+	const ImVec2 max( x + width, y + ImGui::GetFrameHeight() );
+	ImGui::PushStyleColor( ImGuiCol_Text, colour );
+	ImGui::RenderTextEllipsis( ImGui::GetWindowDrawList(), min, max, max.x, text.c_str(), nullptr, nullptr );
+	ImGui::PopStyleColor();
+	if ( ImGui::IsMouseHoveringRect( ImVec2( x, y ), max ) && ImGui::IsWindowHovered() ) {
+		ImGui::SetTooltip( "%s\n\nClick to hide (the console has the compiler's output)", text.c_str() );
+		if ( ImGui::IsMouseClicked( ImGuiMouseButton_Left ) )
+			g_resultShown = false;
+	}
+	return true;
+}
 } // namespace
 
 /// The fields as Qt's status bar: the command, the position and the texture share the free width (cut
@@ -1020,6 +1087,9 @@ static void StatusBar_draw(){
 			};
 			if ( const BuildStatus build = BuildMonitor_status(); build.running ) {
 				BuildProgress_draw( build, x, y, stretch );
+				x += stretch + gap;
+			}
+			else if ( BuildResult_draw( x, y, stretch ) ) {
 				x += stretch + gap;
 			}
 			else {

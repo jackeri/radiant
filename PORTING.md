@@ -222,6 +222,17 @@ Done:
   step runs with `Q_ExecProcess` (`commandlib.h`): POSIX: `sh -c` in a process group of its own, ended
   with `killpg`, reaped when it ends (Q_Exec's children never were); Windows: the process handle,
   `TerminateProcess` (not built here). Unmonitored builds (a script) are not followed.
+  When a monitored build ends the core records how (`BuildMonitor_result()`: finished, failed with the
+  compiler's first error line (q3map2's "**** ERROR ****" banner skipped) or why the build could not go
+  on (no socket, command not started, no connection in 5 s, lost connection), leaked (the compiler sent
+  a leak trail; also when "stop on leak" is off and the build went on), stopped) and says it in the
+  console ("=== build finished (m:ss) ==="...; beyond Qt, which wrote nothing). The status bar shows the
+  result in place of the command field for a minute (a click hides it; the leak result names the
+  Next/Previous leak spot shortcuts); a failure brings the console forward; if the editor is not the
+  active application it asks for attention (`glfwRequestWindowAttention`: the Dock icon bounces, the
+  taskbar button flashes). Starting a build while one runs now stops the running one's process too (Qt:
+  disconnected only). Checked with a stand-in compiler speaking q3map2's stream (the Rust port has no
+  `-connect`).
 - Surface inspector (`radiant/imgui/surfaceinspector.cpp`, S toggles it; floating, can be docked):
   texture name, shift/stretch/rotation with "-"/"+" buttons by their step and editable steps, flip
   buttons, Match Grid, fit width/height (right click: keep the other side), Reset, Fit with its counts,

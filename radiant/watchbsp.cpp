@@ -77,6 +77,11 @@ private:
 	MainLoopTimer m_monitoring_timer; // polls the compiler connection
 	QProcess m_process = c_noProcess;  // the running step's, to stop it
 	Timer m_buildTimer;                // since the build started
+	bool m_building = false;           // a monitored build started and has not ended (finish())
+	bool m_leaked = false;             // the compiler sent a leak trail
+	CopiedString m_error;              // the first error message the compiler sent
+	CopiedString m_resultMessage;
+	BuildResult m_result;
 	// name of the map so we can run the engine
 	CopiedString m_sBSPName;
 	// buffer we use in push mode to receive data directly from the network
@@ -134,7 +139,63 @@ public:
 			Q_KillProcess( m_process );
 			releaseProcess();
 		}
-		globalWarningStream() << "=== build stopped ===\n";
+		finish( BuildResult::stopped );
+	}
+	void noteLeak(){
+		m_leaked = true;
+	}
+	/// text of an error message (level 3), maybe in parts: the first line that is not q3map2's "**** ERROR ****" banner is kept
+	void noteError( const char* text, std::size_t length ){
+		if ( !m_building || !m_error.empty() )
+			return;
+		const std::string_view view( text, length );
+		std::size_t start = 0;
+		while ( start < view.size() ) {
+			std::size_t end = view.find( '\n', start );
+			if ( end == std::string_view::npos )
+				end = view.size();
+			std::string_view line = view.substr( start, end - start );
+			while ( !line.empty() && ( line.front() == ' ' || line.front() == '\t' ) )
+				line.remove_prefix( 1 );
+			while ( !line.empty() && ( line.back() == ' ' || line.back() == '\r' ) )
+				line.remove_suffix( 1 );
+			if ( !line.empty() && line.front() != '*' ) {
+				m_error = CopiedString( StringRange( line.data(), line.data() + line.size() ) );
+				return;
+			}
+			start = end + 1;
+		}
+	}
+	/// the build ended: records the result once and says it in the console
+	void finish( BuildResult::Outcome outcome, const char* message = nullptr ){
+		if ( !std::exchange( m_building, false ) )
+			return;
+		if ( m_leaked && outcome != BuildResult::stopped )
+			outcome = BuildResult::leaked; // with "stop on leak" off the build goes on, without vis
+		m_resultMessage = message != nullptr ? message : m_error.c_str();
+		m_result.outcome = outcome;
+		m_result.seconds = int( m_buildTimer.elapsed_sec() );
+		m_result.message = m_resultMessage.c_str();
+		++m_result.serial;
+		const auto time = StringStream<32>( m_result.seconds / 60, ':', m_result.seconds % 60 < 10 ? "0" : "", m_result.seconds % 60 );
+		switch ( outcome )
+		{
+		case BuildResult::finished:
+			globalOutputStream() << "=== build finished (" << time << ") ===\n";
+			break;
+		case BuildResult::leaked:
+			globalWarningStream() << "=== map leaked (" << time << "): the leak trail is shown, Next/Previous leak spot (View > Camera) follow it ===\n";
+			break;
+		case BuildResult::stopped:
+			globalWarningStream() << "=== build stopped (" << time << ") ===\n";
+			break;
+		default:
+			globalErrorStream() << "=== build failed (" << time << ")" << ( m_resultMessage.empty() ? "" : ": " ) << m_resultMessage << " ===\n";
+			break;
+		}
+	}
+	const BuildResult& result() const {
+		return m_result;
 	}
 	/// forgets the step's process once it has ended (and releases it)
 	void releaseProcess(){
@@ -342,6 +403,7 @@ static void runEngine( char *cmd ){
 
 // utility for saxStartElement below
 static void abortStream( message_info_t *data ){
+	GetWatchBSP()->finish( BuildResult::failed, "the compiler's message version does not match" );
 	GetWatchBSP()->EndMonitoringLoop();
 	// tell there has been an error
 #if 0
@@ -402,6 +464,7 @@ static void saxStartElement( message_info_t *data, const xmlChar *name, const xm
 			}
 			else if ( strcmp( reinterpret_cast<const char*>( name ), "polyline" ) == 0 ) {
 				// polyline has a particular status .. right now we only use it for leakfile ..
+				GetWatchBSP()->noteLeak();
 				data->geometry_depth = data->recurse;
 				data->pGeometry = &g_pointfile;
 				data->pGeometry->saxStartElement( data, name, attrs );
@@ -459,6 +522,7 @@ static void saxEndElement( message_info_t *data, const xmlChar *name ){
 #ifdef _DEBUG
 		globalWarningStream() << "Received error msg .. shutting down..\n";
 #endif
+		GetWatchBSP()->finish( BuildResult::failed );
 		GetWatchBSP()->EndMonitoringLoop();
 		// tell there has been an error
 #if 0
@@ -489,6 +553,7 @@ public:
 				// we don't set the msg level if we don't stop on leak
 				if ( m_data->msg_level == 3 ) {
 					m_data->stop_depth = m_data->recurse - 1;
+					GetWatchBSP()->noteError( buffer, length );
 				}
 			}
 		}
@@ -617,6 +682,7 @@ void CWatchBSP::DoEBeginStep(){
 	Reset();
 
 	if( m_iCurrentStep == m_commands.size() ){ // finita
+		finish( BuildResult::finished );
 		if( g_WatchBSP_RunQuake )
 			runEngine( runEngineCmd( m_sBSPName.c_str() ).c_str() );
 		return;
@@ -629,6 +695,7 @@ void CWatchBSP::DoEBeginStep(){
 			m_commands.emplace_back( runEngineCmd( m_sBSPName.c_str() ) );
 		}
 		m_commands.erase( m_commands.cbegin(), m_commands.cbegin() + m_iCurrentStep );
+		m_building = false; // the rest runs as a script, not followed
 		RunBatch( m_commands );
 		return;
 	}
@@ -636,6 +703,7 @@ void CWatchBSP::DoEBeginStep(){
 	if ( !SetupListening() ) {
 		const char* msg = "Failed to get a listening socket on port 39000.\nTry running with Build monitoring disabled if you can't fix this.\n";
 		globalOutputStream() << msg;
+		finish( BuildResult::failed, "no listening socket on port 39000" );
 		ui_messageBox( msg, "Build monitoring", EMessageBoxType::Error );
 		return;
 	}
@@ -652,6 +720,7 @@ void CWatchBSP::DoEBeginStep(){
 			const auto msg = StringStream( "Failed to execute the following command: ", m_commands[m_iCurrentStep],
 			                               "\nCheck that the file exists and that you don't run out of system resources.\n" );
 			globalOutputStream() << msg;
+			finish( BuildResult::failed, "the command could not be started" );
 			ui_messageBox( msg, "Build monitoring", EMessageBoxType::Error );
 			return;
 		}
@@ -670,6 +739,7 @@ void CWatchBSP::RoutineProcessing(){
 	case EBeginStep:
 		// timeout: if we don't get an incoming connection fast enough, go back to idle
 		if ( m_timeout_timer.elapsed_sec() > g_WatchBSP_Timeout ) {
+			finish( BuildResult::failed, "no connection from the compiler" );
 			ui_messageBox(  "The connection timed out, assuming the build process failed\n"
 			                                       "Make sure you are using a networked version of Q3Map?\n"
 			                                       "Otherwise you need to disable BSP Monitoring in prefs.", "BSP process monitoring" );
@@ -714,6 +784,7 @@ void CWatchBSP::RoutineProcessing(){
 			if ( ret == -1 ) {
 				globalErrorStream() << "SOCKET_ERROR in CWatchBSP::RoutineProcessing\n";
 				globalErrorStream() << "Terminating the connection.\n";
+				finish( BuildResult::failed, "lost the connection to the compiler" );
 				EndMonitoringLoop();
 				return;
 			}
@@ -731,6 +802,7 @@ void CWatchBSP::RoutineProcessing(){
 
 						if ( m_xmlParserCtxt == nullptr ) {
 							globalErrorStream() << "Failed to create the XML parser (incoming stream began with: " << m_xmlBuf << ")\n";
+							finish( BuildResult::failed, "could not read the compiler's messages" );
 							EndMonitoringLoop();
 						}
 						m_bNeedCtxtInit = false;
@@ -775,12 +847,15 @@ void CWatchBSP::DoMonitoringLoop( std::vector<CopiedString>& commands, const cha
 //		if ( ui_messageBox(  "I am already monitoring a Build process.\nDo you want me to override and start a new compilation?",
 //							 "Build process monitoring", EMessageBoxType::Question ) == eIDYES ) {
 			// disconnect and set EIdle state
-			Reset();
+			stop(); // ends the process too
 //		}
 	}
 	m_commands.swap( commands );
 	m_iCurrentStep = 0;
 	m_buildTimer.start();
+	m_building = !m_bBSPPlugin;
+	m_leaked = false;
+	m_error = "";
 	DoEBeginStep();
 }
 
@@ -797,6 +872,10 @@ BuildStatus BuildMonitor_status(){
 		return {};
 	g_pWatchBSP->releaseProcess();
 	return g_pWatchBSP->status();
+}
+
+BuildResult BuildMonitor_result(){
+	return g_pWatchBSP != nullptr ? g_pWatchBSP->result() : BuildResult();
 }
 
 void BuildMonitor_stop(){

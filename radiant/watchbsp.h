@@ -50,6 +50,16 @@ BuildStatus BuildMonitor_status();
 /// stops a monitored build: the running step's process ends, the next steps are not run
 void BuildMonitor_stop();
 
+/// how the last monitored build ended
+struct BuildResult
+{
+	enum Outcome { none, finished, failed, leaked, stopped } outcome = none;
+	int seconds = 0;
+	const char* message = ""; ///< failed: the compiler's error or why the build could not go on
+	unsigned serial = 0;      ///< changes with each build that ends
+};
+BuildResult BuildMonitor_result();
+
 extern bool g_WatchBSP_Enabled;
 extern bool g_WatchBSP_LeakStop;
 extern bool g_WatchBSP0_DumpLog;
