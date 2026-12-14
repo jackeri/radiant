@@ -87,6 +87,14 @@ void LayersWindow_draw();
 /// the tool windows: find / replace textures, arbitrary rotation and scale
 void ToolDialogs_draw();
 
+// plugins.cpp
+/// starts the plugins (their commands); before the shortcuts are loaded
+void Plugins_init();
+void Plugins_connectShortcuts();
+void PluginsMenu_construct( class Menu& bar );
+/// the plugins' windows (UIForm)
+void PluginWindows_draw();
+
 // shadereditor.cpp
 void ShaderEditor_draw();
 

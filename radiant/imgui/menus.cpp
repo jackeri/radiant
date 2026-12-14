@@ -92,7 +92,7 @@ void MainMenu_create(){
 	style.consoleItem = true;     // focus the window
 	style.texturesItem = true;
 	style.orthoViewTypes = true;
-	style.pluginsMenu = nullptr;  // plugins are not loaded yet (phase 4)
+	style.pluginsMenu = PluginsMenu_construct;
 	MainMenu_construct( g_mainMenu, style );
 	g_mainMenu.connectShortcuts();
 }

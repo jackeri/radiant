@@ -98,7 +98,7 @@ public:
 	/*!
 	   build directly from a SYN_PROVIDE interface
 	 */
-	CPluginSlot( QWidget* main_window, const char* name, const _QERPluginTable& table );
+	CPluginSlot( void* main_window, const char* name, const _QERPluginTable& table );
 	/*!
 	   dispatching a command by name to the plugin
 	 */
@@ -112,7 +112,7 @@ public:
 	const char* getGlobalCommand( std::size_t n ) override;
 };
 
-CPluginSlot::CPluginSlot( QWidget* main_window, const char* name, const _QERPluginTable& table ){
+CPluginSlot::CPluginSlot( void* main_window, const char* name, const _QERPluginTable& table ){
 	mpTable = &table;
 	m_menu_name = name;
 
@@ -140,7 +140,7 @@ CPluginSlot::CPluginSlot( QWidget* main_window, const char* name, const _QERPlug
 		if ( !plugin_menu_special( cmdToken ) ) //ain't special
 			GlobalCommands_insert( str.c_str(), makeCallback( m_callbacks.back() ) );
 	}
-	mpTable->m_pfnQERPlug_Init( 0, (void*)main_window );
+	mpTable->m_pfnQERPlug_Init( 0, main_window );
 }
 
 const char* CPluginSlot::getMenuName(){
@@ -179,7 +179,7 @@ public:
 			delete std::exchange( pluginSlot, nullptr );
 	}
 
-	void AddPluginSlot( QWidget* main_window, const char* name, const _QERPluginTable& table ){
+	void AddPluginSlot( void* main_window, const char* name, const _QERPluginTable& table ){
 		mSlots.push_back( new CPluginSlot( main_window, name, table ) );
 	}
 
@@ -192,13 +192,13 @@ public:
 CPluginSlots g_plugin_slots;
 
 
-void FillPluginSlots( CPluginSlots& slots, QWidget* main_window ){
+void FillPluginSlots( CPluginSlots& slots, void* main_window ){
 	class AddPluginVisitor : public PluginModules::Visitor
 	{
 		CPluginSlots& m_slots;
-		QWidget* m_main_window;
+		void* m_main_window;
 	public:
-		AddPluginVisitor( CPluginSlots& slots, QWidget* main_window )
+		AddPluginVisitor( CPluginSlots& slots, void* main_window )
 			: m_slots( slots ), m_main_window( main_window ){
 		}
 		void visit( const char* name, const _QERPluginTable& table ) const override {
@@ -216,7 +216,7 @@ CPlugInManager& GetPlugInMgr(){
 	return g_PlugInMgr;
 }
 
-void CPlugInManager::Init( QWidget* main_window ){
+void CPlugInManager::Init( void* main_window ){
 	FillPluginSlots( g_plugin_slots, main_window );
 }
 

@@ -47,7 +47,7 @@ QWidget* g_mainwnd;
 
 const char* init( void* hApp, void* pMainWidget ){
 	g_pRadiantWnd = static_cast<QWidget*>( pMainWidget );
-	ASSERT_NOTNULL( g_pRadiantWnd );
+	ASSERT_MESSAGE( g_pRadiantWnd != nullptr || GlobalRadiant().m_pfnFormDialog != nullptr, "no main window" ); // null in an editor with plugin forms (ImGui)
 	return "";
 }
 const char* getName(){

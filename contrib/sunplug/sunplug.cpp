@@ -208,7 +208,29 @@ void MapCoordinator(){
 		globalOutputStream() << "SunPlug: advised mapcoordsmins=" << calc_min.x() << ' ' << calc_max.y() << '\n'; // console info about mapcoordsmins
 		globalOutputStream() << "SunPlug: advised mapcoordsmaxs=" << calc_max.x() << ' ' << calc_min.y() << '\n'; // console info about mapcoordsmaxs
 
-		{
+		if ( GlobalRadiant().m_pfnFormDialog != nullptr ) { // an editor with plugin forms (ImGui)
+			const BasicVector2<int> optimalMin( calc_min.x(), calc_max.y() ), optimalMax( calc_max.x(), calc_min.y() );
+			const int ret = GlobalRadiant().m_pfnFormDialog( "ET-MapCoordinator", [&]( UIForm& form ){
+				if ( form.button( "Get optimal mapcoords" ) ) {
+					min = optimalMin;
+					max = optimalMax;
+				}
+				form.separator();
+				form.intEntry( "X##mins", min.x(), -65536, 65536 );
+				form.sameLine();
+				form.intEntry( "Y   MapCoordsMins", min.y(), -65536, 65536 );
+				form.intEntry( "X##maxs", max.x(), -65536, 65536 );
+				form.sameLine();
+				form.intEntry( "Y   MapCoordsMaxs", max.y(), -65536, 65536 );
+				return form.okCancel( "Set" );
+			} );
+			if ( ret == eIDOK ) {
+				UndoableCommand undo( "SunPlug.entitySetMapcoords" );
+				theWorldspawn->setKeyValue( "mapcoordsmins", StringStream<64>( min.x(), ' ', min.y() ) );
+				theWorldspawn->setKeyValue( "mapcoordsmaxs", StringStream<64>( max.x(), ' ', max.y() ) );
+			}
+		}
+		else {
 			QDialog dialog( SunPlug::main_window, Qt::Dialog | Qt::WindowCloseButtonHint );
 			dialog.setWindowTitle( "ET-MapCoordinator" );
 			{

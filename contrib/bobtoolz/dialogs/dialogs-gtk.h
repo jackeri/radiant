@@ -150,6 +150,8 @@ struct MakeChainRS {
 
 
 EMessageBoxReturn DoMessageBox( const char* lpText, const char* lpCaption, EMessageBoxType type = EMessageBoxType::Info );
+// Qt dialogs cannot open in an editor with plugin forms (ImGui: no QApplication); until ported: a message
+bool QtDialog_unavailable( const char* title );
 bool DoIntersectBox( IntersectRS* rs );
 bool DoPolygonBox( PolygonRS* rs );
 EMessageBoxReturn DoResetTextureBox( ResetTextureRS* rs );

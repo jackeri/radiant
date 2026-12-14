@@ -58,7 +58,16 @@ EMessageBoxReturn DoMessageBox( const char* lpText, const char* lpCaption, EMess
 	return GlobalRadiant().m_pfnMessageBox( g_pRadiantWnd, lpText, lpCaption, type, 0 );
 }
 
+bool QtDialog_unavailable( const char* title ){
+	if ( GlobalRadiant().m_pfnFormDialog == nullptr )
+		return false;
+	DoMessageBox( "This bobToolz dialog is not in this editor yet.", title, EMessageBoxType::Warning );
+	return true;
+}
+
 bool DoIntersectBox( IntersectRS* rs ){
+	if ( QtDialog_unavailable( "IntersectBox" ) )
+		return false;
 	QDialog dialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	dialog.setWindowTitle( "Intersect" );
 
@@ -103,6 +112,8 @@ bool DoIntersectBox( IntersectRS* rs ){
 }
 
 bool DoPolygonBox( PolygonRS* rs ){
+	if ( QtDialog_unavailable( "PolygonBox" ) )
+		return false;
 	QDialog dialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	dialog.setWindowTitle( "Polygon Builder" );
 
@@ -168,6 +179,8 @@ bool DoPolygonBox( PolygonRS* rs ){
 // for stair builder stuck as close as i could to the MFC version
 // obviously feel free to change it at will :)
 bool DoBuildStairsBox( BuildStairsRS* rs ){
+	if ( QtDialog_unavailable( "BuildStairsBox" ) )
+		return false;
 	QDialog dialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	dialog.setWindowTitle( "Stair Builder" );
 
@@ -245,6 +258,8 @@ bool DoBuildStairsBox( BuildStairsRS* rs ){
 }
 
 bool DoDoorsBox( DoorRS* rs ){
+	if ( QtDialog_unavailable( "DoorsBox" ) )
+		return false;
 	QDialog dialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	dialog.setWindowTitle( "Door Builder" );
 
@@ -313,6 +328,8 @@ bool DoDoorsBox( DoorRS* rs ){
 }
 
 bool DoApertureDoorsBox( ApertureDoorRS* rs ){
+	if ( QtDialog_unavailable( "ApertureDoorsBox" ) )
+		return false;
 	QDialog dialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	dialog.setWindowTitle( "Aperture Door Builder" );
 
@@ -572,6 +589,8 @@ bool DoApertureDoorsBox( ApertureDoorRS* rs ){
 }
 
 EMessageBoxReturn DoPathPlotterBox( PathPlotterRS* rs ){
+	if ( QtDialog_unavailable( "PathPlotterBox" ) )
+		return eIDCANCEL;
 	QDialog dialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	dialog.setWindowTitle( "Path Plotter" );
 
@@ -631,6 +650,8 @@ EMessageBoxReturn DoPathPlotterBox( PathPlotterRS* rs ){
 }
 
 EMessageBoxReturn DoCTFColourChangeBox(){
+	if ( QtDialog_unavailable( "CTFColourChangeBox" ) )
+		return eIDCANCEL;
 	QDialog dialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	dialog.setWindowTitle( "CTF Colour Changer" );
 
@@ -657,6 +678,8 @@ EMessageBoxReturn DoCTFColourChangeBox(){
 
 
 EMessageBoxReturn DoResetTextureBox( ResetTextureRS* rs ){
+	if ( QtDialog_unavailable( "ResetTextureBox" ) )
+		return eIDCANCEL;
 	EMessageBoxReturn ret = eIDCANCEL;
 
 	QDialog dialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
@@ -783,6 +806,8 @@ EMessageBoxReturn DoResetTextureBox( ResetTextureRS* rs ){
 // ailmanki
 // add a simple input for the MakeChain thing..
 bool DoMakeChainBox( MakeChainRS* rs ){
+	if ( QtDialog_unavailable( "MakeChainBox" ) )
+		return false;
 	QDialog dialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	dialog.setWindowTitle( "Make Chain" );
 

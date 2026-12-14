@@ -27,6 +27,7 @@
 
 #include "generic/constant.h"
 #include "generic/vector.h"
+#include "iuiform.h"
 
 
 // ========================================
@@ -141,11 +142,14 @@ struct _QERFuncTable_1
 	const char* ( *TextureBrowser_getSelectedShader )( );
 	void ( *TextureBrowser_show )( );
 
-	// Qt functions
+	// dialogs
 	PFN_QERAPP_MESSAGEBOX m_pfnMessageBox;
 	PFN_QERAPP_FILEDIALOG m_pfnFileDialog;
 	PFN_QERAPP_DIRDIALOG m_pfnDirDialog;
 	PFN_QERAPP_COLORDIALOG m_pfnColorDialog;
+	// dialog contents described with UIForm (include/iuiform.h); null in an editor without them (Qt)
+	PFN_QERAPP_FORMDIALOG m_pfnFormDialog = nullptr;
+	PFN_QERAPP_FORMWINDOW m_pfnFormWindow = nullptr;
 };
 
 #include "modulesystem.h"

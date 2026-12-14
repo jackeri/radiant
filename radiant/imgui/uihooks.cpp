@@ -71,7 +71,7 @@ void CamWnd_constructUI(){
 
 // ---- commands and shortcuts (step 4) -------------------------------------------------------------------
 
-void PluginsMenu_populate(){
+void PluginsMenu_populate(){ // the Plugins menu is rebuilt whenever shown (plugins.cpp)
 }
 void PluginsMenu_clear(){
 }
@@ -82,9 +82,6 @@ void PluginToolbar_clear(){
 
 // ---- dialogs -------------------------------------------------------------------------------------------
 
-void PluginAPI_setDialogs( _QERFuncTable_1& table ){
-	// plugins (Qt) are not loaded by the ImGui editor
-}
 void DoShaderInfoDlg( const char* name, const char* filename, const char* title ){
 	ui_messageBox( StringStream( "The selected shader\n", name, "\nis located in file\n", filename ), title );
 }

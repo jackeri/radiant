@@ -3,6 +3,7 @@
 #include "debugging/debugging.h"
 #include "callbacks.h"
 #include "plugin.h"
+#include "qerplugin.h"
 
 #include <QEvent>
 inline void qt_connect_shortcut_override( QWidget *widget ){
@@ -116,6 +117,10 @@ QWidget* create_w_plugplug2(){
 // global main window, is 0 when not created
 // spawn or unhide plugin window
 void CreateWindow(){
+	if ( GlobalRadiant().m_pfnFormDialog != nullptr ) { // Qt dialogs cannot open in an editor with plugin forms (ImGui: no QApplication); until ported: a message
+		GlobalRadiant().m_pfnMessageBox( nullptr, "This window is not in this editor yet.", "Brush export", EMessageBoxType::Warning, 0 );
+		return;
+	}
 	if( g_dialog.window == nullptr )
 		g_dialog.window = create_w_plugplug2();
 	g_dialog.window->show();

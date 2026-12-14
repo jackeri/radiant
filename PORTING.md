@@ -280,8 +280,30 @@ Done:
 
 ### Phase 4: plugins and removing Qt
 
-Port or drop the Qt dialogs of bobtoolz, brushexport, prtview, shaderplug, sunplug, ufoaiplug, meshtex,
-terrain_generator. Remove Qt from CMake.
+Port the Qt dialogs of bobtoolz, brushexport, prtview, sunplug, meshtex and terrain_generator; then remove
+Qt from CMake. All eight plugins are kept (decided: shaderplug and ufoaiplug have no dialogs).
+
+Decided: plugins describe dialogs with a toolkit-free form API, drawn by the editor; a plugin may use ImGui
+directly through it if a dialog needs more.
+- `include/iuiform.h`: `UIForm`, immediate mode: the plugin's draw function runs every frame and each call
+  shows one widget bound to the plugin's value (label, separator, groups with an on/off check box,
+  disabled sections, button, check box, radio, combo, combo with entry, int/float entry, sliders, text
+  and path entries, colour, list, OK/Cancel); `post()` runs modal dialogs after the frame;
+  `imguiContext()` gives the ImGuiContext for raw ImGui.
+- `_QERFuncTable_1` gained `m_pfnFormDialog` (modal, returns the closing button) and `m_pfnFormWindow`
+  (non-modal window by id). They are null in the Qt editor: a ported plugin keeps its Qt dialog for the
+  Qt editor until Qt is removed, and picks the form when the pointer is set.
+- ImGui editor (`radiant/imgui/plugins.cpp`): the form with ImGui, plugin windows (auto-sized, not
+  dockable), the plugin API's message/file/folder/colour dialogs (refused with an error when a plugin
+  opens one from a draw function), the Plugins menu (rebuilt when shown) and the plugins' shortcuts. The
+  plugin manager passes the main window as `void*`; the ImGui editor passes null. Modal dialogs of size
+  0 x 0 fit their contents.
+- Not ported yet in the ImGui editor, each says so with a message instead of opening a Qt dialog (no
+  QApplication: Qt would abort): bobtoolz's dialogs and vis viewer, prtview's load and config dialogs,
+  brushexport, terrain_generator; MeshTex makes no Qt dialogs there and has no commands until ported.
+  Plugin commands without dialogs work. No plugin toolbar (the ImGui editor has no toolbar).
+
+Ported: sunplug (ET-MapCoordinator).
 
 ## Running
 

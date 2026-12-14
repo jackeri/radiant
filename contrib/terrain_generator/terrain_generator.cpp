@@ -81,6 +81,10 @@ void dispatch( const char* command, float* vMin, float* vMax, bool bSingleBrush 
 		return;
 	}
 	if ( string_equal( command, "Generate Terrain" ) ) {
+		if ( GlobalRadiant().m_pfnFormDialog != nullptr ) { // Qt dialogs cannot open in an editor with plugin forms (ImGui: no QApplication); until ported: a message
+			GlobalRadiant().m_pfnMessageBox( nullptr, "This window is not in this editor yet.", "Terrain Generator", EMessageBoxType::Warning, 0 );
+			return;
+		}
 		// Only one generator dialog at a time. Re-running the command while
 		// it's open just raises the existing window instead of stacking new ones.
 		static QDialog* s_active_dialog = nullptr;

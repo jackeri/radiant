@@ -626,6 +626,8 @@ void DoSplitPatchRows() {
 }
 
 void DoVisAnalyse(){
+	if ( QtDialog_unavailable( "Vis Viewer" ) )
+		return;
 	const char* rad_filename = GlobalRadiant().getMapName();
 	if ( !rad_filename ) {
 		//DoMessageBox( "An ERROR occurred while trying\n to get the map filename", "Error", EMessageBoxType::Error );

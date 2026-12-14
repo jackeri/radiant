@@ -41,6 +41,10 @@
 
 
 bool DoLoadPortalFileDialog(){
+	if ( GlobalRadiant().m_pfnFormDialog != nullptr ) { // Qt dialogs cannot open in an editor with plugin forms (ImGui: no QApplication); until ported: a message
+		GlobalRadiant().m_pfnMessageBox( nullptr, "This dialog is not in this editor yet.", "Portal Viewer", EMessageBoxType::Warning, 0 );
+		return false;
+	}
 	QDialog dialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	dialog.setWindowTitle( "Load .prt" );
 

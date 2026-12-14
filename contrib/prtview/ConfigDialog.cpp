@@ -105,6 +105,10 @@ static QCheckBox* new_checkbox( const char *name, bool& param ){
 }
 
 void DoConfigDialog(){
+	if ( GlobalRadiant().m_pfnFormDialog != nullptr ) { // Qt dialogs cannot open in an editor with plugin forms (ImGui: no QApplication); until ported: a message
+		GlobalRadiant().m_pfnMessageBox( nullptr, "This dialog is not in this editor yet.", "Portal Viewer", EMessageBoxType::Warning, 0 );
+		return;
+	}
 	auto *dialog = new QDialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	dialog->setWindowTitle( "Portal Viewer Configuration" );
 	dialog->setAttribute( Qt::WidgetAttribute::WA_DeleteOnClose );

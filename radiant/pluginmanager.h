@@ -47,7 +47,7 @@ public:
 class CPlugInManager
 {
 public:
-	void Init( class QWidget* main_window );
+	void Init( void* main_window );
 	void constructMenu( PluginsVisitor& menu );
 	void Shutdown();
 };

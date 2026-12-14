@@ -304,8 +304,10 @@ CopiedString g_statusText[c_status__count];
 MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this ) ){
 	m_nCurrentStyle = eRegular;
 
+	Plugins_init();
 	user_shortcuts_init();
 	register_shortcuts();
+	Plugins_connectShortcuts();
 
 	// the entity module calls its key changed function on every key change (unset: crash)
 	EntityInspector_create();
@@ -509,9 +511,11 @@ void drawModal( std::size_t level ){
 		ImGui::OpenPopup( id );
 	ImGui::SetNextWindowPos( ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2( 0.5f, 0.5f ) );
 	if ( modal.body ) {
-		ImGui::SetNextWindowSize( ImVec2( modal.width, modal.height ), ImGuiCond_FirstUseEver );
+		const bool fit = modal.width == 0 && modal.height == 0; // the size of the contents
+		if ( !fit )
+			ImGui::SetNextWindowSize( ImVec2( modal.width, modal.height ), ImGuiCond_FirstUseEver );
 		bool open = true;
-		if ( ImGui::BeginPopupModal( id, &open ) ) {
+		if ( ImGui::BeginPopupModal( id, &open, fit ? ImGuiWindowFlags_AlwaysAutoResize : ImGuiWindowFlags_None ) ) {
 			const int result = modal.body();
 			if ( top )
 				modal.result = result;
@@ -688,6 +692,7 @@ void MainWindow_draw(){
 		LayersWindow_draw();
 		ToolDialogs_draw();
 		ShaderEditor_draw();
+		PluginWindows_draw();
 		EntityMenu_draw();
 	}
 	Console_draw();
