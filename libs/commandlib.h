@@ -42,6 +42,20 @@
 
 bool Q_Exec( const char *cmd, char *cmdline, const char *execdir, bool bCreateConsole, bool waitfor );
 
+#include <cstdint>
+
+/// A process started by Q_ExecProcess, to follow and stop. POSIX: the id of the process and of its
+/// process group (the shell running the command line and what it starts); Windows: the process handle.
+using QProcess = std::intptr_t;
+constexpr QProcess c_noProcess = 0;
+/// Runs \p cmdline as Q_Exec( nullptr, cmdline, nullptr, bCreateConsole, false ) does, keeping the process;
+/// c_noProcess if it could not be started.
+QProcess Q_ExecProcess( const char *cmdline, bool bCreateConsole );
+/// false once the process has ended; it is then released (the handle is invalid)
+bool Q_ProcessRunning( QProcess process );
+/// stops the process (POSIX: its process group); Q_ProcessRunning still releases it
+void Q_KillProcess( QProcess process );
+
 
 // Q_mkdir
 // returns true if succeeded in creating directory

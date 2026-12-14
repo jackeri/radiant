@@ -38,6 +38,18 @@ void BuildMonitor_Destroy();
 
 void BuildMonitor_Run( std::vector<CopiedString>& commands, const char* mapName );
 
+/// a monitored build (its steps run one by one, each followed through the network)
+struct BuildStatus
+{
+	bool running = false;
+	std::size_t step = 0, steps = 0; ///< step: from 0
+	const char* command = "";        ///< the step's command line
+	int seconds = 0;                 ///< since the build started
+};
+BuildStatus BuildMonitor_status();
+/// stops a monitored build: the running step's process ends, the next steps are not run
+void BuildMonitor_stop();
+
 extern bool g_WatchBSP_Enabled;
 extern bool g_WatchBSP_LeakStop;
 extern bool g_WatchBSP0_DumpLog;

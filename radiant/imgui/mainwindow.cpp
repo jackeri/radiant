@@ -18,6 +18,8 @@
 #include "texwindow.h"
 #include "console.h"
 #include "uidialogs.h"
+#include "watchbsp.h"
+#include "mainloop.h"
 #include "string/string.h"
 #include "stream/stringstream.h"
 
@@ -690,6 +692,67 @@ ESaveChanges ui_saveChangesDialog( const char* title, const char* text ){
 
 // ---- main window ---------------------------------------------------------------------------------------
 
+namespace
+{
+/// a build step's command line made short: paths cut to their file names, the monitoring address left out
+std::string shortCommand( const char* command ){
+	std::string result, token;
+	bool quoted = false, skipNext = false;
+	const auto flush = [&](){
+		if ( token.empty() )
+			return;
+		if ( std::exchange( skipNext, false ) ) {
+		}
+		else if ( token == "-connect" ) {
+			skipNext = true;
+		}
+		else {
+			if ( const std::size_t slash = token.find_last_of( "/\\" ); slash != std::string::npos )
+				token.erase( 0, slash + 1 );
+			result.append( result.empty() ? "" : " " ).append( token );
+		}
+		token.clear();
+	};
+	for ( const char* c = command; *c != '\0'; ++c ) {
+		if ( *c == '"' )
+			quoted = !quoted;
+		else if ( *c == ' ' && !quoted )
+			flush();
+		else
+			token += *c;
+	}
+	flush();
+	return result;
+}
+
+/// redraws the status bar each second while a build runs (its time)
+MainLoopTimer g_buildRedraw( makeCallbackF( UI_requestFrame ), 1000, false );
+
+/// the running build in place of the command field: step, command, time and a Stop button
+void BuildProgress_draw( const BuildStatus& status, float x, float y, float width ){
+	const ImGuiStyle& style = ImGui::GetStyle();
+	const float buttonWidth = ImGui::CalcTextSize( "Stop" ).x + style.FramePadding.x * 2;
+	ImGui::SetCursorScreenPos( ImVec2( x, y ) );
+	ImGui::PushStyleVar( ImGuiStyleVar_FramePadding, ImVec2( style.FramePadding.x, 0 ) );
+	if ( ImGui::SmallButton( "Stop" ) )
+		UI_postCall( BuildMonitor_stop );
+	ImGui::PopStyleVar();
+	if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
+		ImGui::SetTooltip( "Stop the build: the running step ends, the next ones are not run" );
+	const auto text = StringStream<256>( "Compiling ", status.step + 1, '/', status.steps, " (", status.seconds / 60, ':',
+	                                     status.seconds % 60 < 10 ? "0" : "", status.seconds % 60, "): ", shortCommand( status.command ).c_str() );
+	const ImVec2 min( x + buttonWidth + style.ItemSpacing.x, y + ( ImGui::GetFrameHeight() - ImGui::GetTextLineHeight() ) / 2 );
+	const ImVec2 max( x + width, y + ImGui::GetFrameHeight() );
+	ImGui::PushStyleColor( ImGuiCol_Text, style.Colors[ImGuiCol_PlotHistogram] );
+	ImGui::RenderTextEllipsis( ImGui::GetWindowDrawList(), min, max, max.x, text.c_str(), nullptr, nullptr );
+	ImGui::PopStyleColor();
+	if ( ImGui::IsMouseHoveringRect( min, max ) && ImGui::IsWindowHovered() )
+		ImGui::SetTooltip( "%s", status.command );
+	if ( !g_buildRedraw.isActive() )
+		g_buildRedraw.start();
+}
+} // namespace
+
 /// The fields as Qt's status bar: the command, the position and the texture share the free width (cut
 /// with "..." when too long); the brush, patch and entity counts with their icons and the grid field have
 /// their own width.
@@ -718,7 +781,13 @@ static void StatusBar_draw(){
 					ImGui::SetTooltip( "%s", text );
 				x += width + gap;
 			};
-			field( c_status_command, stretch );
+			if ( const BuildStatus build = BuildMonitor_status(); build.running ) {
+				BuildProgress_draw( build, x, y, stretch );
+				x += stretch + gap;
+			}
+			else {
+				field( c_status_command, stretch );
+			}
 			field( c_status_position, stretch );
 			// the counts with their pictures
 			ImGui::SetCursorScreenPos( ImVec2( x, y ) );

@@ -215,6 +215,13 @@ Done:
   Delete/Copy/Paste keys in the lists; here drag and drop and empty names do that. Running a build and
   the build monitoring are core code, unchanged; the compiler output goes to the console.
   `UI_dialog()` runs a modal dialog with any contents.
+  A running monitored build (beyond Qt) shows in the status bar in place of the command field: "Compiling
+  step/steps (m:ss): command" (paths cut to file names, the full line in the tooltip) with a Stop button.
+  Stop disconnects the monitor first (a closed connection would start the next step), then ends the
+  step's process. The core keeps it: `BuildMonitor_status()` / `BuildMonitor_stop()` (`watchbsp.h`); a
+  step runs with `Q_ExecProcess` (`commandlib.h`): POSIX: `sh -c` in a process group of its own, ended
+  with `killpg`, reaped when it ends (Q_Exec's children never were); Windows: the process handle,
+  `TerminateProcess` (not built here). Unmonitored builds (a script) are not followed.
 - Surface inspector (`radiant/imgui/surfaceinspector.cpp`, S toggles it; floating, can be docked):
   texture name, shift/stretch/rotation with "-"/"+" buttons by their step and editable steps, flip
   buttons, Match Grid, fit width/height (right click: keep the other side), Reset, Fit with its counts,

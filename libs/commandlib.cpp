@@ -36,6 +36,7 @@
 #include <fcntl.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <csignal>
 
 
 bool Q_Exec( const char *cmd, char *cmdline, const char *, bool, bool waitfor ){
@@ -96,9 +97,41 @@ bool Q_Exec( const char *cmd, char *cmdline, const char *, bool, bool waitfor ){
 	return true;
 }
 
+QProcess Q_ExecProcess( const char *cmdline, bool ){
+	const pid_t pid = fork();
+	if ( pid == -1 )
+		return c_noProcess;
+	if ( pid == 0 ) {
+		setpgid( 0, 0 ); // a process group of its own: the shell and the compiler stop together
+		// as Q_Exec: the monitored q3map2 writes its output through the network, not to stdout
+		if ( strstr( cmdline, "q3map2" ) != nullptr && strstr( cmdline, "-connect" ) != nullptr ) {
+			const int devNullFd = open( "/dev/null", 0 );
+			if ( devNullFd != -1 ) {
+				dup2( devNullFd, 1 );
+				dup2( devNullFd, 2 );
+			}
+		}
+		while ( *cmdline == ' ' )
+			++cmdline;
+		execl( "/bin/sh", "sh", "-c", cmdline, static_cast<char*>( nullptr ) );
+		_exit( 127 );
+	}
+	setpgid( pid, pid ); // also here: whichever runs first
+	return pid;
+}
+
+bool Q_ProcessRunning( QProcess process ){
+	return waitpid( pid_t( process ), nullptr, WNOHANG ) == 0; // ended (and reaped) or not ours: false
+}
+
+void Q_KillProcess( QProcess process ){
+	killpg( pid_t( process ), SIGTERM );
+}
+
 #elif defined( WIN32 )
 
 #include <windows.h>
+#include <vector>
 
 // NOTE TTimo windows is VERY nitpicky about the syntax in CreateProcess
 bool Q_Exec( const char *cmd, char *cmdline, const char *execdir, bool bCreateConsole, bool waitfor ){
@@ -143,6 +176,33 @@ bool Q_Exec( const char *cmd, char *cmdline, const char *execdir, bool bCreateCo
 		return true;
 	}
 	return false;
+}
+
+QProcess Q_ExecProcess( const char *cmdline, bool bCreateConsole ){
+	STARTUPINFO startupinfo;
+	PROCESS_INFORMATION information;
+	GetStartupInfo( &startupinfo );
+	while ( *cmdline == ' ' )
+		++cmdline;
+	std::vector<char> line( cmdline, cmdline + strlen( cmdline ) + 1 ); // CreateProcess may change it
+	if ( !CreateProcess( nullptr, line.data(), nullptr, nullptr, FALSE,
+	                     ( bCreateConsole ? CREATE_NEW_CONSOLE : DETACHED_PROCESS ) | NORMAL_PRIORITY_CLASS,
+	                     nullptr, nullptr, &startupinfo, &information ) )
+		return c_noProcess;
+	CloseHandle( information.hThread );
+	return reinterpret_cast<QProcess>( information.hProcess );
+}
+
+bool Q_ProcessRunning( QProcess process ){
+	const HANDLE handle = reinterpret_cast<HANDLE>( process );
+	if ( WaitForSingleObject( handle, 0 ) == WAIT_TIMEOUT )
+		return true;
+	CloseHandle( handle );
+	return false;
+}
+
+void Q_KillProcess( QProcess process ){
+	TerminateProcess( reinterpret_cast<HANDLE>( process ), 1 );
 }
 
 #endif

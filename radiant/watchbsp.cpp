@@ -75,6 +75,8 @@ private:
 	Timer m_timeout_timer;
 	std::size_t m_iCurrentStep;
 	MainLoopTimer m_monitoring_timer; // polls the compiler connection
+	QProcess m_process = c_noProcess;  // the running step's, to stop it
+	Timer m_buildTimer;                // since the build started
 	// name of the map so we can run the engine
 	CopiedString m_sBSPName;
 	// buffer we use in push mode to receive data directly from the network
@@ -112,6 +114,33 @@ public:
 	void Reset();
 	// start a listening loop for an external process, possibly a BSP plugin
 	void ExternalListen();
+
+	BuildStatus status() const {
+		BuildStatus status;
+		status.running = m_eState != EIdle && !m_bBSPPlugin;
+		if ( status.running ) {
+			status.step = m_iCurrentStep;
+			status.steps = m_commands.size();
+			status.command = m_iCurrentStep < m_commands.size() ? m_commands[m_iCurrentStep].c_str() : "";
+			status.seconds = int( m_buildTimer.elapsed_sec() );
+		}
+		return status;
+	}
+	void stop(){
+		if ( m_eState == EIdle )
+			return;
+		Reset(); // first: a closed connection would start the next step
+		if ( m_process != c_noProcess ) {
+			Q_KillProcess( m_process );
+			releaseProcess();
+		}
+		globalWarningStream() << "=== build stopped ===\n";
+	}
+	/// forgets the step's process once it has ended (and releases it)
+	void releaseProcess(){
+		if ( m_process != c_noProcess && !Q_ProcessRunning( m_process ) )
+			m_process = c_noProcess;
+	}
 };
 
 CWatchBSP* g_pWatchBSP;
@@ -617,7 +646,9 @@ void CWatchBSP::DoEBeginStep(){
 		globalOutputStream() << "=== running build command ===\n"
 		                     << m_commands[m_iCurrentStep] << '\n';
 
-		if ( !Q_Exec( nullptr, const_cast<char*>( m_commands[m_iCurrentStep].c_str() ), nullptr, true, false ) ) {
+		releaseProcess();
+		m_process = Q_ExecProcess( m_commands[m_iCurrentStep].c_str(), true );
+		if ( m_process == c_noProcess ) {
 			const auto msg = StringStream( "Failed to execute the following command: ", m_commands[m_iCurrentStep],
 			                               "\nCheck that the file exists and that you don't run out of system resources.\n" );
 			globalOutputStream() << msg;
@@ -749,6 +780,7 @@ void CWatchBSP::DoMonitoringLoop( std::vector<CopiedString>& commands, const cha
 	}
 	m_commands.swap( commands );
 	m_iCurrentStep = 0;
+	m_buildTimer.start();
 	DoEBeginStep();
 }
 
@@ -760,6 +792,18 @@ void CWatchBSP::ExternalListen(){
 // the part of the watchbsp interface we export to plugins
 // NOTE: in the long run, the whole watchbsp.cpp interface needs to go out and be handled at the BSP plugin level
 // for now we provide something really basic and limited, the essential is to have something that works fine and fast (for 1.1 final)
+BuildStatus BuildMonitor_status(){
+	if ( g_pWatchBSP == nullptr )
+		return {};
+	g_pWatchBSP->releaseProcess();
+	return g_pWatchBSP->status();
+}
+
+void BuildMonitor_stop(){
+	if ( g_pWatchBSP != nullptr )
+		g_pWatchBSP->stop();
+}
+
 void QERApp_Listen(){
 	// open the listening socket
 	GetWatchBSP()->ExternalListen();
