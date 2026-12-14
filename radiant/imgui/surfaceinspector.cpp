@@ -42,6 +42,7 @@ char g_texture[256];
 float g_values[5];
 float g_fitHorizontal = 1, g_fitVertical = 1;
 ContentsFlagsValue g_flags;
+PatchFixedSubdivisions g_subdivisions; ///< of the selected patches (Doom 3)
 
 float& increment( int component ){
 	switch ( component )
@@ -72,6 +73,7 @@ void update(){
 	g_values[4] = texdef.rotate;
 
 	g_flags = SurfaceInspector_GetSelectedFlags();
+	Scene_PatchGetFixedSubdivisions( g_subdivisions );
 }
 
 void applyShader( const CopiedString& texture ){
@@ -205,6 +207,32 @@ void projectTexture( EProjectTexture type ){
 	UI_postCall( [type, texdef](){ SurfaceInspector_ProjectTexture( type, texdef ); } );
 }
 
+/// the fixed tesselation of the selected patches
+void drawTesselation(){
+	PatchFixedSubdivisions& s = g_subdivisions;
+	bool changed = ImGui::Checkbox( "Fixed Tesselation", &s.m_enabled );
+	if ( s.m_enabled ) {
+		int values[2] = { int( s.m_x ), int( s.m_y ) };
+		static const char* const labels[] = { "H", "V" };
+		for ( int i = 0; i < 2; ++i ) {
+			ImGui::SameLine();
+			ImGui::TextUnformatted( labels[i] );
+			ImGui::SameLine();
+			ImGui::SetNextItemWidth( ImGui::GetFontSize() * 6 );
+			ImGui::PushID( i );
+			if ( ImGui::InputInt( "##subdivisions", &values[i] ) ) {
+				values[i] = std::clamp( values[i], 1, int( MAX_PATCH_SUBDIVISIONS ) );
+				changed = true;
+			}
+			ImGui::PopID();
+		}
+		s.m_x = values[0];
+		s.m_y = values[1];
+	}
+	if ( changed )
+		UI_postCall( [s](){ Scene_PatchSetFixedSubdivisions( s ); } );
+}
+
 bool tooltipButton( const char* label, const char* tooltip, float width ){
 	const bool pressed = ImGui::Button( label, ImVec2( width, 0 ) );
 	if ( tooltip != nullptr && ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
@@ -266,6 +294,8 @@ void drawTexturing(){
 	if ( tooltipButton( "Natural", nullptr, w ) )
 		UI_postCall( Patch_NaturalTexture );
 	ImGui::EndTable();
+	if ( g_pGameDescription->mGameType == "doom3" )
+		drawTesselation();
 }
 
 /// 32 flags in 4 columns of 8; true if one was clicked

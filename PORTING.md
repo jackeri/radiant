@@ -215,8 +215,12 @@ Done:
   buttons, Match Grid, fit width/height (right click: keep the other side), Reset, Fit with its counts,
   Axial/Ortho/Cam projection, Patch Natural, and for games with `si_flags` the surface and content flags
   and their value, with Unset. Entries apply when left (Return, Tab, a click elsewhere); Escape cancels.
-  Not yet: texture name completion, the arrow keys in the entries (Qt: Up/Down step the value), and the
-  Doom 3 patch tesselation box (comes with the patch inspector).
+  Not yet: texture name completion and the arrow keys in the entries (Qt: Up/Down step the value). The
+  Doom 3 patch tesselation box is at the end of Texturing, as in Qt.
+- Patch inspector: upstream NetRadiant-custom has none; its only remainder is the Doom 3 "Fixed
+  Tesselation" box of the surface inspector, done there. The patch and prefab dialogs
+  (`radiant/imgui/patchdialogs.cpp`): patch density, patch deform, cap (text in place of the Qt
+  pictures), patch thicken, and the sides of brush prefabs. Return accepts, Escape cancels.
 
 ### Phase 4: plugins and removing Qt
 

@@ -126,11 +126,6 @@ void DoShaderInfoDlg( const char* name, const char* filename, const char* title 
 }
 void DoShaderView( const char *shaderFileName, const char *shaderName, bool external_editor ){ notYet( "Shader view" ); }
 void DoInstallDevFilesDlg( const char *enginePath ){ notYet( "Install dev files dialog" ); }
-void DoNewPatchDlg( EPatchPrefab prefab, int minrows, int mincols, int defrows, int defcols, int maxrows, int maxcols ){ notYet( "New patch dialog" ); }
-void DoCapDlg(){ notYet( "Cap dialog" ); }
-void DoPatchDeformDlg(){ notYet( "Patch deform dialog" ); }
-void DoPatchThickenDlg(){ notYet( "Patch thicken dialog" ); }
-void DoSides( EBrushPrefab type ){ notYet( "Brush sides dialog" ); }
 void DoMapInfo(){ notYet( "Map info" ); }
 bool OpenGLFont_dialog( const char* font, const int size, CopiedString &newfont, int &newsize ){
 	notYet( "OpenGL font dialog" );
