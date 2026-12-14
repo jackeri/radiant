@@ -41,9 +41,25 @@
 
 
 bool DoLoadPortalFileDialog(){
-	if ( GlobalRadiant().m_pfnFormDialog != nullptr ) { // Qt dialogs cannot open in an editor with plugin forms (ImGui: no QApplication); until ported: a message
-		GlobalRadiant().m_pfnMessageBox( nullptr, "This dialog is not in this editor yet.", "Portal Viewer", EMessageBoxType::Warning, 0 );
-		return false;
+	if ( GlobalRadiant().m_pfnFormDialog != nullptr ) { // an editor with plugin forms (ImGui)
+		CopiedString filename( StringStream( PathExtensionless( GlobalRadiant().getMapName() ), ".prt" ) );
+		bool show3d = portals.show_3d;
+		bool show2d = portals.show_2d;
+		const int ret = GlobalRadiant().m_pfnFormDialog( "Load .prt", [&]( UIForm& form ){
+			form.nextWidth( 30 );
+			form.pathEntry( "##file", filename, "*.prt" );
+			form.tooltip( "Locate portal (.prt) file" );
+			form.checkbox( "Show 3D", show3d );
+			form.checkbox( "Show 2D", show2d );
+			return form.okCancel();
+		} );
+		if ( ret != eIDOK )
+			return false;
+		portals.fn = filename;
+		portals.Purge();
+		portals.show_3d = show3d;
+		portals.show_2d = show2d;
+		return true;
 	}
 	QDialog dialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	dialog.setWindowTitle( "Load .prt" );

@@ -1,6 +1,8 @@
 
 #pragma once
 
+#include <string>
+
 #include <QWidget>
 #include <QGridLayout>
 #include <QRadioButton>
@@ -35,6 +37,10 @@ inline BrushexportDialog g_dialog{};
 namespace callbacks {
 
 void OnExportClicked( bool choose_path );
+/// asks for the .obj to save (a file dialog: not from a form's draw function); false if cancelled
+bool ChooseExportPath( void* parent );
+/// the chosen .obj, empty if none yet
+const std::string& ExportPath();
 void OnAddMaterial();
 void OnRemoveMaterial();
 

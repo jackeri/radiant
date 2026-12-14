@@ -104,9 +104,73 @@ static QCheckBox* new_checkbox( const char *name, bool& param ){
 	return check;
 }
 
+// the configuration as a plugin form window (editors with plugin forms: ImGui); changes apply at once
+static bool drawConfig( UIForm& form ){
+	const auto changed = []( bool changeShaders ){
+		if ( changeShaders )
+			Portals_shadersChanged();
+		SceneChangeNotify();
+	};
+	const auto group = [&]( const char* name, bool& param, bool changeShaders ){
+		if ( form.beginGroup( name, &param ) )
+			changed( changeShaders );
+	};
+	const auto slider = [&]( const char* label, int& param, int min, int max, const char* format, bool changeShaders ){
+		if ( form.slider( label, param, min, max, format ) )
+			changed( changeShaders );
+	};
+	const auto colour = [&]( const char* label, PackedColour& packed ){
+		Vector3 colour( RGB_UNPACK_R( packed ) / 255.f, RGB_UNPACK_G( packed ) / 255.f, RGB_UNPACK_B( packed ) / 255.f );
+		if ( form.colour( label, colour ) ) {
+			packed = RGB_PACK( colour[0] * 255, colour[1] * 255, colour[2] * 255 );
+			changed( true );
+		}
+	};
+
+	group( "3D View", portals.show_3d, false );
+	{
+		group( "Lines", portals.lines, false );
+		slider( "##width3d", portals.width_3d, 1, 10, "Width = %d", true );
+		colour( "Color##3d", portals.color_3d );
+		form.endGroup();
+
+		group( "Polygons", portals.polygons, false );
+		slider( "##opacity", portals.opacity_3d, 0, 100, "Opacity = %d%%", false );
+		form.endGroup();
+
+		group( "Fog", portals.fog, true );
+		colour( "Color##fog", portals.color_fog );
+		form.endGroup();
+
+		group( "Cubic clipper", portals.clip, false );
+		slider( "##cliprange", portals.clip_range, 64, 8192, "Clip range = %d", false );
+		form.endGroup();
+
+		static const std::vector<CopiedString> zbuffer{
+			CopiedString( "Z-Buffer Test and Write (recommended for solid or no polygons)" ),
+			CopiedString( "Z-Buffer Test Only (recommended for transparent polygons)" ),
+			CopiedString( "Z-Buffer Off" ) };
+		form.nextWidth( 26 );
+		if ( form.combo( "##zbuffer", portals.zbuffer, zbuffer ) )
+			changed( true );
+	}
+	form.endGroup();
+
+	if ( form.checkbox( "Draw Hint Portals", portals.draw_hints ) )
+		changed( false );
+	if ( form.checkbox( "Draw Regular Portals", portals.draw_nonhints ) )
+		changed( false );
+
+	group( "2D View Lines", portals.show_2d, false );
+	slider( "##width2d", portals.width_2d, 1, 10, "Width = %d", true );
+	colour( "Color##2d", portals.color_2d );
+	form.endGroup();
+	return true;
+}
+
 void DoConfigDialog(){
-	if ( GlobalRadiant().m_pfnFormDialog != nullptr ) { // Qt dialogs cannot open in an editor with plugin forms (ImGui: no QApplication); until ported: a message
-		GlobalRadiant().m_pfnMessageBox( nullptr, "This dialog is not in this editor yet.", "Portal Viewer", EMessageBoxType::Warning, 0 );
+	if ( GlobalRadiant().m_pfnFormWindow != nullptr ) {
+		GlobalRadiant().m_pfnFormWindow( "prtview.config", "Portal Viewer Configuration", drawConfig );
 		return;
 	}
 	auto *dialog = new QDialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );

@@ -70,6 +70,452 @@ static Entity* instance_entity( scene::Instance& instance ){
 	return nullptr;
 }
 
+// ---- generation, shared by the Qt dialog and the form ----------------------------------------------------
+
+// Bounds of the live selection, queried at dialog-open time, on mode switch and on Generate, so the user
+// can make a selection while the dialog is open and retry.
+struct SelBounds { double x0, x1, y0, y1, z0, z1; bool valid; };
+static SelBounds querySelection( double min_size = 64.0 ){
+	const AABB& b = GlobalSelectionSystem().getBoundsSelected();
+	SelBounds s;
+	s.x0 = b.origin[0] - b.extents[0];
+	s.x1 = b.origin[0] + b.extents[0];
+	s.y0 = b.origin[1] - b.extents[1];
+	s.y1 = b.origin[1] + b.extents[1];
+	s.z0 = b.origin[2] - b.extents[2];
+	s.z1 = b.origin[2] + b.extents[2];
+	s.valid = ( s.x1 - s.x0 >= min_size && s.y1 - s.y0 >= min_size );
+	return s;
+}
+
+// Generated terrain stores the footprint size it was built from as a key on its func_group(s), so
+// regeneration reuses that size (stops growth) while taking position from the live selection.
+static const char* const TERRAINGEN_KEY = "_terraingen_size";
+
+// Fills w/l/h and returns true if any selected node (or its parent entity) carries a stored footprint size.
+static bool readStoredSize( double& w, double& l, double& h ){
+	struct Reader : public SelectionSystem::Visitor {
+		const char* key;
+		double *w, *l, *h;
+		mutable bool found = false;
+		Reader( const char* k, double* a, double* b, double* c ) : key( k ), w( a ), l( b ), h( c ){}
+		void visit( scene::Instance& instance ) const override {
+			if ( found )
+				return;
+			Entity* e = instance_entity( instance );
+			if ( e == nullptr )
+				return;
+			const char* v = e->getKeyValue( key );
+			if ( v != nullptr && v[0] != '\0'
+			     && std::sscanf( v, "%lf %lf %lf", w, l, h ) == 3
+			     && *w >= 1.0 && *l >= 1.0 )
+				found = true;
+		}
+	} reader( TERRAINGEN_KEY, &w, &l, &h );
+	GlobalSelectionSystem().foreachSelected( reader );
+	return reader.found;
+}
+
+// Writes the footprint size onto the entity of every selected node (the freshly generated func_group(s),
+// whose brushes the build step selects).
+static void writeStoredSize( const SelBounds& s ){
+	char buf[128];
+	std::snprintf( buf, sizeof( buf ), "%g %g %g", s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0 );
+	struct Writer : public SelectionSystem::Visitor {
+		const char* key;
+		const char* value;
+		Writer( const char* k, const char* v ) : key( k ), value( v ){}
+		void visit( scene::Instance& instance ) const override {
+			if ( Entity* e = instance_entity( instance ) )
+				e->setKeyValue( key, value );
+		}
+	} writer( TERRAINGEN_KEY, buf );
+	GlobalSelectionSystem().foreachSelected( writer );
+}
+
+struct Settings
+{
+	bool manual = false;  ///< Manual Size, else Use Selection
+	double manualW = 1024, manualL = 1024, manualH = 64;
+	double stepX = 64, stepY = 64;
+	bool jitter = false;
+	ShapeType shape = ShapeType::Flat;
+	Axis axis = Axis::X;
+	double shapeHeight = 256, tunnelHeight = 256, terrace = 0;
+	double gridStep = 1;
+	NoiseType noise = NoiseType::Perlin;
+	double variance = 32, frequency = 0.005;
+	std::string texture;
+};
+
+// Validates and generates; returns true on success. Shows message boxes: not from a form's draw function.
+bool generate( const Settings& settings ){
+	if ( !settings.manual ) {
+		if ( GlobalSelectionSystem().countSelected() == 0 ) {
+			GlobalRadiant().m_pfnMessageBox( main_window,
+				"No brush is selected.\n\n"
+				"Please select a brush in the viewport first,\n"
+				"or switch the Target to \"Manual Size\".",
+				"Terrain Generator - No Selection",
+				EMessageBoxType::Error, 0 );
+			return false;
+		}
+		if ( !querySelection().valid ) {
+			GlobalRadiant().m_pfnMessageBox( main_window,
+				"The selected brush is too small.\n\n"
+				"The terrain area must be at least 64 x 64 units.\n"
+				"Please select a larger brush,\n"
+				"or switch the Target to \"Manual Size\".",
+				"Terrain Generator - Brush Too Small",
+				EMessageBoxType::Error, 0 );
+			return false;
+		}
+	}
+	if ( settings.texture.find_first_not_of( " \t\r\n" ) == std::string::npos ) {
+		GlobalRadiant().m_pfnMessageBox( main_window,
+			"No texture specified.\n\n"
+			"Please enter a texture path or use the Pick button\n"
+			"to select one from the texture browser.",
+			"Terrain Generator - No Texture",
+			EMessageBoxType::Error, 0 );
+		return false;
+	}
+
+	// --- Read parameters ---
+	const bool use_manual   = settings.manual;
+	const double step_x     = settings.stepX;
+	const double step_y     = settings.stepY;
+	const ShapeType shape   = settings.shape;
+	const Axis axis         = settings.axis;
+	const NoiseType noise   = settings.noise;
+	const bool jitter_grid  = settings.jitter;
+	const double tun_height = settings.tunnelHeight;
+	const double variance   = settings.variance;
+	const double frequency  = settings.frequency;
+	const double terrace    = settings.terrace;
+	const double grid_step  = settings.gridStep;
+	const char* texture     = settings.texture.c_str();
+
+	// --- Determine bounds (must happen before deleting the selection brush) ---
+	BrushData target;
+
+	// Footprint to record on the generated entities, so a later
+	// regeneration reuses it instead of growing.
+	SelBounds used_bounds{};
+	bool      used_bounds_valid = false;
+
+	if ( use_manual ) {
+		target = make_manual_brush_data( settings.manualW, settings.manualL, settings.manualH );
+	}
+	else {
+		// Reuse the stored size but recenter on the live selection (peaks/
+		// walls extend symmetrically, so live center == footprint center).
+		// A fresh brush has no stored size and uses its own bounds directly.
+		double sw, sl, sh;
+		SelBounds s{};
+		if ( readStoredSize( sw, sl, sh ) ) {
+			const SelBounds live = querySelection();
+			if ( live.valid ) {
+				const double cx = ( live.x0 + live.x1 ) * 0.5;
+				const double cy = ( live.y0 + live.y1 ) * 0.5;
+				s.x0 = cx - sw * 0.5; s.x1 = cx + sw * 0.5;
+				s.y0 = cy - sl * 0.5; s.y1 = cy + sl * 0.5;
+				s.z0 = live.z0;       s.z1 = live.z0 + sh;
+				s.valid = true;
+			}
+		}
+		else {
+			s = querySelection( step_x < step_y ? step_x : step_y );
+		}
+		if ( s.valid ) {
+			target.min_x = s.x0;
+			target.max_x = s.x1;
+			target.min_y = s.y0;
+			target.max_y = s.y1;
+			target.min_z = s.z0;
+			// Slopes use the slope height (so the low edge stays at z0+64
+			// instead of sinking below the floor on a steep drop); other
+			// shapes use the selection height.
+			const bool is_slope = ( shape == ShapeType::Slope || shape == ShapeType::SlopeTunnel );
+			const double top_h  = is_slope ? std::max( settings.shapeHeight, 64.0 )
+			                               : std::max( s.z1 - s.z0, 64.0 );
+			target.max_z    = s.z0 + top_h;
+			target.width_x  = target.max_x - target.min_x;
+			target.length_y = target.max_y - target.min_y;
+			target.height_z = target.max_z - target.min_z;
+
+			// Remember the footprint to record on the generated entities
+			// once the build step completes.
+			used_bounds       = s;
+			used_bounds_valid = true;
+		}
+		else {
+			target = make_manual_brush_data( settings.manualW, settings.manualL, settings.manualH );
+		}
+	}
+
+	// For Slope/SlopeTunnel in Use Selection mode, the spinbox holds the
+	// full brush Z height; negate the drop amount (Z − 64) so the engine
+	// formula (base_z = shape_height * nx) descends to min_z + 64 instead
+	// of ascending.
+	const bool   slope_from_sel = !use_manual
+	                           && ( shape == ShapeType::Slope || shape == ShapeType::SlopeTunnel );
+	const double shape_height   = slope_from_sel
+	                           ? -( settings.shapeHeight - 64.0 )
+	                           : settings.shapeHeight;
+
+	// One undo step covering both removing the source brush and creating
+	// the generated geometry, so a single Undo restores the original
+	// brush and removes everything we added.
+	UndoableCommand undo( "terrainGenerator.generate" );
+
+	// --- Delete the selection brush now that its bounds are captured ---
+	if ( !use_manual ) {
+		while ( GlobalSelectionSystem().countSelected() > 0 ) {
+			scene::Path path( GlobalSelectionSystem().ultimateSelected().path() );
+			scene::Path parent_path( path );
+			parent_path.pop();
+
+			Path_deleteTop( path );
+
+			// Remove a group entity left empty by the deletion, mirroring
+			// Radiant's own delete behavior (never the worldspawn or root).
+			if ( parent_path.size() > 1
+			     && Node_isEntity( parent_path.top() )
+			     && !parent_path.top().get().isRoot() ) {
+				Entity* entity = Node_getEntity( parent_path.top() );
+				scene::Traversable* children = Node_getTraversable( parent_path.top() );
+				const bool worldspawn = entity != 0 && string_equal( entity->getClassName(), "worldspawn" );
+				if ( !worldspawn && children != 0 && children->empty() )
+					Path_deleteTop( parent_path );
+			}
+		}
+		SceneChangeNotify();
+	}
+
+	adjust_bounds_to_fit_grid( target, step_x, step_y );
+
+	// Clear any leftover selection so that only the geometry we are
+	// about to generate ends up selected (the build step selects it).
+	GlobalSelectionSystem().setSelectedAll( false );
+
+	// --- Generate ---
+	const bool is_tunnel = ( shape == ShapeType::Tunnel || shape == ShapeType::SlopeTunnel );
+
+	globalOutputStream() << "TerrainGenerator: generating "
+	                     << ( is_tunnel ? "tunnel" : "terrain" )
+	                     << " - bounds ("
+	                     << target.width_x << " x " << target.length_y << " x " << target.height_z
+	                     << "), step (" << step_x << " x " << step_y << ")"
+	                     << ", texture: " << texture << "\n";
+
+	if ( is_tunnel ) {
+		const double cave_height    = ( shape == ShapeType::SlopeTunnel ) ? tun_height   : shape_height;
+		const double slope_height   = ( shape == ShapeType::SlopeTunnel ) ? shape_height : 0;
+		const double tunnel_terrace = ( shape == ShapeType::SlopeTunnel ) ? terrace      : 0.0;
+		auto maps = generate_tunnel_height_maps( target, step_x, step_y, cave_height, slope_height, variance, frequency, noise, tunnel_terrace, axis, grid_step );
+		build_tunnel_brushes( target, step_x, step_y, maps, texture, cave_height, slope_height, axis );
+	}
+	else {
+		bool split_diagonally = ( variance > 0 || shape != ShapeType::Flat || jitter_grid );
+		auto height_map = generate_height_map( target, step_x, step_y, shape, shape_height, variance, frequency, noise, terrace, axis, jitter_grid, grid_step );
+		build_terrain_brushes( target, step_x, step_y, height_map, texture, split_diagonally );
+	}
+
+	globalOutputStream() << "TerrainGenerator: generation complete\n";
+
+	// Record the footprint size on the generated (now selected) entities so
+	// a future regeneration reuses it instead of the grown geometry's size.
+	if ( used_bounds_valid )
+		writeStoredSize( used_bounds );
+
+	return true;
+}
+
+// ---- the window as a plugin form (editors with plugin forms: ImGui) ----------------------------------------
+
+namespace
+{
+const int c_subSquares[] = { 8, 16, 32, 64, 128, 256, 512, 1024 };
+const int c_gridSteps[] = { 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024 };
+const ShapeType c_shapes[] = { ShapeType::Flat, ShapeType::Hill, ShapeType::Crater, ShapeType::Ridge, ShapeType::Slope,
+                               ShapeType::Volcano, ShapeType::Valley, ShapeType::Tunnel, ShapeType::SlopeTunnel };
+const char* const c_shapeHeightLabels[] = { nullptr, "Peak Height", "Crater Depth", "Ridge Height", "Slope Height",
+                                            "Volcano Height", "Valley Depth", "Tunnel Height", "Slope Height" };
+const Axis c_axes[] = { Axis::X, Axis::Y };
+const NoiseType c_noises[] = { NoiseType::Perlin, NoiseType::Simplex, NoiseType::Random };
+
+std::vector<CopiedString> items( std::initializer_list<const char*> names ){
+	return { names.begin(), names.end() };
+}
+template<std::size_t N>
+std::vector<CopiedString> numberItems( const int ( &values )[N] ){
+	std::vector<CopiedString> result;
+	for ( const int v : values )
+		result.emplace_back( std::to_string( v ).c_str() );
+	return result;
+}
+
+/// the settings of the form, remembered while the editor runs (as the Qt dialog's)
+struct FormState
+{
+	int target = 0; // Use Selection
+	float manualW = 1024, manualL = 1024, manualH = 64;
+	int subSquare = 3; // 64
+	bool advanced = false;
+	int stepX = 64, stepY = 64;
+	bool jitter = false;
+	int shape = 0; // Flat
+	int axis = 0;
+	float shapeHeight = 256, tunnelHeight = 256, terrace = 0;
+	int gridStep = 0; // 1
+	int noise = 0; // Perlin
+	float variance = 32, frequency = 0.005f;
+	CopiedString texture;
+	CopiedString lastPolledShader;
+};
+FormState s_form;
+
+bool slopeDerived(){
+	return s_form.target == 0 && ( c_shapes[s_form.shape] == ShapeType::Slope || c_shapes[s_form.shape] == ShapeType::SlopeTunnel );
+}
+
+/// switching to Use Selection with a slope: its height from the stored footprint, else the selection
+void deriveSlopeHeight(){
+	if ( !slopeDerived() )
+		return;
+	double sw, sl, sh;
+	if ( readStoredSize( sw, sl, sh ) )
+		s_form.shapeHeight = sh;
+	else if ( const SelBounds s = querySelection(); s.valid )
+		s_form.shapeHeight = s.z1 - s.z0;
+}
+
+Settings formSettings(){
+	Settings settings;
+	settings.manual = s_form.target == 1;
+	settings.manualW = s_form.manualW;
+	settings.manualL = s_form.manualL;
+	settings.manualH = s_form.manualH;
+	settings.stepX = s_form.advanced ? s_form.stepX : c_subSquares[s_form.subSquare];
+	settings.stepY = s_form.advanced ? s_form.stepY : c_subSquares[s_form.subSquare];
+	settings.jitter = s_form.jitter;
+	settings.shape = c_shapes[s_form.shape];
+	settings.axis = c_axes[s_form.axis];
+	settings.shapeHeight = s_form.shapeHeight;
+	settings.tunnelHeight = s_form.tunnelHeight;
+	settings.terrace = s_form.terrace;
+	settings.gridStep = c_gridSteps[s_form.gridStep];
+	settings.noise = c_noises[s_form.noise];
+	settings.variance = s_form.variance;
+	settings.frequency = s_form.frequency;
+	settings.texture = s_form.texture.c_str();
+	return settings;
+}
+
+bool drawForm( UIForm& form ){
+	// the texture browser's shader fills the texture when it changes
+	if ( const char* shader = GlobalRadiant().TextureBrowser_getSelectedShader(); shader != nullptr && s_form.lastPolledShader != shader ) {
+		s_form.lastPolledShader = shader;
+		s_form.texture = shader;
+	}
+
+	static const auto targets = items( { "Use Selection", "Manual Size" } );
+	if ( form.combo( "Target", s_form.target, targets ) && s_form.target == 0 )
+		deriveSlopeHeight();
+	if ( s_form.target == 0 ) {
+		const SelBounds s = querySelection();
+		const auto size = [&s]( double v ){ return s.valid ? std::to_string( int( v ) ) : std::string( "-" ); };
+		form.label( ( "Width (X): " + size( s.x1 - s.x0 ) + "    Length (Y): " + size( s.y1 - s.y0 )
+		            + "    Height (Z): " + size( std::max( s.z1 - s.z0, 64.0 ) ) ).c_str() );
+	}
+	else {
+		form.floatEntry( "Width (X)", s_form.manualW, 64, 131072, 64, "%.0f" );
+		form.floatEntry( "Length (Y)", s_form.manualL, 64, 131072, 64, "%.0f" );
+		form.floatEntry( "Height (Z)", s_form.manualH, 64, 131072, 64, "%.0f" );
+	}
+
+	if ( !s_form.advanced ) {
+		static const auto subSquares = numberItems( c_subSquares );
+		form.nextWidth( 6 );
+		form.combo( "##subsquare", s_form.subSquare, subSquares );
+		form.sameLine();
+	}
+	form.checkbox( "Advanced##subsquare", s_form.advanced );
+	form.sameLine();
+	form.label( "Sub-square Size" );
+	if ( s_form.advanced ) {
+		form.intEntry( "Step X", s_form.stepX, 8, 512, 8 );
+		form.intEntry( "Step Y", s_form.stepY, 8, 512, 8 );
+	}
+
+	const ShapeType shape = c_shapes[s_form.shape];
+	const bool isFlat = shape == ShapeType::Flat;
+	const bool isTunnel = shape == ShapeType::Tunnel || shape == ShapeType::SlopeTunnel;
+	if ( !isTunnel ) {
+		form.checkbox( "Irregular Grid", s_form.jitter );
+		form.tooltip( "Varies triangle sizes instead of a uniform grid.\n"
+		              "Occasionally produces an oddly steep or spiky triangle -\n"
+		              "if that happens, just regenerate." );
+	}
+
+	static const auto shapes = items( { "Flat (None)", "Hill", "Crater", "Ridge", "Slope", "Volcano", "Valley", "Tunnel", "Slope Tunnel" } );
+	form.combo( "Base Shape", s_form.shape, shapes );
+	if ( shape == ShapeType::Slope || shape == ShapeType::Ridge || shape == ShapeType::Valley || isTunnel ) {
+		static const auto axes = items( { "X Axis", "Y Axis" } );
+		form.combo( "Axis", s_form.axis, axes );
+	}
+	if ( !isFlat )
+		form.floatEntry( c_shapeHeightLabels[s_form.shape], s_form.shapeHeight, 0, 4096, 8, "%.2f" );
+	if ( shape == ShapeType::SlopeTunnel )
+		form.floatEntry( "Tunnel Height", s_form.tunnelHeight, 0, 4096, 8, "%.2f" );
+	if ( !isFlat && shape != ShapeType::Tunnel )
+		form.floatEntry( "Terrace Step", s_form.terrace, 0, 512, 8, "%.2f" );
+
+	static const auto gridSteps = numberItems( c_gridSteps );
+	form.combo( "Grid Step", s_form.gridStep, gridSteps );
+	static const auto noises = items( { "Perlin Noise", "Simplex Noise", "Regular (Random)" } );
+	form.combo( "Noise Type", s_form.noise, noises );
+	form.floatEntry( "Variance", s_form.variance, 0, 1024, 1, "%.2f" );
+	form.floatEntry( "Frequency", s_form.frequency, 0.0001f, 1, 0.001f, "%.4f" );
+
+	form.nextWidth( 18 );
+	form.textEntry( "##texture", s_form.texture );
+	form.sameLine();
+	if ( form.button( "Pick" ) )
+		GlobalRadiant().TextureBrowser_show();
+	form.tooltip( "Open the texture browser to pick a shader.\n"
+	              "A texture selected there fills in here automatically." );
+	form.sameLine();
+	form.label( "Texture" );
+
+	if ( form.button( "Reset to Default" ) ) { // the target mode stays
+		const int target = s_form.target;
+		const CopiedString polled = s_form.lastPolledShader;
+		s_form = FormState();
+		s_form.target = target;
+		s_form.texture = "textures/";
+		s_form.lastPolledShader = polled;
+	}
+	form.separator();
+	if ( form.button( "Generate" ) )
+		form.post( [settings = formSettings()](){ generate( settings ); } );
+	form.sameLine();
+	return !form.button( "Close" );
+}
+
+void showForm(){
+	// the texture: the browser's selection, else the remembered one, else "textures/"
+	const char* shader = GlobalRadiant().TextureBrowser_getSelectedShader();
+	if ( shader != nullptr && !string_empty( shader ) )
+		s_form.texture = shader;
+	else if ( s_form.texture.empty() )
+		s_form.texture = "textures/";
+	s_form.lastPolledShader = shader != nullptr ? shader : "";
+	GlobalRadiant().m_pfnFormWindow( "terrain_generator", "Terrain Generator", drawForm );
+}
+}
+
 void dispatch( const char* command, float* vMin, float* vMax, bool bSingleBrush ){
 	if ( string_equal( command, "About" ) ) {
 		GlobalRadiant().m_pfnMessageBox( main_window,
@@ -81,8 +527,8 @@ void dispatch( const char* command, float* vMin, float* vMax, bool bSingleBrush 
 		return;
 	}
 	if ( string_equal( command, "Generate Terrain" ) ) {
-		if ( GlobalRadiant().m_pfnFormDialog != nullptr ) { // Qt dialogs cannot open in an editor with plugin forms (ImGui: no QApplication); until ported: a message
-			GlobalRadiant().m_pfnMessageBox( nullptr, "This window is not in this editor yet.", "Terrain Generator", EMessageBoxType::Warning, 0 );
+		if ( GlobalRadiant().m_pfnFormWindow != nullptr ) { // an editor with plugin forms (ImGui)
+			showForm();
 			return;
 		}
 		// Only one generator dialog at a time. Re-running the command while
@@ -97,19 +543,7 @@ void dispatch( const char* command, float* vMin, float* vMax, bool bSingleBrush 
 		// Query the live selection bounds from the selection system.
 		// Called at dialog-open time, on mode switch, and on OK — so the
 		// user can make a selection while the dialog is open and retry.
-		struct SelBounds { double x0, x1, y0, y1, z0, z1; bool valid; };
-		auto query_sel = [&]( double min_size = 64.0 ) -> SelBounds {
-			const AABB& b = GlobalSelectionSystem().getBoundsSelected();
-			SelBounds s;
-			s.x0 = b.origin[0] - b.extents[0];
-			s.x1 = b.origin[0] + b.extents[0];
-			s.y0 = b.origin[1] - b.extents[1];
-			s.y1 = b.origin[1] + b.extents[1];
-			s.z0 = b.origin[2] - b.extents[2];
-			s.z1 = b.origin[2] + b.extents[2];
-			s.valid = ( s.x1 - s.x0 >= min_size && s.y1 - s.y0 >= min_size );
-			return s;
-		};
+		auto query_sel = []( double min_size = 64.0 ){ return querySelection( min_size ); };
 
 		// --- Build dialog ---
 		QDialog dialog( main_window, Qt::Dialog | Qt::WindowCloseButtonHint );
@@ -360,237 +794,31 @@ void dispatch( const char* command, float* vMin, float* vMax, bool bSingleBrush 
 		// Generated terrain stores the footprint size it was built from as a key
 		// on its func_group(s), so regeneration reuses that size (stops growth)
 		// while taking position from the live selection (follows if moved).
-		const char* const TERRAINGEN_KEY = "_terraingen_size";
-
-		// Fills w/l/h and returns true if any selected node (or its parent entity)
-		// carries a stored footprint size.
-		auto read_stored_size = [&]( double& w, double& l, double& h ) -> bool {
-			struct Reader : public SelectionSystem::Visitor {
-				const char* key;
-				double *w, *l, *h;
-				mutable bool found = false;
-				Reader( const char* k, double* a, double* b, double* c ) : key( k ), w( a ), l( b ), h( c ){}
-				void visit( scene::Instance& instance ) const override {
-					if ( found )
-						return;
-					Entity* e = instance_entity( instance );
-					if ( e == nullptr )
-						return;
-					const char* v = e->getKeyValue( key );
-					if ( v != nullptr && v[0] != '\0'
-					     && std::sscanf( v, "%lf %lf %lf", w, l, h ) == 3
-					     && *w >= 1.0 && *l >= 1.0 )
-						found = true;
-				}
-			} reader( TERRAINGEN_KEY, &w, &l, &h );
-			GlobalSelectionSystem().foreachSelected( reader );
-			return reader.found;
-		};
-
-		// Writes the footprint size onto the entity of every selected node (the
-		// freshly generated func_group(s), whose brushes the build step selects).
-		auto write_stored_size = [&]( const SelBounds& s ){
-			char buf[128];
-			std::snprintf( buf, sizeof( buf ), "%g %g %g",
-			               s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0 );
-			struct Writer : public SelectionSystem::Visitor {
-				const char* key;
-				const char* value;
-				Writer( const char* k, const char* v ) : key( k ), value( v ){}
-				void visit( scene::Instance& instance ) const override {
-					if ( Entity* e = instance_entity( instance ) )
-						e->setKeyValue( key, value );
-				}
-			} writer( TERRAINGEN_KEY, buf );
-			GlobalSelectionSystem().foreachSelected( writer );
-		};
-		// ----------------------------------------------------------------------
+		auto read_stored_size = []( double& w, double& l, double& h ){ return readStoredSize( w, l, h ); };
 
 		// Shared validation + generation — returns true on success.
 		// Called by both Generate and OK.
 		auto do_generate = [&]() -> bool {
-			if ( target_combo->currentIndex() == 0 ) {
-				if ( GlobalSelectionSystem().countSelected() == 0 ) {
-					GlobalRadiant().m_pfnMessageBox( main_window,
-						"No brush is selected.\n\n"
-						"Please select a brush in the viewport first,\n"
-						"or switch the Target to \"Manual Size\".",
-						"Terrain Generator - No Selection",
-						EMessageBoxType::Error, 0 );
-					return false;
-				}
-				if ( !query_sel().valid ) {
-					GlobalRadiant().m_pfnMessageBox( main_window,
-						"The selected brush is too small.\n\n"
-						"The terrain area must be at least 64 x 64 units.\n"
-						"Please select a larger brush,\n"
-						"or switch the Target to \"Manual Size\".",
-						"Terrain Generator - Brush Too Small",
-						EMessageBoxType::Error, 0 );
-					return false;
-				}
-			}
-			if ( texture_edit->text().trimmed().isEmpty() ) {
-				GlobalRadiant().m_pfnMessageBox( main_window,
-					"No texture specified.\n\n"
-					"Please enter a texture path or use the Pick button\n"
-					"to select one from the texture browser.",
-					"Terrain Generator - No Texture",
-					EMessageBoxType::Error, 0 );
-				return false;
-			}
-
-			// --- Read parameters ---
-			const bool use_manual  = ( target_combo->currentIndex() == 1 );
-			const bool advanced    = sq_advanced->isChecked();
-			const double step_x    = advanced ? step_x_spin->value() : sq_combo->currentData().toInt();
-			const double step_y    = advanced ? step_y_spin->value() : sq_combo->currentData().toInt();
-			const ShapeType shape  = (ShapeType)shape_combo->currentData().toInt();
-			const Axis      axis   = (Axis)axis_combo->currentData().toInt();
-			const NoiseType noise  = (NoiseType)noise_combo->currentData().toInt();
-			const bool jitter_grid = jitter_check->isChecked();
-			const double tun_height = tunnel_height_spin->value();
-			const double variance     = variance_spin->value();
-			const double frequency    = frequency_spin->value();
-			const double terrace      = terrace_spin->value();
-			const double grid_step    = grid_step_combo->currentData().toInt();
-			const std::string texture_str = texture_edit->text().toStdString();
-			const char* texture       = texture_str.c_str();
-
-			// --- Determine bounds (must happen before deleting the selection brush) ---
-			BrushData target;
-
-			// Footprint to record on the generated entities, so a later
-			// regeneration reuses it instead of growing.
-			SelBounds used_bounds{};
-			bool      used_bounds_valid = false;
-
-			if ( use_manual ) {
-				target = make_manual_brush_data( manual_w_spin->value(), manual_l_spin->value(), manual_h_spin->value() );
-			}
-			else {
-				// Reuse the stored size but recenter on the live selection (peaks/
-				// walls extend symmetrically, so live center == footprint center).
-				// A fresh brush has no stored size and uses its own bounds directly.
-				double sw, sl, sh;
-				SelBounds s{};
-				if ( read_stored_size( sw, sl, sh ) ) {
-					const SelBounds live = query_sel();
-					if ( live.valid ) {
-						const double cx = ( live.x0 + live.x1 ) * 0.5;
-						const double cy = ( live.y0 + live.y1 ) * 0.5;
-						s.x0 = cx - sw * 0.5; s.x1 = cx + sw * 0.5;
-						s.y0 = cy - sl * 0.5; s.y1 = cy + sl * 0.5;
-						s.z0 = live.z0;       s.z1 = live.z0 + sh;
-						s.valid = true;
-					}
-				}
-				else {
-					s = query_sel( step_x < step_y ? step_x : step_y );
-				}
-				if ( s.valid ) {
-					target.min_x = s.x0;
-					target.max_x = s.x1;
-					target.min_y = s.y0;
-					target.max_y = s.y1;
-					target.min_z = s.z0;
-					// Slopes use the slope height (so the low edge stays at z0+64
-					// instead of sinking below the floor on a steep drop); other
-					// shapes use the selection height.
-					const bool is_slope = ( shape == ShapeType::Slope || shape == ShapeType::SlopeTunnel );
-					const double top_h  = is_slope ? std::max( shape_height_spin->value(), 64.0 )
-					                               : std::max( s.z1 - s.z0, 64.0 );
-					target.max_z    = s.z0 + top_h;
-					target.width_x  = target.max_x - target.min_x;
-					target.length_y = target.max_y - target.min_y;
-					target.height_z = target.max_z - target.min_z;
-
-					// Remember the footprint to record on the generated entities
-					// once the build step completes.
-					used_bounds       = s;
-					used_bounds_valid = true;
-				}
-				else {
-					target = make_manual_brush_data( manual_w_spin->value(), manual_l_spin->value(), manual_h_spin->value() );
-				}
-			}
-
-			// For Slope/SlopeTunnel in Use Selection mode, the spinbox holds the
-			// full brush Z height; negate the drop amount (Z − 64) so the engine
-			// formula (base_z = shape_height * nx) descends to min_z + 64 instead
-			// of ascending.
-			const bool   slope_from_sel = !use_manual
-			                           && ( shape == ShapeType::Slope || shape == ShapeType::SlopeTunnel );
-			const double shape_height   = slope_from_sel
-			                           ? -( shape_height_spin->value() - 64.0 )
-			                           : shape_height_spin->value();
-
-			// One undo step covering both removing the source brush and creating
-			// the generated geometry, so a single Undo restores the original
-			// brush and removes everything we added.
-			UndoableCommand undo( "terrainGenerator.generate" );
-
-			// --- Delete the selection brush now that its bounds are captured ---
-			if ( !use_manual ) {
-				while ( GlobalSelectionSystem().countSelected() > 0 ) {
-					scene::Path path( GlobalSelectionSystem().ultimateSelected().path() );
-					scene::Path parent_path( path );
-					parent_path.pop();
-
-					Path_deleteTop( path );
-
-					// Remove a group entity left empty by the deletion, mirroring
-					// Radiant's own delete behavior (never the worldspawn or root).
-					if ( parent_path.size() > 1
-					     && Node_isEntity( parent_path.top() )
-					     && !parent_path.top().get().isRoot() ) {
-						Entity* entity = Node_getEntity( parent_path.top() );
-						scene::Traversable* children = Node_getTraversable( parent_path.top() );
-						const bool worldspawn = entity != 0 && string_equal( entity->getClassName(), "worldspawn" );
-						if ( !worldspawn && children != 0 && children->empty() )
-							Path_deleteTop( parent_path );
-					}
-				}
-				SceneChangeNotify();
-			}
-
-			adjust_bounds_to_fit_grid( target, step_x, step_y );
-
-			// Clear any leftover selection so that only the geometry we are
-			// about to generate ends up selected (the build step selects it).
-			GlobalSelectionSystem().setSelectedAll( false );
-
-			// --- Generate ---
-			const bool is_tunnel = ( shape == ShapeType::Tunnel || shape == ShapeType::SlopeTunnel );
-
-			globalOutputStream() << "TerrainGenerator: generating "
-			                     << ( is_tunnel ? "tunnel" : "terrain" )
-			                     << " - bounds ("
-			                     << target.width_x << " x " << target.length_y << " x " << target.height_z
-			                     << "), step (" << step_x << " x " << step_y << ")"
-			                     << ", texture: " << texture << "\n";
-
-			if ( is_tunnel ) {
-				const double cave_height    = ( shape == ShapeType::SlopeTunnel ) ? tun_height   : shape_height;
-				const double slope_height   = ( shape == ShapeType::SlopeTunnel ) ? shape_height : 0;
-				const double tunnel_terrace = ( shape == ShapeType::SlopeTunnel ) ? terrace      : 0.0;
-				auto maps = generate_tunnel_height_maps( target, step_x, step_y, cave_height, slope_height, variance, frequency, noise, tunnel_terrace, axis, grid_step );
-				build_tunnel_brushes( target, step_x, step_y, maps, texture, cave_height, slope_height, axis );
-			}
-			else {
-				bool split_diagonally = ( variance > 0 || shape != ShapeType::Flat || jitter_grid );
-				auto height_map = generate_height_map( target, step_x, step_y, shape, shape_height, variance, frequency, noise, terrace, axis, jitter_grid, grid_step );
-				build_terrain_brushes( target, step_x, step_y, height_map, texture, split_diagonally );
-			}
-
-			globalOutputStream() << "TerrainGenerator: generation complete\n";
-
-			// Record the footprint size on the generated (now selected) entities so
-			// a future regeneration reuses it instead of the grown geometry's size.
-			if ( used_bounds_valid )
-				write_stored_size( used_bounds );
-
-			return true;
+			Settings settings;
+			settings.manual       = target_combo->currentIndex() == 1;
+			settings.manualW      = manual_w_spin->value();
+			settings.manualL      = manual_l_spin->value();
+			settings.manualH      = manual_h_spin->value();
+			const bool advanced   = sq_advanced->isChecked();
+			settings.stepX        = advanced ? step_x_spin->value() : sq_combo->currentData().toInt();
+			settings.stepY        = advanced ? step_y_spin->value() : sq_combo->currentData().toInt();
+			settings.shape        = (ShapeType)shape_combo->currentData().toInt();
+			settings.axis         = (Axis)axis_combo->currentData().toInt();
+			settings.noise        = (NoiseType)noise_combo->currentData().toInt();
+			settings.jitter       = jitter_check->isChecked();
+			settings.shapeHeight  = shape_height_spin->value();
+			settings.tunnelHeight = tunnel_height_spin->value();
+			settings.variance     = variance_spin->value();
+			settings.frequency    = frequency_spin->value();
+			settings.terrace      = terrace_spin->value();
+			settings.gridStep     = grid_step_combo->currentData().toInt();
+			settings.texture      = texture_edit->text().toStdString();
+			return generate( settings );
 		};
 
 		QObject::connect( generate_btn, &QPushButton::clicked, [&](){ do_generate(); } );

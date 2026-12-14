@@ -18,29 +18,39 @@ namespace callbacks {
 
 static std::string s_export_path;
 
+bool ChooseExportPath( void* parent ){
+	StringOutputStream buffer( 256 );
+
+	if( !s_export_path.empty() ){
+		buffer << s_export_path.c_str();
+	}
+	if( buffer.empty() ){
+		buffer << GlobalRadiant().getEnginePath() << GlobalRadiant().getGameName() << "/models/";
+
+		if ( !file_readable( buffer ) ) {
+			// just go to fsmain
+			buffer( GlobalRadiant().getEnginePath(), GlobalRadiant().getGameName() );
+		}
+	}
+
+	const char* cpath = GlobalRadiant().m_pfnFileDialog( parent, false, "Save as Obj", buffer, "*.obj", false, false, true );
+	if ( !cpath ) {
+		return false;
+	}
+	s_export_path = cpath;
+	if( !string_equal_suffix_nocase( s_export_path.c_str(), ".obj" ) )
+		s_export_path += ".obj";
+	return true;
+}
+
+const std::string& ExportPath(){
+	return s_export_path;
+}
+
 void OnExportClicked( bool choose_path ){
 	if( choose_path ){
-		StringOutputStream buffer( 256 );
-
-		if( !s_export_path.empty() ){
-			buffer << s_export_path.c_str();
-		}
-		if( buffer.empty() ){
-			buffer << GlobalRadiant().getEnginePath() << GlobalRadiant().getGameName() << "/models/";
-
-			if ( !file_readable( buffer ) ) {
-				// just go to fsmain
-				buffer( GlobalRadiant().getEnginePath(), GlobalRadiant().getGameName() );
-			}
-		}
-
-		const char* cpath = GlobalRadiant().m_pfnFileDialog( g_dialog.window, false, "Save as Obj", buffer, "*.obj", false, false, true );
-		if ( !cpath ) {
+		if ( !ChooseExportPath( g_dialog.window ) )
 			return;
-		}
-		s_export_path = cpath;
-		if( !string_equal_suffix_nocase( s_export_path.c_str(), ".obj" ) )
-			s_export_path += ".obj";
 		// enable button to reexport with the selected name
 		g_dialog.b_export->setEnabled( true );
 		// add tooltip

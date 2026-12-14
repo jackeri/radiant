@@ -299,11 +299,20 @@ directly through it if a dialog needs more.
   plugin manager passes the main window as `void*`; the ImGui editor passes null. Modal dialogs of size
   0 x 0 fit their contents.
 - Not ported yet in the ImGui editor, each says so with a message instead of opening a Qt dialog (no
-  QApplication: Qt would abort): bobtoolz's dialogs and vis viewer, prtview's load and config dialogs,
-  brushexport, terrain_generator; MeshTex makes no Qt dialogs there and has no commands until ported.
-  Plugin commands without dialogs work. No plugin toolbar (the ImGui editor has no toolbar).
+  QApplication: Qt would abort): bobtoolz's dialogs and vis viewer; MeshTex makes no Qt dialogs there and
+  has no commands until ported. Plugin commands without dialogs work. No plugin toolbar (the ImGui editor
+  has no toolbar).
 
-Ported: sunplug (ET-MapCoordinator).
+Ported (form in the ImGui editor, the Qt dialog kept for the Qt editor):
+- sunplug: ET-MapCoordinator.
+- prtview: Load .prt (modal; path entry with a file dialog button), Portal Viewer Configuration (window,
+  changes apply at once; colours with ImGui's colour editor instead of the colour dialog).
+- brushexport: its window (collapse mode, Save / Save As, ignored materials list with Add / Remove and
+  Return in the entry, options). The path choice moved to `callbacks::ChooseExportPath`, used by both.
+- terrain_generator: its window. The generation moved out of the Qt dialog into `generate( Settings )`
+  (with the selection and stored-size helpers), called by both: the Qt dialog fills `Settings` from its
+  widgets. The form shows the selection size live (Qt: polled every 250 ms) and follows the texture
+  browser's shader each frame (Qt: every 100 ms); rows appear by shape and mode as in Qt.
 
 ## Running
 

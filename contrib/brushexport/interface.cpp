@@ -4,6 +4,10 @@
 #include "callbacks.h"
 #include "plugin.h"
 #include "qerplugin.h"
+#include "export.h"
+#include "os/path.h"
+#include "string/string.h"
+#include <vector>
 
 #include <QEvent>
 inline void qt_connect_shortcut_override( QWidget *widget ){
@@ -116,9 +120,91 @@ QWidget* create_w_plugplug2(){
 
 // global main window, is 0 when not created
 // spawn or unhide plugin window
+// the window as a plugin form (editors with plugin forms: ImGui)
+namespace
+{
+struct
+{
+	int collapse = COLLAPSE_NONE;
+	bool limitMatNames = false;
+	bool objects = false;
+	bool weld = true;
+	bool exportMaterials = true;
+	std::vector<CopiedString> ignored;
+	int selected = -1;
+	CopiedString name;
+} s_form;
+
+void formExport(){
+	StringSetWithLambda ignore( []( const std::string& lhs, const std::string& rhs )->bool{
+		return string_less_nocase( lhs.c_str(), rhs.c_str() );
+	} );
+	for ( const CopiedString& name : s_form.ignored )
+		ignore.insert( name.c_str() );
+	ExportSelection( ignore, collapsemode( s_form.collapse ), s_form.exportMaterials, callbacks::ExportPath(),
+	                 s_form.limitMatNames, s_form.objects, s_form.weld );
+}
+
+void formAddMaterial(){
+	const char* name = path_get_filename_start( s_form.name.c_str() );
+	if ( !string_empty( name ) )
+		s_form.ignored.emplace_back( name );
+	s_form.name = "";
+}
+
+bool drawForm( UIForm& form ){
+	form.radio( "Collapse mesh", s_form.collapse, COLLAPSE_ALL );
+	form.tooltip( "Collapse all brushes into a single group" );
+	form.radio( "Collapse by material", s_form.collapse, COLLAPSE_BY_MATERIAL );
+	form.tooltip( "Collapse into groups by material" );
+	form.radio( "Don't collapse", s_form.collapse, COLLAPSE_NONE );
+	form.tooltip( "Every brush is stored in its own group" );
+
+	form.beginDisabled( callbacks::ExportPath().empty() );
+	if ( form.button( "Save" ) )
+		form.post( formExport );
+	form.endDisabled();
+	if ( !callbacks::ExportPath().empty() )
+		form.tooltip( ( "ReExport to " + callbacks::ExportPath() ).c_str() );
+	form.sameLine();
+	if ( form.button( "Save As" ) )
+		form.post( [](){
+			if ( callbacks::ChooseExportPath( nullptr ) )
+				formExport();
+		} );
+	form.sameLine();
+	const bool close = form.button( "Cancel" );
+
+	form.separator( "Ignored materials" );
+	form.nextWidth( 22 );
+	form.list( "##ignored", s_form.selected, s_form.ignored, 6 );
+	form.nextWidth( 22 );
+	if ( form.textEntry( "##name", s_form.name ) )
+		formAddMaterial();
+	form.tooltip( "A material to ignore (Return adds it)" );
+	if ( form.button( "Add" ) )
+		formAddMaterial();
+	form.sameLine();
+	form.beginDisabled( s_form.selected < 0 || s_form.selected >= int( s_form.ignored.size() ) );
+	if ( form.button( "Remove" ) ) {
+		s_form.ignored.erase( s_form.ignored.begin() + s_form.selected );
+		s_form.selected = -1;
+	}
+	form.endDisabled();
+
+	form.separator();
+	form.checkbox( "Use short material names (max. 20 chars)", s_form.limitMatNames );
+	form.checkbox( "Create (o)bjects instead of (g)roups", s_form.objects );
+	form.checkbox( "Weld vertices", s_form.weld );
+	form.tooltip( "inside groups/objects" );
+	form.checkbox( "Create material information (.mtl file)", s_form.exportMaterials );
+	return !close;
+}
+}
+
 void CreateWindow(){
-	if ( GlobalRadiant().m_pfnFormDialog != nullptr ) { // Qt dialogs cannot open in an editor with plugin forms (ImGui: no QApplication); until ported: a message
-		GlobalRadiant().m_pfnMessageBox( nullptr, "This window is not in this editor yet.", "Brush export", EMessageBoxType::Warning, 0 );
+	if ( GlobalRadiant().m_pfnFormWindow != nullptr ) {
+		GlobalRadiant().m_pfnFormWindow( "brushexport", "BrushExport-Plugin 3.0 by namespace", drawForm );
 		return;
 	}
 	if( g_dialog.window == nullptr )
