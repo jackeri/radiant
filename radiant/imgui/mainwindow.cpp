@@ -280,6 +280,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 
 	// the entity module calls its key changed function on every key change (unset: crash)
 	EntityInspector_create();
+	SurfaceInspector_create();
 
 	m_pCamWnd = CamWnd_new();
 	CamWnd_setWindow( *m_pCamWnd, &g_camWindow );
@@ -600,6 +601,7 @@ void MainWindow_draw(){
 		EntityInspector_draw();
 		EntityList_draw();
 		FeedbackWindow_draw();
+		SurfaceInspector_draw();
 	}
 	Console_draw();
 

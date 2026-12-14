@@ -195,7 +195,7 @@ if(glfw3_FOUND)
 	target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
 
 	add_executable(radiant-imgui radiant/imgui/build.cpp radiant/imgui/main.cpp radiant/imgui/entityinspector.cpp radiant/imgui/entitylist.cpp radiant/imgui/mainwindow.cpp radiant/imgui/menus.cpp
-		radiant/imgui/shortcuts.cpp radiant/imgui/texturebrowser.cpp radiant/imgui/uihooks.cpp)
+		radiant/imgui/shortcuts.cpp radiant/imgui/surfaceinspector.cpp radiant/imgui/texturebrowser.cpp radiant/imgui/uihooks.cpp)
 	target_include_directories(radiant-imgui PRIVATE ${CMAKE_SOURCE_DIR}/radiant)
 	target_link_libraries(radiant-imgui PRIVATE radiantcore imgui)
 else()

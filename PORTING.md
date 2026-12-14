@@ -210,6 +210,13 @@ Done:
   Delete/Copy/Paste keys in the lists; here drag and drop and empty names do that. Running a build and
   the build monitoring are core code, unchanged; the compiler output goes to the console.
   `UI_dialog()` runs a modal dialog with any contents.
+- Surface inspector (`radiant/imgui/surfaceinspector.cpp`, S toggles it; floating, can be docked):
+  texture name, shift/stretch/rotation with "-"/"+" buttons by their step and editable steps, flip
+  buttons, Match Grid, fit width/height (right click: keep the other side), Reset, Fit with its counts,
+  Axial/Ortho/Cam projection, Patch Natural, and for games with `si_flags` the surface and content flags
+  and their value, with Unset. Entries apply when left (Return, Tab, a click elsewhere); Escape cancels.
+  Not yet: texture name completion, the arrow keys in the entries (Qt: Up/Down step the value), and the
+  Doom 3 patch tesselation box (comes with the patch inspector).
 
 ### Phase 4: plugins and removing Qt
 

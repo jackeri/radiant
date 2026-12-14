@@ -159,16 +159,6 @@ void theme_registerGlobalPreference( PreferenceSystem& preferences ){
 
 // ---- panels (phase 3) ----------------------------------------------------------------------------------
 
-void SurfaceInspector_queueDraw(){
-}
-void SurfaceInspector_toggleShown(){ notYet( "Surface inspector" ); }
-texdef_t SurfaceInspector_getDialogTexdef(){
-	notYet( "Surface inspector values" );
-	return texdef_t();
-}
-void SurfaceInspector_getFit( float& horizontal, float& vertical ){
-	horizontal = vertical = 1;
-}
 
 
 void ModelBrowser_updateScrollbar( int max, int value, int page ){

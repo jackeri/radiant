@@ -68,6 +68,11 @@ void EntityInspector_keyValueChanged();
 /// the build messages of the last compile, while shown
 void FeedbackWindow_draw();
 
+// surfaceinspector.cpp
+void SurfaceInspector_create();
+/// the surface inspector window, while shown (SurfaceInspector_toggleShown)
+void SurfaceInspector_draw();
+
 // entitylist.cpp
 /// the entity list window, while shown (EntityList_toggleShown)
 void EntityList_draw();
