@@ -188,7 +188,7 @@ Done:
   The View and Tags menus moved to the core (`TextureBrowser_constructViewMenu/TagsMenu`, through `Menu`).
   A view can now be drawn inside another ImGui window (`ImGuiViewWindow::drawView`). Not yet
   confirmed by the user; the Qt texture browser stays. Differences: a directory opens on a single click (Qt:
-  activation, a double click on macOS); the "Find" button opens Find / Replace (tool dialogs). Shader info is a message box. The left
+  activation, a double click on macOS); the "Find" button opens Find / Replace (tool dialogs). The left
   pane width is kept in `imgui.ini` (ImGui saves resizable child windows). As Qt, the filter entry takes
   the keyboard while the pointer is over it (cursor at the end) and gives it back when the pointer leaves.
 - Entity inspector (`radiant/imgui/entityinspector.cpp`): class list with a filter (double click sets the
@@ -280,7 +280,9 @@ Done:
   without a selection take the whole line, Cmd+wheel zoom, undo/redo; the footer links the current
   directive's page of `docs/shaderManual`. The cursor does not blink (frames are drawn on events).
 - Install Map Developer's Files (`tooldialogs.cpp`): file list, .description, overwrite and failure
-  questions as in Qt; no progress check marks (the copy runs in one go).
+  questions as in Qt. OK copies with the dialog open: copied files get a check mark, the questions and the
+  result show over the list, then it closes (as Qt). The list is not redrawn between two files without a
+  question (Qt: after each file).
 - Status bar (`mainwindow.cpp`): Qt's fields: the command, position and texture share the free width
   (cut with "..." and shown whole in a tooltip when too long), the brush, patch and entity counts with
   their pictures and the grid field (with Qt's G/F/C/L tooltip) have their own width.

@@ -27,6 +27,7 @@
 #include "math/vector.h"
 
 #include "imgui.h"
+#include "imgui_internal.h" // RenderCheckMark
 
 #include <algorithm>
 #include <cmath>
@@ -485,72 +486,103 @@ void DoInstallDevFilesDlg( const char *enginePath ){
 	if ( files.empty() )
 		return;
 
+	// OK copies with the dialog open, as Qt: the copied files get a check mark, the questions and the result
+	// show over the list (the copy is a posted call, run in the dialog's loop); then the dialog closes
+	std::vector<bool> copiedFiles( files.size(), false );
+	int scrollTo = -1;
+	enum class Copy { no, running, done } copy = Copy::no;
+	const auto copyFiles = [&](){
+		enum { Yes, YesToAll, No, NoToAll, Abort };
+		int overwrite = Yes;
+		std::size_t copied = 0;
+		for ( std::size_t i = 0; i < files.size(); ++i ) {
+			const auto source = sourceBase / files[i];
+			const auto destination = targetBase / files[i];
+			std::error_code err;
+			if ( ( fs::exists( destination, err ) || err ) && overwrite != YesToAll ) {
+				if ( overwrite == NoToAll )
+					continue;
+				scrollTo = int( i );
+				overwrite = ask( "File exists", "File \"" + destination.string() + "\" exists.\nOverwrite it?",
+				                 { "Yes", "Yes to All", "No", "No to All", "Abort" }, Abort );
+				if ( overwrite == Abort )
+					break;
+				if ( overwrite == No || overwrite == NoToAll )
+					continue;
+			}
+			const auto copyFile = [&](){
+				if ( fs::exists( destination, err ) ) {
+					if ( !fs::remove( destination, err ) )
+						return false;
+				}
+				else if ( err ) {
+					return false;
+				}
+				fs::create_directories( destination.parent_path(), err );
+				if ( err )
+					return false;
+				return fs::copy_file( source, destination, fs::copy_options::none, err );
+			};
+			bool abort = false, ignore = false;
+			while ( !copyFile() ) {
+				scrollTo = int( i );
+				const int answer = ask( "Fail", "Failed to write \"" + destination.string() + "\"\n" + err.message(),
+				                        { "Retry", "Ignore", "Abort" }, 2 );
+				if ( answer == 1 ) { ignore = true; break; }
+				if ( answer == 2 ) { abort = true; break; }
+			}
+			if ( abort )
+				break;
+			if ( ignore )
+				continue;
+			copiedFiles[i] = true;
+			scrollTo = int( i );
+			++copied;
+		}
+
+		if ( copied == files.size() )
+			ui_messageBox( "All files have been copied.", "Great Success!" );
+		else if ( copied != 0 )
+			ui_messageBox( StringStream<64>( copied, '/', files.size(), " files have been copied." ), "Moderate Success!" );
+		else
+			ui_messageBox( "No files have been copied.", "Boo!" );
+		copy = Copy::done;
+	};
+
 	const std::string target = targetBase.string();
-	const int ret = UI_dialog( "Install Map Developer's Files", 640, 520, [&](){
+	UI_dialog( "Install Map Developer's Files", 640, 520, [&](){
 		ImGui::TextWrapped( "Would you like to install the following files recommended for fluent map development to %s?", target.c_str() );
 		const float descriptionHeight = description.empty() ? 0 : ImGui::GetContentRegionAvail().y * 0.4f;
 		ImGui::BeginChild( "##files", ImVec2( 0, -descriptionHeight - ImGui::GetFrameHeightWithSpacing() * 2 ), ImGuiChildFlags_Borders );
-		for ( const auto& file : files )
-			ImGui::TextUnformatted( file.string().c_str() );
+		const float markWidth = ImGui::GetFontSize() + ImGui::GetStyle().ItemInnerSpacing.x;
+		for ( std::size_t i = 0; i < files.size(); ++i ) {
+			const ImVec2 pos = ImGui::GetCursorScreenPos();
+			if ( copiedFiles[i] ) // Qt's check mark
+				ImGui::RenderCheckMark( ImGui::GetWindowDrawList(), ImVec2( pos.x, pos.y + ImGui::GetFontSize() * 0.1f ),
+				                        ImGui::GetColorU32( ImGuiCol_CheckMark ), ImGui::GetFontSize() * 0.8f );
+			ImGui::SetCursorScreenPos( ImVec2( pos.x + ( copy == Copy::no ? 0 : markWidth ), pos.y ) );
+			ImGui::TextUnformatted( files[i].string().c_str() );
+			if ( int( i ) == scrollTo ) {
+				ImGui::SetScrollHereY();
+				scrollTo = -1;
+			}
+		}
 		ImGui::EndChild();
 		if ( !description.empty() ) {
 			ImGui::TextUnformatted( ".description" );
 			ImGui::InputTextMultiline( "##description", description.data(), description.size() + 1,
 			                           ImVec2( -FLT_MIN, descriptionHeight - ImGui::GetTextLineHeightWithSpacing() ), ImGuiInputTextFlags_ReadOnly );
 		}
-		return okCancel();
+		if ( copy == Copy::done )
+			return int( eIDOK );
+		ImGui::BeginDisabled( copy == Copy::running );
+		const int result = okCancel();
+		ImGui::EndDisabled();
+		if ( copy == Copy::no && result == eIDOK ) {
+			copy = Copy::running;
+			UI_postCall( copyFiles );
+			return 0;
+		}
+		return copy == Copy::running ? 0 : result;
 	}, eIDCANCEL );
-	if ( ret != eIDOK )
-		return;
-
-	enum { Yes, YesToAll, No, NoToAll, Abort };
-	int overwrite = Yes;
-	std::size_t copied = 0;
-	for ( const auto& file : files ) {
-		const auto source = sourceBase / file;
-		const auto destination = targetBase / file;
-		std::error_code err;
-		if ( ( fs::exists( destination, err ) || err ) && overwrite != YesToAll ) {
-			if ( overwrite == NoToAll )
-				continue;
-			overwrite = ask( "File exists", "File \"" + destination.string() + "\" exists.\nOverwrite it?",
-			                 { "Yes", "Yes to All", "No", "No to All", "Abort" }, Abort );
-			if ( overwrite == Abort )
-				break;
-			if ( overwrite == No || overwrite == NoToAll )
-				continue;
-		}
-		const auto copyFile = [&](){
-			if ( fs::exists( destination, err ) ) {
-				if ( !fs::remove( destination, err ) )
-					return false;
-			}
-			else if ( err ) {
-				return false;
-			}
-			fs::create_directories( destination.parent_path(), err );
-			if ( err )
-				return false;
-			return fs::copy_file( source, destination, fs::copy_options::none, err );
-		};
-		bool abort = false, ignore = false;
-		while ( !copyFile() ) {
-			const int answer = ask( "Fail", "Failed to write \"" + destination.string() + "\"\n" + err.message(),
-			                        { "Retry", "Ignore", "Abort" }, 2 );
-			if ( answer == 1 ) { ignore = true; break; }
-			if ( answer == 2 ) { abort = true; break; }
-		}
-		if ( abort )
-			break;
-		if ( ignore )
-			continue;
-		++copied;
-	}
-
-	if ( copied == files.size() )
-		ui_messageBox( "All files have been copied.", "Great Success!" );
-	else if ( copied != 0 )
-		ui_messageBox( StringStream<64>( copied, '/', files.size(), " files have been copied." ), "Moderate Success!" );
-	else
-		ui_messageBox( "No files have been copied.", "Boo!" );
 }
