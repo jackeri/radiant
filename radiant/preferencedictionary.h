@@ -64,6 +64,11 @@ public:
 	iterator find( const char* name ){
 		return m_preferences.find( name );
 	}
+	/// Values loaded from the file that nothing registered (another editor's UI, a plugin not loaded).
+	/// They are saved back unchanged, so running one editor does not reset the other's settings.
+	const PreferenceCache& unregistered() const {
+		return m_cache;
+	}
 
 	void registerPreference( const char* name, const StringImportCallback& importer, const StringExportCallback& exporter ) override {
 		m_preferences.insert( PreferenceEntries::value_type( name, PreferenceEntry( importer, exporter ) ) );
@@ -158,6 +163,14 @@ public:
 
 			value.exportString( XMLPreferenceImportStringCaller( importer ) );
 
+			importer.popElement( epair_element.name() );
+			importer.write( "\n", 1 );
+		}
+		for ( const auto& [ key, value ] : m_preferences.unregistered() )
+		{
+			XMLPreferenceElement epair_element( key.c_str() );
+			importer.pushElement( epair_element );
+			XMLPreference_importString( importer, value.c_str() );
 			importer.popElement( epair_element.name() );
 			importer.write( "\n", 1 );
 		}

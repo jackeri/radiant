@@ -6,7 +6,7 @@ behavior; this tree is changed freely.
 
 ## Decisions
 
-- UI: Dear ImGui, docking branch, vendored in `libs/imgui` (v1.93.1-docking, see `libs/imgui/VERSION`). Window, input and GL context: GLFW (system package).
+- UI: Dear ImGui, docking branch, vendored in `libs/imgui` (v1.93.1-docking, see `libs/imgui/VERSION.txt`). Window, input and GL context: GLFW (system package).
 - Build: CMake only (the GNU make system is removed).
 - Images: stb_image for JPEG and PNG (libjpeg and libpng removed).
 - assimp: `libs/assimp` built through `ExternalProject_Add` (default, has Radiant's fixes and the IQM
@@ -126,8 +126,21 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
      the link errors of an executable built from `radiantcore` alone).
    The `MainFrame` class (active 2D view, view pointers) is shared: its core methods are in `editor.cpp`.
    Step 1 is done.
-2. `radiant-imgui` skeleton: GLFW window, ImGui docking, GL functions through `glfwGetProcAddress`, the
-   main loop timers driven by the GLFW loop, a console window; starts the core and loads a map.
+2. `radiant-imgui` skeleton (done). `startup.cpp` (formerly most of `main.cpp`) holds the startup and
+   shutdown both editors run (`Startup_begin`, `Startup_core`, `Startup_openMap`, `Shutdown_map`,
+   `Shutdown_core`); `main.cpp` is the Qt `main()`. The ImGui editor is `radiant/imgui/`:
+   - `main.cpp`: GLFW window with a legacy OpenGL 2.1 context, ImGui with docking (layout in
+     `imgui.ini` in the settings directory), GL functions through `glfwGetProcAddress`. The loop sleeps
+     until an event or the next `MainLoopTimer`, runs the due timers, and draws frames while something
+     changes. Closing the window runs the `Exit` command (save prompt). Calls that open modal dialogs
+     from inside a frame go through `UI_postCall`.
+   - `mainwindow.cpp`: `MainFrame` (camera and one 2D view, with `ImGuiViewWindow`s), dock space with a
+     default layout, status bar, console window, modal message boxes and the save prompt (nested frame
+     loop, `UI_runModal`), window title.
+   - `uihooks.cpp`: every other "implemented by the UI" function; each logs once that it is missing and
+     returns the answer of a cancelled dialog. Plugins are not loaded (six of them use Qt).
+   It starts, loads the map and shuts down cleanly with the same log as the Qt editor, minus the parts
+   not built yet (shortcuts, Help menu links, texture browser tags).
 3. Views: camera, the 2D views and the texture browser render into framebuffers shown as ImGui windows;
    mouse and keyboard go to the existing view code.
 4. Menus and shortcuts from the command registry; docking layout saved by ImGui.
@@ -175,4 +188,10 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
   on macOS is symbols ("⌘Z") that its own reader does not parse.
 - A key the `Shortcut` type cannot represent (media keys etc.) is refused in the shortcut editor with a
   warning instead of being stored.
+- Preferences that were loaded but that nothing registered are saved back unchanged (upstream dropped
+  them). The Qt and ImGui editors register different UI preferences in the same files, and a plugin not
+  loaded no longer loses its settings.
+- ImGui editor: SIGTERM quits like closing the window, without the save prompt (the map is not saved;
+  preferences are). The clipboard holds map clippings as plain text, so copying between the Qt and ImGui
+  editors does not work (the Qt editor uses its own clipboard format).
 - In-tree assimp is linked statically into `assmodel` (upstream: shared `libassimp_`); its `-Werror` is off.

@@ -163,7 +163,7 @@ set(RADIANTCORE_SOURCES
 	patch patchmanip patchmodule plugin pluginapi pluginmanager points preferencedictionary preferences qe3 qgl
 	referencecache renderer renderstate scenegraph select selection selection_mtor_clip selection_mtor_drag
 	selection_mtor_rotate selection_mtor_scale selection_mtor_skew selection_mtor_translate selection_mtor_uv
-	server sockets stacktrace surfaceinspector texmanip textures texwindow tools undo url view watchbsp winding
+	server sockets stacktrace startup surfaceinspector texmanip textures texwindow tools undo url view watchbsp winding
 	windowobservers xmlstuff xywindow)
 list(TRANSFORM RADIANTCORE_SOURCES PREPEND radiant/)
 list(TRANSFORM RADIANTCORE_SOURCES APPEND .cpp)
@@ -181,6 +181,25 @@ list(TRANSFORM RADIANT_SOURCES PREPEND radiant/)
 list(TRANSFORM RADIANT_SOURCES APPEND .cpp)
 add_executable(radiant ${RADIANT_SOURCES})
 target_link_libraries(radiant PRIVATE radiantcore qtutil ${QTW} Qt5::Svg)
+
+# ImGui editor: the core plus the ImGui UI (radiant/imgui/). Without Qt: GLFW and Qt cannot share a
+# process on macOS. Built when GLFW is found.
+find_package(glfw3 3.3 QUIET)
+if(glfw3_FOUND)
+	set(IMGUI_DIR ${CMAKE_SOURCE_DIR}/libs/imgui)
+	add_library(imgui STATIC
+		${IMGUI_DIR}/imgui.cpp ${IMGUI_DIR}/imgui_draw.cpp ${IMGUI_DIR}/imgui_tables.cpp ${IMGUI_DIR}/imgui_widgets.cpp
+		${IMGUI_DIR}/backends/imgui_impl_glfw.cpp ${IMGUI_DIR}/backends/imgui_impl_opengl2.cpp)
+	target_include_directories(imgui PUBLIC ${IMGUI_DIR})
+	target_compile_definitions(imgui PRIVATE GL_SILENCE_DEPRECATION)
+	target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
+
+	add_executable(radiant-imgui radiant/imgui/main.cpp radiant/imgui/mainwindow.cpp radiant/imgui/uihooks.cpp)
+	target_include_directories(radiant-imgui PRIVATE ${CMAKE_SOURCE_DIR}/radiant)
+	target_link_libraries(radiant-imgui PRIVATE radiantcore imgui)
+else()
+	message(STATUS "GLFW not found: radiant-imgui is not built")
+endif()
 
 # ---- modules ----------------------------------------------------------------
 

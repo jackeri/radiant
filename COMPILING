@@ -6,7 +6,9 @@ The editor, its modules and plugins are built with CMake. The map compilers are 
 Dependencies
 ------------
 - CMake >= 3.20 and a C++20 compiler (Ninja recommended)
-- Qt5 (Core, Gui, Widgets, Svg) -- being replaced by Dear ImGui
+- Qt5 (Core, Gui, Widgets, Svg) -- the radiant executable, being replaced by Dear ImGui
+- GLFW >= 3.3 -- the radiant-imgui executable (Dear ImGui is bundled in libs/imgui); without GLFW
+  only radiant is built
 - glib, libxml2, zlib, OpenGL
 - assimp: built from libs/assimp by default (it carries Radiant's fixes);
   -DRADIANT_SYSTEM_ASSIMP=ON uses the system assimp through pkg-config instead.
@@ -15,7 +17,7 @@ JPEG and PNG are decoded with the bundled stb_image (libs/stb).
 
 macOS (Homebrew)
 ----------------
-  brew install cmake ninja qt@5 glib
+  brew install cmake ninja qt@5 glib glfw
   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/opt/homebrew/opt/qt@5
   cmake --build build
 
@@ -26,5 +28,7 @@ Linux
 
 Running
 -------
-build/install/ is a runnable tree: the radiant executable, modules/, plugins/ and the data files.
+build/install/ is a runnable tree: the radiant and radiant-imgui executables, modules/, plugins/ and
+the data files. Both editors use the same settings (~/.netradiant/); radiant-imgui keeps its window
+layout in imgui.ini there.
 Game packs go in build/install/gamepacks/ (see download-gamepacks.sh and install-gamepacks.sh).
