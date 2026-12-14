@@ -1,7 +1,6 @@
 /*
-   The core's "implemented by the UI" functions that the ImGui editor does not have yet. Each says once on
-   the console that it is missing and does nothing, or gives the answer of a cancelled dialog. They are
-   replaced one by one (phase 2 steps 3-4, phase 3); see PORTING.md.
+   The core's "implemented by the UI" functions that need little or nothing in the ImGui editor (the Qt
+   editor builds widgets there). The others are implemented with the windows they belong to.
 
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
@@ -41,14 +40,6 @@
 
 // ---- main window ---------------------------------------------------------------------------------------
 
-void WaitWindow_show( const char* title, const char* message ){
-	if ( message != nullptr )
-		globalOutputStream() << message << '\n';
-}
-void WaitWindow_update( const char* title, const char* message ){
-}
-void WaitWindow_hide(){
-}
 bool MainFrame_mouseButtonsDown(){
 	GLFWwindow* window = UI_window();
 	if ( window == nullptr )
@@ -66,13 +57,13 @@ void MainFrame_constructUI(){
 void CamWnd_constructUI(){
 }
 
-// ---- commands and shortcuts (step 4) -------------------------------------------------------------------
+// ---- plugins -------------------------------------------------------------------------------------------
 
 void PluginsMenu_populate(){ // the Plugins menu is rebuilt whenever shown (plugins.cpp)
 }
 void PluginsMenu_clear(){
 }
-void PluginToolbar_populate(){
+void PluginToolbar_populate(){ // the plugins' buttons are recorded with the toolbar (toolbar.cpp)
 }
 void PluginToolbar_clear(){
 }
@@ -82,12 +73,6 @@ void PluginToolbar_clear(){
 void DoShaderInfoDlg( const char* name, const char* filename, const char* title ){
 	ui_messageBox( StringStream( "The selected shader\n", name, "\nis located in file\n", filename ), title );
 }
-
-// ---- panels (phase 3) ----------------------------------------------------------------------------------
-
-
-
-
 
 void GroupDialog_Construct(){
 }

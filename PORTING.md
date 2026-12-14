@@ -138,7 +138,8 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
      default layout, status bar, console window, modal message boxes and the save prompt (nested frame
      loop, `UI_runModal`), window title.
    - `uihooks.cpp`: every other "implemented by the UI" function; each logs once that it is missing and
-     returns the answer of a cancelled dialog. Plugins are not loaded (six of them use Qt).
+     returns the answer of a cancelled dialog. Plugins are not loaded (six of them use Qt). (Since phase 4
+     it holds only the functions that need little or nothing in ImGui; no function is missing.)
    It starts, loads the map and shuts down cleanly with the same log as the Qt editor, minus the parts
    not built yet (shortcuts, Help menu links, texture browser tags).
 3. Views (done): the camera, one 2D view (XY; its view type is switched by commands, step 4) and the
@@ -323,6 +324,12 @@ directly through it if a dialog needs more.
   Classic styles, kept in the preference `ImGuiTheme` (not Qt's `GUITheme`: Qt's seven themes are style
   sheets). `Menu::addCallback` gained a check state for the menu's radio items.
 - Clipper cursor: in clipper mode the pointer is a hand over the camera and the 2D view, as Qt.
+- Wait window (`mainwindow.cpp`): during long operations (loading and saving maps and models, changing
+  the game or engine path...) a small window shows the title and the message, centred, as Qt's. The
+  operation runs outside the frame loop, so showing or changing it draws a frame there without mouse and
+  keyboard input (Qt: an application modal window); held keys count as released afterwards. The views
+  are not rendered meanwhile (`ScreenUpdates_Enabled`), as in Qt. The message is no longer printed to
+  the console.
 
 All plugin dialogs are ported (form in the ImGui editor, the Qt dialog kept for the Qt editor until the
 user confirms the forms; then the Qt code goes):

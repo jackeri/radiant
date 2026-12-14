@@ -27,6 +27,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -660,8 +661,73 @@ void MainWindow_focusLost(){
 	ModelWindow_focusLost();
 }
 
+// ---- wait window ---------------------------------------------------------------------------------------
+
+// Shown during long operations (ScopeDisableScreenUpdates: loading and saving maps, models...). The operation
+// runs outside the frame loop, so showing or changing the window draws a frame there, without mouse and
+// keyboard input (Qt: an application modal window, painted by processing the events). The views are not
+// rendered meanwhile (ScreenUpdates_Enabled), as in Qt.
+namespace
+{
+bool g_waiting = false;
+CopiedString g_waitTitle;
+CopiedString g_waitText;
+
+void waitFrames( int count ){
+	if ( UI_window() == nullptr || UI_inFrame() ) // inside a frame: no window until the next one
+		return;
+	ImGuiIO& io = ImGui::GetIO();
+	const ImGuiConfigFlags flags = io.ConfigFlags;
+	io.ConfigFlags |= ImGuiConfigFlags_NoMouse | ImGuiConfigFlags_NoKeyboard;
+	for ( int i = 0; i < count; ++i )
+		UI_frame();
+	io.ConfigFlags = flags;
+}
+
+void Wait_draw(){
+	const ImGuiStyle& style = ImGui::GetStyle();
+	const float padding = ImGui::GetFontSize() * 1.5f;
+	const ImVec2 text = ImGui::CalcTextSize( g_waitText.c_str() );
+	const ImVec2 size( std::max( text.x, ImGui::GetFontSize() * 15 ) + padding * 2,
+	                   text.y + ImGui::GetFrameHeight() + style.WindowPadding.y * 2 + padding );
+	ImGui::SetNextWindowPos( ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2( 0.5f, 0.5f ) );
+	ImGui::SetNextWindowSize( size );
+	ImGui::SetNextWindowViewport( ImGui::GetMainViewport()->ID );
+	const ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove
+	                             | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoScrollbar
+	                             | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
+	if ( ImGui::Begin( StringStream( g_waitTitle, "###wait" ), nullptr, flags ) ) {
+		ImGui::BringWindowToDisplayFront( ImGui::GetCurrentWindow() );
+		ImGui::SetCursorPos( ImVec2( padding, ImGui::GetCursorPosY() + padding / 2 ) );
+		ImGui::TextUnformatted( g_waitText.c_str() );
+	}
+	ImGui::End();
+}
+} // namespace
+
+void WaitWindow_show( const char* title, const char* message ){
+	g_waiting = true;
+	g_waitTitle = title;
+	g_waitText = message;
+	Shortcuts_releaseAll(); // no key input while waiting: held keys are seen released afterwards
+	waitFrames( 2 ); // a new window is laid out in its first frame
+}
+
+void WaitWindow_update( const char* title, const char* message ){
+	if ( title != nullptr )
+		g_waitTitle = title;
+	g_waitText = message;
+	waitFrames( 1 );
+}
+
+void WaitWindow_hide(){
+	g_waiting = false;
+	UI_requestFrame();
+}
+
 void MainWindow_draw(){
-	Shortcuts_frame();
+	if ( !g_waiting )
+		Shortcuts_frame();
 	MainMenu_draw();
 	Toolbar_draw();
 	StatusBar_draw();
@@ -708,4 +774,6 @@ void MainWindow_draw(){
 	Console_draw();
 
 	Modal_draw();
+	if ( g_waiting )
+		Wait_draw();
 }
