@@ -28,6 +28,7 @@
 #include "imgui_internal.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -411,6 +412,23 @@ struct ConsoleLine
 std::vector<ConsoleLine> g_consoleLines;
 bool g_consoleLineOpen = false; ///< the last line has no newline yet
 bool g_consoleScrollToBottom = false;
+int g_consoleAnchor = -1, g_consoleCursor = -1; ///< the selected lines, from one to the other; -1: none
+bool g_consoleDragging = false;
+
+bool Console_hasSelection(){
+	return g_consoleAnchor >= 0 && g_consoleCursor >= 0;
+}
+/// the lines \p first to \p last, each with its newline
+std::string Console_text( int first, int last ){
+	std::string text;
+	for ( int i = std::max( first, 0 ); i <= last && i < int( g_consoleLines.size() ); ++i )
+		text.append( g_consoleLines[i].text ).append( 1, '\n' );
+	return text;
+}
+void Console_copySelection(){
+	if ( Console_hasSelection() )
+		ImGui::SetClipboardText( Console_text( std::min( g_consoleAnchor, g_consoleCursor ), std::max( g_consoleAnchor, g_consoleCursor ) ).c_str() );
+}
 }
 
 void Console_write( int level, const char* buf, std::size_t length, bool newline ){
@@ -446,20 +464,88 @@ static void Console_draw(){
 		g_consoleFocusRequested = false;
 	}
 	if ( ImGui::Begin( "Console" ) ) {
-		if ( ImGui::BeginPopupContextWindow() ) {
+		if ( ImGui::BeginPopupContextWindow() ) { // as Qt's: the text menu with Copy All and Clear
+			if ( ImGui::MenuItem( "Copy", "Cmd+C", false, Console_hasSelection() ) )
+				Console_copySelection();
+			if ( ImGui::MenuItem( "Copy All" ) )
+				ImGui::SetClipboardText( Console_text( 0, int( g_consoleLines.size() ) - 1 ).c_str() );
+			if ( ImGui::MenuItem( "Select All", "Cmd+A", false, !g_consoleLines.empty() ) ) {
+				g_consoleAnchor = 0;
+				g_consoleCursor = int( g_consoleLines.size() ) - 1;
+			}
+			ImGui::Separator();
 			if ( ImGui::MenuItem( "Clear" ) ) {
 				g_consoleLines.clear();
 				g_consoleLineOpen = false;
+				g_consoleAnchor = g_consoleCursor = -1;
 			}
 			ImGui::EndPopup();
 		}
+		// Cmd+C / Cmd+A while the console has the focus and lines are selected (else they stay shortcuts)
+		if ( ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows ) && Console_hasSelection() ) {
+			if ( ImGui::GetIO().KeyCtrl ) { // reserved for the next frame: Cmd is held before the letter
+				Shortcuts_reserveKey( ImGuiKey_C );
+				Shortcuts_reserveKey( ImGuiKey_A );
+			}
+			Shortcuts_reserveKey( ImGuiKey_Escape );
+			if ( ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed( ImGuiKey_C, false ) )
+				Console_copySelection();
+			if ( ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed( ImGuiKey_A, false ) ) {
+				g_consoleAnchor = 0;
+				g_consoleCursor = int( g_consoleLines.size() ) - 1;
+			}
+			if ( ImGui::IsKeyPressed( ImGuiKey_Escape, false ) )
+				g_consoleAnchor = g_consoleCursor = -1;
+		}
 		ImGui::BeginChild( "##lines", ImVec2( 0, 0 ), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar );
 		const bool atBottom = ImGui::GetScrollY() >= ImGui::GetScrollMaxY();
+		// selecting lines: click, Shift+click, drag
+		{
+			const ImGuiIO& io = ImGui::GetIO();
+			const float step = ImGui::GetTextLineHeightWithSpacing();
+			const float top = ImGui::GetWindowPos().y + ImGui::GetCursorStartPos().y - ImGui::GetScrollY();
+			const int count = int( g_consoleLines.size() );
+			const int lineAtMouse = count == 0 ? -1 : std::clamp( int( std::floor( ( io.MousePos.y - top ) / step ) ), 0, count - 1 );
+			const bool overText = ImGui::IsWindowHovered() && ImGui::GetCurrentWindow()->InnerRect.Contains( io.MousePos ); // not the scroll bars
+			if ( overText && ImGui::IsMouseClicked( ImGuiMouseButton_Left ) ) {
+				if ( lineAtMouse < 0 || io.MousePos.y >= top + count * step ) { // below the text: nothing
+					g_consoleAnchor = g_consoleCursor = -1;
+				}
+				else {
+					if ( !io.KeyShift || g_consoleAnchor < 0 )
+						g_consoleAnchor = lineAtMouse;
+					g_consoleCursor = lineAtMouse;
+					g_consoleDragging = true;
+				}
+			}
+			if ( g_consoleDragging ) {
+				if ( ImGui::IsMouseDown( ImGuiMouseButton_Left ) ) {
+					g_consoleCursor = lineAtMouse;
+					const ImRect inner = ImGui::GetCurrentWindow()->InnerRect;
+					if ( io.MousePos.y < inner.Min.y )
+						ImGui::SetScrollY( ImGui::GetScrollY() - step );
+					else if ( io.MousePos.y > inner.Max.y )
+						ImGui::SetScrollY( ImGui::GetScrollY() + step );
+				}
+				else {
+					g_consoleDragging = false;
+				}
+			}
+		}
+		const int selFirst = Console_hasSelection() ? std::min( g_consoleAnchor, g_consoleCursor ) : -1;
+		const int selLast = Console_hasSelection() ? std::max( g_consoleAnchor, g_consoleCursor ) : -2;
 		ImGuiListClipper clipper;
 		clipper.Begin( int( g_consoleLines.size() ) );
 		while ( clipper.Step() ) {
 			for ( int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i ) {
 				const ConsoleLine& line = g_consoleLines[i];
+				if ( i >= selFirst && i <= selLast ) { // the whole row
+					const ImVec2 pos = ImGui::GetCursorScreenPos();
+					const ImGuiWindow* window = ImGui::GetCurrentWindow();
+					ImGui::GetWindowDrawList()->AddRectFilled( ImVec2( window->InnerRect.Min.x, pos.y ),
+					                                           ImVec2( std::max( window->InnerRect.Max.x, pos.x + ImGui::CalcTextSize( line.text.c_str() ).x ), pos.y + ImGui::GetTextLineHeightWithSpacing() ),
+					                                           ImGui::GetColorU32( ImGuiCol_TextSelectedBg ) );
+				}
 				if ( line.level == SYS_ERR )
 					ImGui::PushStyleColor( ImGuiCol_Text, ImVec4( 1.f, 0.3f, 0.3f, 1.f ) );
 				else if ( line.level == SYS_WRN )

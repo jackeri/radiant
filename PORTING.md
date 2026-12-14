@@ -281,6 +281,10 @@ Done:
   directive's page of `docs/shaderManual`. The cursor does not blink (frames are drawn on events).
 - Install Map Developer's Files (`tooldialogs.cpp`): file list, .description, overwrite and failure
   questions as in Qt; no progress check marks (the copy runs in one go).
+- Console (`mainwindow.cpp`): warnings and errors coloured as Qt; its menu has Copy, Copy All, Select
+  All and Clear as Qt's. Selection is by whole lines (Qt: by characters): click, Shift+click, drag;
+  Cmd+C / Cmd+A while the console has the focus and lines are selected (else they stay the editor's
+  shortcuts), Escape deselects.
 - OpenGL font: the ImGui file dialog (*.ttf *.otf *.ttc), then the size (4..72).
 - Fullscreen (F11): GLFW fullscreen on the monitor holding the window; again: back to the window.
 - Maximize view (F12): the texture browser, 2D view or camera under the pointer (else the focused view,
