@@ -16,6 +16,7 @@ struct MainMenuStyle
 	bool texturesItem = true;     ///< View: Texture Browser
 	bool orthoViewTypes = true;   ///< View > Orthographic: switch the type of the single 2D view
 	void ( *pluginsMenu )( Menu& bar ) = nullptr; ///< adds the Plugins menu; null: none
+	void ( *layoutMenu )( Menu& view ) = nullptr;  ///< adds the window layouts to the View menu; null: none
 };
 
 /// Adds the menus to \p bar: each top-level menu is bar.addMenu().

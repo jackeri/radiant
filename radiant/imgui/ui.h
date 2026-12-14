@@ -139,6 +139,8 @@ void ToolDialogs_draw();
 void Plugins_init();
 void Plugins_connectShortcuts();
 void PluginsMenu_construct( class Menu& bar );
+/// View > Layout: arrangements of the views and panels like the Qt editor's window layouts (mainwindow.cpp)
+void ViewLayout_menu( class Menu& view );
 /// the plugins' windows (UIForm)
 void PluginWindows_draw();
 

@@ -137,8 +137,8 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
      until an event or the next `MainLoopTimer`, runs the due timers, and draws frames while something
      changes. Closing the window runs the `Exit` command (save prompt). Calls that open modal dialogs
      from inside a frame go through `UI_postCall`.
-   - `mainwindow.cpp`: `MainFrame` (camera and one 2D view, with `ImGuiViewWindow`s), dock space with a
-     default layout, status bar, console window, modal message boxes and the save prompt (nested frame
+   - `mainwindow.cpp`: `MainFrame` (camera and three 2D views, with `ImGuiViewWindow`s), dock space with
+     window layouts (see "Views and window layouts" below), status bar, console window, modal message boxes and the save prompt (nested frame
      loop, `UI_runModal`), window title.
    - `uihooks.cpp`: every other "implemented by the UI" function; each logs once that it is missing and
      returns the answer of a cancelled dialog. Plugins are not loaded (six of them use Qt). (Since phase 4
@@ -242,7 +242,7 @@ Done:
   custom fs_game with a list of the engine path's directories) moved without UI to `gamecombo.h/.cpp`,
   used by the Qt page too. The engine path dialog (first start, missing engine path) shows the "Path
   settings". Qt's Layout page (window layout, detachable menus, built-in group dialog) is not in the
-  ImGui editor: the docking layout replaces it.
+  ImGui editor: View > Layout and the docking replace it.
 - File, folder and colour dialogs (`radiant/imgui/filedialog.cpp`), drawn with ImGui over
   std::filesystem (no native dialog: no new dependency). Filters as in Qt: the module file types of the
   requested type ("All supported formats" first when opening) or the explicit "*.ext" patterns; a name
@@ -298,8 +298,22 @@ Done:
   shortcuts), Escape deselects.
 - OpenGL font: the ImGui file dialog (*.ttf *.otf *.ttc), then the size (4..72).
 - Fullscreen (F11): GLFW fullscreen on the monitor holding the window; again: back to the window.
-- Maximize view (F12): the texture browser, 2D view or camera under the pointer (else the focused view,
-  else the camera) is drawn over the whole work area; its docked window shows "maximized"; the docking
+- Views and window layouts (`radiant/imgui/mainwindow.cpp`): the camera and three 2D views (the first
+  starts as XY, the others as XZ and YZ: `MainFrame`'s XY/XZ/YZ views, as Qt's Floating and Split
+  layouts), each a window with a close button; View > Camera View, XY (Top), XZ (Front), YZ (Side)
+  View show and hide them (Qt's toggles, `ToggleCamera` Ctrl+Shift+C...; preference `ImGuiViewsShown`).
+  View > Layout applies an arrangement at once (Qt: Preferences > Layout, at the next start), rebuilding
+  the dock space: Default (this editor's: views left, panels and console right), Regular (Qt: the 2D
+  view over the console, the camera over the textures, then the entity inspector), Regular Left (the
+  first two columns swapped), Split (camera and side view, top and front view, then the panels and
+  console) and Floating views (the four views in undocked windows over the free part, panels docked on
+  the right). The 2D views' types are set again (XY, XZ, YZ); the layout sets `MainFrame`'s style as
+  Qt's would (Split: 2D frames not coloured by type, Orthographic type commands centre instead; setter
+  `SetCurrentStyle`) and is remembered (`ImGuiViewLayout`); at the first start (no imgui.ini) it is
+  applied in the third frame, once the work area leaves out the bars. Panels a layout does not place are
+  undocked. The menu: `MainMenuStyle::layoutMenu`.
+- Maximize view (F12): the texture browser, a 2D view or the camera under the pointer (else the focused
+  view, else the first view shown) is drawn over the whole work area; its docked window shows "maximized"; the docking
   layout is not touched. As Qt, which picks the split pane under the pointer.
 - No "not in the ImGui editor yet" placeholders remain (`notYet` deleted). Phase 3 is complete pending
   the user's check of each panel; the Qt code stays until then.
@@ -422,7 +436,7 @@ user confirms the forms; then the Qt code goes):
   and brings it to the front. General Function's T row says "old_T" (Qt: "old_S", an upstream typo).
 
 Status: no Qt feature is known to be missing from the ImGui editor (the deliberate differences are noted
-above: one camera and one 2D view, docked; no window layouts; fixed toolbars; line selection in the
+above: window layouts are applied at once and then free docking; fixed toolbars; line selection in the
 console). What remains is the user's check of each panel and plugin dialog; each confirmed part's Qt code
 is then deleted, and Qt leaves CMake once nothing uses it.
 

@@ -52,6 +52,8 @@ public:
 	bool m_frozenThisFrame = false; ///< ignore the motion of the frame the pointer was frozen in
 	std::function<void( int, int, const ViewMouseEvent& )> m_motionDelta; ///< set while the pointer is frozen
 	std::function<void()> m_focusOut;
+	float m_place[4]{};       ///< x, y, width, height for the next draw(), if m_placePending (a floating layout)
+	bool m_placePending = false;
 
 	explicit ImGuiViewWindow( const char* name ) : m_name( name ), m_title( name ){
 	}
@@ -64,8 +66,9 @@ public:
 	void unfreezePointer( bool centerize ) override;
 	void setTitle( const char* title ) override;
 
-	/// draws the ImGui window: renders the view if needed, shows it and passes the mouse input
-	void draw();
+	/// draws the ImGui window: renders the view if needed, shows it and passes the mouse input;
+	/// \p open: the window has a close button, which sets it false
+	void draw( bool* open = nullptr );
 	/// For a view inside another ImGui window: before its Begin(), focus it if asked; after its Begin(),
 	/// notice focus changes; then draw the view at the cursor, \p sizeX x \p sizeY logical pixels.
 	void applyFocusRequest();

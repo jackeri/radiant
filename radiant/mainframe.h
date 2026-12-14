@@ -129,6 +129,9 @@ public:
 	EViewStyle CurrentStyle(){
 		return m_nCurrentStyle;
 	}
+	void SetCurrentStyle( EViewStyle style ){ ///< the ImGui editor: its layouts change it while it runs
+		m_nCurrentStyle = style;
+	}
 	bool FloatingGroupDialog(){
 		return CurrentStyle() == eFloating || CurrentStyle() == eSplit;
 	}

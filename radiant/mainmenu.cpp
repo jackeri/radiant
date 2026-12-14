@@ -114,6 +114,9 @@ static void create_view_menu( Menu& bar, const MainMenuStyle& style ){
 		create_check_menu_item_with_mnemonic( menu, "XZ (Front) View", "ToggleFrontView" );
 		create_check_menu_item_with_mnemonic( menu, "YZ (Side) View", "ToggleSideView" );
 	}
+	if ( style.layoutMenu != nullptr ) {
+		style.layoutMenu( *menu );
+	}
 	if ( style.consoleItem ) {
 		create_menu_item_with_mnemonic( menu, "Console", "ToggleConsole" );
 	}

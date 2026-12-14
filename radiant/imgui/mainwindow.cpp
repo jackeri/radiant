@@ -20,6 +20,11 @@
 #include "uidialogs.h"
 #include "watchbsp.h"
 #include "mainloop.h"
+#include "commands.h"
+#include "uimenu.h"
+#include "toggleitem.h"
+#include "preferencesystem.h"
+#include "stringio.h"
 #include "string/string.h"
 #include "stream/stringstream.h"
 
@@ -127,12 +132,19 @@ namespace
 ImGuiViewWindow* g_maximized = nullptr; ///< the view shown over the whole work area (View > Maximize view)
 }
 
-void ImGuiViewWindow::draw(){
+void ImGuiViewWindow::draw( bool* open ){
 	const bool maximized = g_maximized == this;
 	if ( !maximized )
 		applyFocusRequest();
+	if ( std::exchange( m_placePending, false ) ) {
+		ImGui::SetNextWindowPos( ImVec2( m_place[0], m_place[1] ) );
+		ImGui::SetNextWindowSize( ImVec2( m_place[2], m_place[3] ) );
+	}
+	else {
+		ImGui::SetNextWindowSize( ImVec2( 400, 300 ), ImGuiCond_FirstUseEver ); // shown first undocked: it has no contents size
+	}
 	ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 0, 0 ) );
-	const bool visible = ImGui::Begin( StringStream( m_title, "###", m_name ), nullptr,
+	const bool visible = ImGui::Begin( StringStream( m_title, "###", m_name ), open,
 	                                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNavInputs );
 	ImGui::PopStyleVar();
 	if ( !maximized )
@@ -298,11 +310,222 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 	}
 }
 
+// The camera and three 2D views, each in a window that can be closed (View: Camera View, XY (Top) View...).
+// The first 2D view is the one of the earlier single-view editor (its window id is kept); the other two
+// start as front and side views. The 2D views' types can change (View > Orthographic) except in the
+// Split layout, as in Qt.
 static ImGuiViewWindow g_camWindow( "Camera" );
 static ImGuiViewWindow g_xyWindow( "2D View" );
+static ImGuiViewWindow g_xzWindow( "2D View 2" );
+static ImGuiViewWindow g_yzWindow( "2D View 3" );
+
+namespace
+{
+ImGuiViewWindow* const c_views[] = { &g_camWindow, &g_xyWindow, &g_xzWindow, &g_yzWindow };
+constexpr int c_viewCount = 4;
+int g_viewsShown = 0b0011; ///< bit i: c_views[i] is shown (preference ImGuiViewsShown)
+
+bool View_shown( int i ){
+	return g_viewsShown & ( 1 << i );
+}
+
+template<int i>
+void View_exportShown( const BoolImportCallback& importer ){
+	importer( View_shown( i ) );
+}
+ToggleItem g_viewShownItems[] = {
+	ToggleItem( FreeCaller<void(const BoolImportCallback&), View_exportShown<0>>() ),
+	ToggleItem( FreeCaller<void(const BoolImportCallback&), View_exportShown<1>>() ),
+	ToggleItem( FreeCaller<void(const BoolImportCallback&), View_exportShown<2>>() ),
+	ToggleItem( FreeCaller<void(const BoolImportCallback&), View_exportShown<3>>() ),
+};
+
+void View_setShown( int i, bool shown ){
+	if ( shown == View_shown( i ) )
+		return;
+	g_viewsShown ^= 1 << i;
+	ImGuiViewWindow& window = *c_views[i];
+	if ( shown ) {
+		window.m_redraw = true;
+		window.setFocus();
+	}
+	else { // the view no longer gets input: forget its state
+		if ( g_maximized == &window )
+			g_maximized = nullptr;
+		window.unfreezePointer( false );
+		window.focusLost();
+		window.m_hovered = window.m_focused = false;
+		window.m_buttonsCaptured = 0;
+	}
+	g_viewShownItems[i].update();
+	UI_requestFrame();
+}
+
+template<int i>
+void View_toggleShown(){
+	View_setShown( i, !View_shown( i ) );
+}
+
+// ---- window layouts (View > Layout) ----
+// Starting arrangements of the views and panels, after the Qt editor's window layouts (Preferences >
+// Layout there, applied at the next start); here they are applied at once and the windows can be moved
+// again. Applying one rebuilds the dock space: the panels it does not place come undocked.
+
+enum ViewLayout { c_layoutDefault, c_layoutRegular, c_layoutRegularLeft, c_layoutSplit, c_layoutFloating, c_layoutCount };
+struct ViewLayoutInfo
+{
+	const char* label;
+	const char* toggle;
+	MainFrame::EViewStyle style;
+};
+constexpr ViewLayoutInfo c_layouts[c_layoutCount] = {
+	{ "Default", "ViewLayoutDefault", MainFrame::eRegular },
+	{ "Regular", "ViewLayoutRegular", MainFrame::eRegular },
+	{ "Regular Left", "ViewLayoutRegularLeft", MainFrame::eRegularLeft },
+	{ "Split (4 views)", "ViewLayoutSplit", MainFrame::eSplit },
+	{ "Floating views", "ViewLayoutFloating", MainFrame::eFloating },
+};
+int g_viewLayout = c_layoutDefault; ///< the last layout applied (preference ImGuiViewLayout)
+int g_layoutPending = -1;           ///< applied in the next frame, before the windows are drawn
+
+template<int layout>
+void ViewLayout_export( const BoolImportCallback& importer ){
+	importer( g_viewLayout == layout );
+}
+ToggleItem g_layoutItems[] = {
+	ToggleItem( FreeCaller<void(const BoolImportCallback&), ViewLayout_export<0>>() ),
+	ToggleItem( FreeCaller<void(const BoolImportCallback&), ViewLayout_export<1>>() ),
+	ToggleItem( FreeCaller<void(const BoolImportCallback&), ViewLayout_export<2>>() ),
+	ToggleItem( FreeCaller<void(const BoolImportCallback&), ViewLayout_export<3>>() ),
+	ToggleItem( FreeCaller<void(const BoolImportCallback&), ViewLayout_export<4>>() ),
+};
+
+template<int layout>
+void ViewLayout_request(){
+	g_layoutPending = layout;
+	UI_requestFrame();
+}
+
+void ViewLayout_construct( MainFrame& frame ){ // in MainFrame(): before g_pParentWnd is set
+	GlobalPreferenceSystem().registerPreference( "ImGuiViewLayout", IntImportStringCaller( g_viewLayout ), IntExportStringCaller( g_viewLayout ) );
+	g_viewLayout = std::clamp( g_viewLayout, 0, c_layoutCount - 1 );
+	frame.SetCurrentStyle( c_layouts[g_viewLayout].style );
+	const Callback<void()> requests[] = { makeCallbackF( ViewLayout_request<0> ), makeCallbackF( ViewLayout_request<1> ), makeCallbackF( ViewLayout_request<2> ),
+	                                      makeCallbackF( ViewLayout_request<3> ), makeCallbackF( ViewLayout_request<4> ) };
+	for ( int i = 0; i < c_layoutCount; ++i )
+		GlobalToggles_insert( c_layouts[i].toggle, requests[i], ToggleItem::AddCallbackCaller( g_layoutItems[i] ) );
+}
+
+void dockAll( std::initializer_list<const char*> windows, ImGuiID node ){
+	for ( const char* window : windows )
+		ImGui::DockBuilderDockWindow( window, node );
+}
+
+/// splits \p node: the part on side \p dir gets \p ratio of it
+std::pair<ImGuiID, ImGuiID> split( ImGuiID node, ImGuiDir dir, float ratio ){
+	ImGuiID first, second;
+	ImGui::DockBuilderSplitNode( node, dir, ratio, &first, &second );
+	return { first, second };
+}
+
+void ViewLayout_apply( ImGuiID dockspace, int layout ){
+	g_viewLayout = layout;
+	for ( ToggleItem& item : g_layoutItems )
+		item.update();
+	g_pParentWnd->SetCurrentStyle( c_layouts[layout].style );
+
+	const bool fourViews = layout == c_layoutSplit || layout == c_layoutFloating;
+	for ( int i = 0; i < c_viewCount; ++i )
+		View_setShown( i, i < 2 || fourViews );
+	g_pParentWnd->GetXYWnd()->SetViewType( XY );
+	g_pParentWnd->GetXZWnd()->SetViewType( XZ );
+	g_pParentWnd->GetYZWnd()->SetViewType( YZ );
+	g_maximized = nullptr;
+	TextureWindow_setMaximized( false );
+
+	const ImGuiViewport* viewport = ImGui::GetMainViewport();
+	ImGui::DockBuilderRemoveNode( dockspace );
+	ImGui::DockBuilderAddNode( dockspace, ImGuiDockNodeFlags_DockSpace );
+	ImGui::DockBuilderSetNodeSize( dockspace, viewport->WorkSize );
+	switch ( layout )
+	{
+	case c_layoutDefault: { // views on the left, the console at the bottom right
+		const auto [left, right] = split( dockspace, ImGuiDir_Left, 0.6f );
+		const auto [leftTop, leftBottom] = split( left, ImGuiDir_Up, 0.5f );
+		ImGui::DockBuilderDockWindow( "###Camera", leftTop );
+		ImGui::DockBuilderDockWindow( "###2D View", leftBottom );
+		const auto [rightTop, rightBottom] = split( right, ImGuiDir_Up, 0.7f );
+		dockAll( { "###Textures", "Entity Inspector" }, rightTop );
+		ImGui::DockBuilderDockWindow( "Console", rightBottom );
+		break;
+	}
+	case c_layoutRegular:
+	case c_layoutRegularLeft: { // Qt: the 2D view over the console, the camera over the textures, then the panels
+		const auto [views, panels] = split( dockspace, ImGuiDir_Left, 0.75f );
+		auto [xyColumn, camColumn] = split( views, ImGuiDir_Left, 0.5f );
+		if ( layout == c_layoutRegularLeft )
+			std::swap( xyColumn, camColumn );
+		const auto [xy, console] = split( xyColumn, ImGuiDir_Up, 0.7f );
+		const auto [cam, textures] = split( camColumn, ImGuiDir_Up, 0.5f );
+		ImGui::DockBuilderDockWindow( "###2D View", xy );
+		ImGui::DockBuilderDockWindow( "Console", console );
+		ImGui::DockBuilderDockWindow( "###Camera", cam );
+		dockAll( { "###Models", "###Textures" }, textures );
+		dockAll( { "Layers", "Entity Inspector" }, panels );
+		break;
+	}
+	case c_layoutSplit: { // Qt: camera over side view, top view over front view, then the panels
+		const auto [views, panels] = split( dockspace, ImGuiDir_Left, 0.72f );
+		const auto [leftColumn, rightColumn] = split( views, ImGuiDir_Left, 0.5f );
+		const auto [cam, yz] = split( leftColumn, ImGuiDir_Up, 0.5f );
+		const auto [xy, xz] = split( rightColumn, ImGuiDir_Up, 0.5f );
+		ImGui::DockBuilderDockWindow( "###Camera", cam );
+		ImGui::DockBuilderDockWindow( "###2D View 3", yz );
+		ImGui::DockBuilderDockWindow( "###2D View", xy );
+		ImGui::DockBuilderDockWindow( "###2D View 2", xz );
+		const auto [panelsTop, console] = split( panels, ImGuiDir_Up, 0.75f );
+		dockAll( { "###Models", "Layers", "Entity Inspector", "###Textures" }, panelsTop );
+		ImGui::DockBuilderDockWindow( "Console", console );
+		break;
+	}
+	case c_layoutFloating: { // Qt: each view in a window of its own; here over the free part of the dock space
+		const auto [panels, free] = split( dockspace, ImGuiDir_Right, 0.35f );
+		const auto [textures, rest] = split( panels, ImGuiDir_Up, 0.45f );
+		const auto [inspector, console] = split( rest, ImGuiDir_Up, 0.6f );
+		dockAll( { "###Models", "###Textures" }, textures );
+		dockAll( { "Layers", "Entity Inspector" }, inspector );
+		ImGui::DockBuilderDockWindow( "Console", console );
+		// camera top left, top view top right, side view bottom left, front view bottom right (as Qt places them)
+		const float gap = ImGui::GetFontSize();
+		const float width = ( viewport->WorkSize.x * 0.65f - gap * 3 ) / 2;
+		const float height = ( viewport->WorkSize.y - gap * 3 ) / 2;
+		const ImGuiViewWindow* const places[] = { &g_camWindow, &g_xyWindow, &g_yzWindow, &g_xzWindow };
+		for ( int i = 0; i < 4; ++i ) {
+			ImGuiViewWindow& window = *const_cast<ImGuiViewWindow*>( places[i] );
+			window.m_place[0] = viewport->WorkPos.x + gap + ( i % 2 ) * ( width + gap );
+			window.m_place[1] = viewport->WorkPos.y + gap + ( i / 2 ) * ( height + gap );
+			window.m_place[2] = width;
+			window.m_place[3] = height;
+			window.m_placePending = true;
+		}
+		break;
+	}
+	}
+	ImGui::DockBuilderFinish( dockspace );
+	UpdateAllWindows(); // the 2D views' frames are coloured by type except in the Split layout
+}
+} // namespace
+
+void ViewLayout_menu( Menu& view ){
+	Menu* menu = view.addMenu( "Layout" );
+	for ( const ViewLayoutInfo& layout : c_layouts )
+		create_check_menu_item_with_mnemonic( menu, layout.label, layout.toggle );
+	view.addSeparator();
+}
 
 void ClipperViews_setCursor( bool isClipper ){
-	g_camWindow.m_clipperCursor = g_xyWindow.m_clipperCursor = isClipper;
+	for ( ImGuiViewWindow* view : c_views )
+		view->m_clipperCursor = isClipper;
 	UI_requestFrame();
 }
 // ---- MainFrame -----------------------------------------------------------------------------------------
@@ -341,12 +564,13 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 		v.wheel = [&cam]( const ViewWheelEvent& e ){ CamWnd_onWheel( cam, e ); };
 	}
 
-	m_pXYWnd = new XYWnd();
-	XYWnd_setWindow( *m_pXYWnd, &g_xyWindow );
-	m_pXYWnd->SetViewType( XY );
-	{
-		XYWnd& xy = *m_pXYWnd;
-		ViewCallbacks& v = g_xyWindow.m_view;
+	const auto newXYWnd = []( ImGuiViewWindow& window, VIEWTYPE type ){
+		XYWnd* xywnd = new XYWnd();
+		XYWnd_setWindow( *xywnd, &window );
+		xywnd->SetViewType( type );
+		XYWnd_onSizeChanged( *xywnd, 400, 300 ); // a size until it is shown: the views are focused on things while hidden
+		XYWnd& xy = *xywnd;
+		ViewCallbacks& v = window.m_view;
 		v.sizeChanged = [&xy]( int w, int h ){ XYWnd_onSizeChanged( xy, w, h ); };
 		v.msaa = XYWnd_getMSAA;
 		v.hasDepth = false;
@@ -357,9 +581,20 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 		v.mouseRelease = [&xy]( const ViewMouseEvent& e ){ XYWnd_onMouseRelease( xy, e ); };
 		v.wheel = [&xy]( const ViewWheelEvent& e ){ XYWnd_onWheel( xy, e ); };
 		v.focusIn = [&xy](){ XYWnd_onFocusIn( xy ); };
-	}
+		return xywnd;
+	};
+	m_pXYWnd = newXYWnd( g_xyWindow, XY );
+	m_pXZWnd = newXYWnd( g_xzWindow, XZ );
+	m_pYZWnd = newXYWnd( g_yzWindow, YZ );
 
 	SetActiveXY( m_pXYWnd );
+
+	GlobalToggles_insert( "ToggleCamera", makeCallbackF( View_toggleShown<0> ), ToggleItem::AddCallbackCaller( g_viewShownItems[0] ), Shortcut( "Ctrl+Shift+C" ) );
+	GlobalToggles_insert( "ToggleView", makeCallbackF( View_toggleShown<1> ), ToggleItem::AddCallbackCaller( g_viewShownItems[1] ) );
+	GlobalToggles_insert( "ToggleFrontView", makeCallbackF( View_toggleShown<2> ), ToggleItem::AddCallbackCaller( g_viewShownItems[2] ) );
+	GlobalToggles_insert( "ToggleSideView", makeCallbackF( View_toggleShown<3> ), ToggleItem::AddCallbackCaller( g_viewShownItems[3] ) );
+	GlobalPreferenceSystem().registerPreference( "ImGuiViewsShown", IntImportStringCaller( g_viewsShown ), IntExportStringCaller( g_viewsShown ) );
+	ViewLayout_construct( *this );
 
 	TextureWindow_construct();
 	ModelWindow_construct();
@@ -380,12 +615,14 @@ MainFrame::~MainFrame(){
 	TextureWindow_destroy();
 	ModelWindow_destroy();
 	Toolbar_destroy();
-	for ( ImGuiViewWindow* window : { &g_camWindow, &g_xyWindow } ) {
+	for ( ImGuiViewWindow* window : c_views ) {
 		window->unfreezePointer( false );
 		window->m_fbo.release();
 		window->m_view = ViewCallbacks();
 	}
 	delete std::exchange( m_pXYWnd, nullptr );
+	delete std::exchange( m_pXZWnd, nullptr );
+	delete std::exchange( m_pYZWnd, nullptr );
 	CamWnd_delete( std::exchange( m_pCamWnd, nullptr ) );
 
 	user_shortcuts_save();
@@ -852,17 +1089,24 @@ void Maximize_View(){
 	else if ( TextureWindow_maximized() || TextureWindow_hovered() ) {
 		TextureWindow_setMaximized( !TextureWindow_maximized() );
 	}
-	else { // the view under the pointer, else the one with the focus, else the camera
-		g_maximized = g_xyWindow.m_hovered || ( !g_camWindow.m_hovered && g_xyWindow.m_focused ) ? &g_xyWindow : &g_camWindow;
-		g_maximized->setFocus();
+	else { // the view under the pointer, else the one with the focus, else the first one shown
+		for ( const auto wanted : { &ImGuiViewWindow::m_hovered, &ImGuiViewWindow::m_focused } )
+			for ( int i = 0; i < c_viewCount && g_maximized == nullptr; ++i )
+				if ( View_shown( i ) && c_views[i]->*wanted )
+					g_maximized = c_views[i];
+		for ( int i = 0; i < c_viewCount && g_maximized == nullptr; ++i )
+			if ( View_shown( i ) )
+				g_maximized = c_views[i];
+		if ( g_maximized != nullptr )
+			g_maximized->setFocus();
 	}
 	UI_requestFrame();
 }
 
 void MainWindow_focusLost(){
 	Shortcuts_releaseAll();
-	g_camWindow.focusLost();
-	g_xyWindow.focusLost();
+	for ( ImGuiViewWindow* view : c_views )
+		view->focusLost();
 	TextureWindow_focusLost();
 	ModelWindow_focusLost();
 }
@@ -941,31 +1185,25 @@ void MainWindow_draw(){
 
 	const ImGuiID dockspace = ImGui::DockSpaceOverViewport( 0, ImGui::GetMainViewport() );
 	static bool s_layoutChecked = false;
-	if ( !s_layoutChecked ) {
+	if ( !s_layoutChecked && g_pParentWnd != nullptr ) {
 		s_layoutChecked = true;
-		// default layout when imgui.ini has none: views on the left, console at the bottom right
-		if ( ImGui::DockBuilderGetNode( dockspace ) == nullptr || ImGui::DockBuilderGetNode( dockspace )->IsLeafNode() ) {
-			ImGui::DockBuilderRemoveNode( dockspace );
-			ImGui::DockBuilderAddNode( dockspace, ImGuiDockNodeFlags_DockSpace );
-			ImGui::DockBuilderSetNodeSize( dockspace, ImGui::GetMainViewport()->WorkSize );
-			ImGuiID left, right;
-			ImGui::DockBuilderSplitNode( dockspace, ImGuiDir_Left, 0.6f, &left, &right );
-			ImGuiID leftTop, leftBottom;
-			ImGui::DockBuilderSplitNode( left, ImGuiDir_Up, 0.5f, &leftTop, &leftBottom );
-			ImGui::DockBuilderDockWindow( "###Camera", leftTop );
-			ImGui::DockBuilderDockWindow( "###2D View", leftBottom );
-			ImGuiID rightTop, rightBottom;
-			ImGui::DockBuilderSplitNode( right, ImGuiDir_Up, 0.7f, &rightTop, &rightBottom );
-			ImGui::DockBuilderDockWindow( "###Textures", rightTop );
-			ImGui::DockBuilderDockWindow( "Entity Inspector", rightTop );
-			ImGui::DockBuilderDockWindow( "Console", rightBottom );
-			ImGui::DockBuilderFinish( dockspace );
-		}
+		// imgui.ini has no layout (the first start): the chosen one
+		if ( ImGui::DockBuilderGetNode( dockspace ) == nullptr || ImGui::DockBuilderGetNode( dockspace )->IsLeafNode() )
+			g_layoutPending = g_viewLayout;
 	}
+	// not in the first frames: the work area leaves out the menu and tool bars from the next frame on
+	if ( g_layoutPending >= 0 && g_pParentWnd != nullptr && ImGui::GetFrameCount() > 2 )
+		ViewLayout_apply( dockspace, std::exchange( g_layoutPending, -1 ) );
 
 	if ( g_pParentWnd != nullptr ) {
-		g_camWindow.draw();
-		g_xyWindow.draw();
+		for ( int i = 0; i < c_viewCount; ++i ) {
+			if ( !View_shown( i ) )
+				continue;
+			bool open = true;
+			c_views[i]->draw( &open );
+			if ( !open )
+				UI_postCall( [i](){ View_setShown( i, false ); } );
+		}
 		TextureWindow_draw();
 		ModelWindow_draw();
 		EntityInspector_draw();
