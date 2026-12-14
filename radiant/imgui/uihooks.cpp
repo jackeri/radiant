@@ -37,17 +37,8 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
-#include <set>
 #include <string>
 
-namespace
-{
-void notYet( const char* what ){
-	static std::set<std::string> reported;
-	if ( reported.insert( what ).second )
-		globalWarningStream() << what << ": not in the ImGui editor yet\n";
-}
-}
 
 // ---- main window ---------------------------------------------------------------------------------------
 
@@ -70,8 +61,6 @@ bool MainFrame_mouseButtonsDown(){
 }
 void MainFrame_constructUI(){
 }
-void MainFrame_toggleFullscreen(){ notYet( "Fullscreen" ); }
-void Maximize_View(){ notYet( "Maximize view" ); }
 void ClipperViews_setCursor( bool isClipper ){
 }
 
@@ -99,13 +88,6 @@ void PluginAPI_setDialogs( _QERFuncTable_1& table ){
 void DoShaderInfoDlg( const char* name, const char* filename, const char* title ){
 	ui_messageBox( StringStream( "The selected shader\n", name, "\nis located in file\n", filename ), title );
 }
-void DoShaderView( const char *shaderFileName, const char *shaderName, bool external_editor ){ notYet( "Shader view" ); }
-void DoInstallDevFilesDlg( const char *enginePath ){ notYet( "Install dev files dialog" ); }
-bool OpenGLFont_dialog( const char* font, const int size, CopiedString &newfont, int &newsize ){
-	notYet( "OpenGL font dialog" );
-	return false;
-}
-CopiedString g_TextEditor_editorCommand;
 
 // ---- preferences ---------------------------------------------------------------------------------------
 

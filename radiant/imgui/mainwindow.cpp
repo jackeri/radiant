@@ -118,18 +118,46 @@ const MouseButtonMap c_mouseButtons[] = {
 };
 }
 
+namespace
+{
+ImGuiViewWindow* g_maximized = nullptr; ///< the view shown over the whole work area (View > Maximize view)
+}
+
 void ImGuiViewWindow::draw(){
-	applyFocusRequest();
+	const bool maximized = g_maximized == this;
+	if ( !maximized )
+		applyFocusRequest();
 	ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 0, 0 ) );
 	const bool visible = ImGui::Begin( StringStream( m_title, "###", m_name ), nullptr,
 	                                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNavInputs );
 	ImGui::PopStyleVar();
-	trackFocus();
+	if ( !maximized )
+		trackFocus();
 	if ( visible ) {
 		const ImVec2 size = ImGui::GetContentRegionAvail();
-		drawView( size.x, size.y );
+		if ( maximized )
+			ImGui::TextDisabled( " maximized" );
+		else
+			drawView( size.x, size.y );
 	}
 	ImGui::End();
+
+	if ( maximized ) { // over the docked windows, which keep their layout
+		applyFocusRequest();
+		const ImGuiViewport* viewport = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos( viewport->WorkPos );
+		ImGui::SetNextWindowSize( viewport->WorkSize );
+		ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 0, 0 ) );
+		ImGui::PushStyleVar( ImGuiStyleVar_WindowBorderSize, 0 );
+		ImGui::Begin( StringStream( "###maximized ", m_name ), nullptr,
+		              ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings
+		            | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNavInputs );
+		ImGui::PopStyleVar( 2 );
+		trackFocus();
+		const ImVec2 size = ImGui::GetContentRegionAvail();
+		drawView( size.x, size.y );
+		ImGui::End();
+	}
 }
 
 void ImGuiViewWindow::applyFocusRequest(){
@@ -200,6 +228,7 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 		ImGui::InvisibleButton( "##view", ImVec2( std::max( size.x, 1.f ), std::max( size.y, 1.f ) ),
 		                        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle );
 		const bool hovered = ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByActiveItem );
+		m_hovered = hovered;
 		ImGui::GetWindowDrawList()->AddImage( ImTextureRef( ImTextureID( m_fbo.texture() ) ), pos, ImVec2( pos.x + size.x, pos.y + size.y ),
 		                                      ImVec2( 0, 1 ), ImVec2( 1, 0 ) ); // GL textures are bottom up
 
@@ -571,6 +600,45 @@ static void StatusBar_draw(){
 	ImGui::End();
 }
 
+// ---- fullscreen and maximized view ---------------------------------------------------------------------
+
+void MainFrame_toggleFullscreen(){
+	GLFWwindow* window = UI_window();
+	static int s_x, s_y, s_width, s_height; // the window before going fullscreen
+	if ( glfwGetWindowMonitor( window ) != nullptr ) {
+		glfwSetWindowMonitor( window, nullptr, s_x, s_y, s_width, s_height, 0 );
+		return;
+	}
+	glfwGetWindowPos( window, &s_x, &s_y );
+	glfwGetWindowSize( window, &s_width, &s_height );
+	// the monitor with the window's centre
+	const int cx = s_x + s_width / 2, cy = s_y + s_height / 2;
+	int count = 0;
+	GLFWmonitor** monitors = glfwGetMonitors( &count );
+	GLFWmonitor* monitor = glfwGetPrimaryMonitor();
+	for ( int i = 0; i < count; ++i ) {
+		int mx, my;
+		glfwGetMonitorPos( monitors[i], &mx, &my );
+		const GLFWvidmode* mode = glfwGetVideoMode( monitors[i] );
+		if ( cx >= mx && cx < mx + mode->width && cy >= my && cy < my + mode->height )
+			monitor = monitors[i];
+	}
+	const GLFWvidmode* mode = glfwGetVideoMode( monitor );
+	glfwSetWindowMonitor( window, monitor, 0, 0, mode->width, mode->height, mode->refreshRate );
+}
+
+void Maximize_View(){
+	if ( g_maximized != nullptr ) {
+		g_maximized->setFocus();
+		g_maximized = nullptr;
+	}
+	else { // the view under the pointer, else the one with the focus, else the camera
+		g_maximized = g_xyWindow.m_hovered || ( !g_camWindow.m_hovered && g_xyWindow.m_focused ) ? &g_xyWindow : &g_camWindow;
+		g_maximized->setFocus();
+	}
+	UI_requestFrame();
+}
+
 void MainWindow_focusLost(){
 	Shortcuts_releaseAll();
 	g_camWindow.focusLost();
@@ -619,6 +687,7 @@ void MainWindow_draw(){
 		SurfaceInspector_draw();
 		LayersWindow_draw();
 		ToolDialogs_draw();
+		ShaderEditor_draw();
 		EntityMenu_draw();
 	}
 	Console_draw();

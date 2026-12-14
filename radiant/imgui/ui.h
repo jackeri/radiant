@@ -87,6 +87,9 @@ void LayersWindow_draw();
 /// the tool windows: find / replace textures, arbitrary rotation and scale
 void ToolDialogs_draw();
 
+// shadereditor.cpp
+void ShaderEditor_draw();
+
 // modelbrowser.cpp
 void ModelWindow_construct();
 void ModelWindow_destroy();

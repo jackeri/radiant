@@ -261,6 +261,20 @@ Done:
 - Shortcuts dialog (`radiant/imgui/commandlist.cpp`, Help > Shortcuts...): filter by name or keys, Edit or
   double click takes the next key pressed (any key, Escape too; Stop cancels), Clear, Reset, Reset All,
   conflict question as in Qt; changed keys are marked "*" (Qt: an icon). Writes commandlist.txt as Qt.
+- Shader file editor (`radiant/imgui/shadereditor.cpp`, texture menu > shader view): scrolled to the shader,
+  Save / Cmd+S for files in folders (archives read only), find (Cmd+F, Return, Cmd+G / F3, Shift for
+  backwards; ignores case, wraps), asks to save on close or opening another file, external editor command
+  as in Qt. Not ported: syntax highlighting, completion, shader manual links. Return in the find entry
+  moves the focus to the match in the text (ImGui shows a selection only in the active entry).
+- Install Map Developer's Files (`tooldialogs.cpp`): file list, .description, overwrite and failure
+  questions as in Qt; no progress check marks (the copy runs in one go).
+- OpenGL font: the ImGui file dialog (*.ttf *.otf *.ttc), then the size (4..72).
+- Fullscreen (F11): GLFW fullscreen on the monitor holding the window; again: back to the window.
+- Maximize view (F12): the 2D view or camera under the pointer (else the focused one, else the camera)
+  is drawn over the whole work area; its docked window shows "maximized"; the docking layout is not
+  touched. Qt picks the split pane under the pointer, which can also be the texture browser.
+- No "not in the ImGui editor yet" placeholders remain (`notYet` deleted). Phase 3 is complete pending
+  the user's check of each panel; the Qt code stays until then.
 - Dialogs stack: a dialog's contents can open another one with UI_postCall (posted calls run in the
   dialog loop; ImGui modal popups are drawn nested). SIGTERM cancels open dialogs, then quits.
 

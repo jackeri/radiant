@@ -11,6 +11,9 @@
 
 #include "findtexturedialog.h"
 #include "csg.h"
+#include "mainframe.h"
+#include "preferences.h"
+#include "os/path.h"
 #include "grid.h"
 #include "commands.h"
 #include "map.h"
@@ -25,6 +28,9 @@
 #include "imgui.h"
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <vector>
 
 namespace
@@ -386,4 +392,160 @@ void ToolDialogs_draw(){
 	drawCsgTool();
 	g_rotate.draw();
 	g_scale.draw();
+}
+
+// ---- OpenGL font ---------------------------------------------------------------------------------------
+
+// font is a font file path (empty or "Myriad Pro": the bundled font)
+bool OpenGLFont_dialog( const char* font, const int size, CopiedString &newfont, int &newsize ){
+	const char* file = ui_fileDialog( true, "OpenGL Font File", path_is_absolute( font ) ? font : nullptr, "Fonts (*.ttf *.otf *.ttc)" );
+	if ( file == nullptr )
+		return false;
+	const CopiedString chosen( file );
+	int points = size;
+	const int ret = UI_dialog( "OpenGL Font Size", 280, 110, [&points](){
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted( "Size (points):" );
+		ImGui::SameLine();
+		if ( ImGui::IsWindowAppearing() )
+			ImGui::SetKeyboardFocusHere();
+		ImGui::SetNextItemWidth( ImGui::GetFontSize() * 7 );
+		ImGui::InputInt( "##size", &points );
+		points = std::clamp( points, 4, 72 );
+		return okCancel();
+	}, eIDCANCEL );
+	if ( ret != eIDOK )
+		return false;
+	newfont = chosen;
+	newsize = points;
+	return true;
+}
+
+// ---- install the developer files -----------------------------------------------------------------------
+
+namespace
+{
+/// a question with the buttons \p labels: the index of the one clicked; Escape gives \p cancel
+int ask( const char* title, const std::string& text, std::initializer_list<const char*> labels, int cancel ){
+	return UI_dialog( title, 520, 0, [&](){
+		ImGui::TextWrapped( "%s", text.c_str() );
+		ImGui::Spacing();
+		int result = -1;
+		int i = 0;
+		for ( const char* label : labels ) {
+			if ( i != 0 )
+				ImGui::SameLine();
+			if ( ImGui::Button( label ) )
+				result = i;
+			++i;
+		}
+		if ( result < 0 && !ImGui::IsAnyItemActive() && ImGui::IsKeyPressed( ImGuiKey_Escape ) )
+			result = cancel;
+		return result < 0 ? 0 : result + 1;
+	}, cancel + 1 ) - 1;
+}
+}
+
+void DoInstallDevFilesDlg( const char *enginePath ){
+	namespace fs = std::filesystem;
+	std::vector<fs::path> files; // relative source paths
+	const auto sourceBase = fs::path( g_pGameDescription->mGameToolsPath.c_str() ) / "install/";
+	const auto targetBase = fs::path( enginePath ) / basegame_get();
+	std::string description;
+	{
+		std::error_code err;
+		fs::recursive_directory_iterator dirIter( sourceBase, err );
+		if ( err ) {
+			globalErrorStream() << err.message().c_str() << ' ' << sourceBase.string().c_str() << '\n';
+			return;
+		}
+		for ( const auto& dirEntry : dirIter ) {
+			if ( err ) {
+				globalErrorStream() << err.message().c_str() << '\n';
+				break;
+			}
+			if ( dirEntry.is_regular_file( err ) && !err ) {
+				if ( dirIter.depth() == 0 && dirEntry.path().filename() == ".description" ) {
+					std::ifstream f( dirEntry.path() );
+					std::stringstream contents;
+					contents << f.rdbuf();
+					description = contents.str();
+				}
+				else {
+					files.push_back( fs::relative( dirEntry.path(), sourceBase, err ) );
+				}
+			}
+		}
+	}
+	if ( files.empty() )
+		return;
+
+	const std::string target = targetBase.string();
+	const int ret = UI_dialog( "Install Map Developer's Files", 640, 520, [&](){
+		ImGui::TextWrapped( "Would you like to install the following files recommended for fluent map development to %s?", target.c_str() );
+		const float descriptionHeight = description.empty() ? 0 : ImGui::GetContentRegionAvail().y * 0.4f;
+		ImGui::BeginChild( "##files", ImVec2( 0, -descriptionHeight - ImGui::GetFrameHeightWithSpacing() * 2 ), ImGuiChildFlags_Borders );
+		for ( const auto& file : files )
+			ImGui::TextUnformatted( file.string().c_str() );
+		ImGui::EndChild();
+		if ( !description.empty() ) {
+			ImGui::TextUnformatted( ".description" );
+			ImGui::InputTextMultiline( "##description", description.data(), description.size() + 1,
+			                           ImVec2( -FLT_MIN, descriptionHeight - ImGui::GetTextLineHeightWithSpacing() ), ImGuiInputTextFlags_ReadOnly );
+		}
+		return okCancel();
+	}, eIDCANCEL );
+	if ( ret != eIDOK )
+		return;
+
+	enum { Yes, YesToAll, No, NoToAll, Abort };
+	int overwrite = Yes;
+	std::size_t copied = 0;
+	for ( const auto& file : files ) {
+		const auto source = sourceBase / file;
+		const auto destination = targetBase / file;
+		std::error_code err;
+		if ( ( fs::exists( destination, err ) || err ) && overwrite != YesToAll ) {
+			if ( overwrite == NoToAll )
+				continue;
+			overwrite = ask( "File exists", "File \"" + destination.string() + "\" exists.\nOverwrite it?",
+			                 { "Yes", "Yes to All", "No", "No to All", "Abort" }, Abort );
+			if ( overwrite == Abort )
+				break;
+			if ( overwrite == No || overwrite == NoToAll )
+				continue;
+		}
+		const auto copyFile = [&](){
+			if ( fs::exists( destination, err ) ) {
+				if ( !fs::remove( destination, err ) )
+					return false;
+			}
+			else if ( err ) {
+				return false;
+			}
+			fs::create_directories( destination.parent_path(), err );
+			if ( err )
+				return false;
+			return fs::copy_file( source, destination, fs::copy_options::none, err );
+		};
+		bool abort = false, ignore = false;
+		while ( !copyFile() ) {
+			const int answer = ask( "Fail", "Failed to write \"" + destination.string() + "\"\n" + err.message(),
+			                        { "Retry", "Ignore", "Abort" }, 2 );
+			if ( answer == 1 ) { ignore = true; break; }
+			if ( answer == 2 ) { abort = true; break; }
+		}
+		if ( abort )
+			break;
+		if ( ignore )
+			continue;
+		++copied;
+	}
+
+	if ( copied == files.size() )
+		ui_messageBox( "All files have been copied.", "Great Success!" );
+	else if ( copied != 0 )
+		ui_messageBox( StringStream<64>( copied, '/', files.size(), " files have been copied." ), "Moderate Success!" );
+	else
+		ui_messageBox( "No files have been copied.", "Boo!" );
 }
