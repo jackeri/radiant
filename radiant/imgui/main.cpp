@@ -230,6 +230,9 @@ bool UI_runModal( const std::function<bool()>& done ){
 	while ( !done() ) {
 		glfwWaitEventsTimeout( 0.1 );
 		UI_frame();
+		runPostedCalls(); // a dialog's contents can open another dialog
+		if ( g_terminate ) // the dialogs see the closed window and cancel
+			glfwSetWindowShouldClose( g_window, GLFW_TRUE );
 	}
 	UI_requestFrame();
 	return true;

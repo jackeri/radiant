@@ -453,12 +453,13 @@ struct Modal
 	std::function<int()> body = {}; ///< draws the contents of a dialog, in place of text and buttons
 	float width = 0, height = 0;     ///< first size of a dialog
 };
-Modal* g_modal = nullptr;
+/// the open dialogs, the last on top: a dialog can open another (by UI_postCall from its contents)
+std::vector<Modal*> g_modals;
 
 int runModal( Modal& modal ){
-	g_modal = &modal;
+	g_modals.push_back( &modal );
 	const bool ran = UI_runModal( [&modal](){ return modal.result != 0; } );
-	g_modal = nullptr;
+	g_modals.pop_back();
 	if ( !ran ) {
 		globalWarningStream() << "No window for the dialog \"" << modal.title << "\": " << modal.text << '\n';
 		return modal.cancelValue;
@@ -466,10 +467,12 @@ int runModal( Modal& modal ){
 	return modal.result;
 }
 
-void Modal_draw(){
-	if ( g_modal == nullptr )
+/// draws dialog \p level, the ones above it inside it (ImGui stacks modal popups by nesting)
+void drawModal( std::size_t level ){
+	if ( level >= g_modals.size() )
 		return;
-	Modal& modal = *g_modal;
+	Modal& modal = *g_modals[level];
+	const bool top = level + 1 == g_modals.size();
 	const auto id = StringStream( modal.title, "##modal" );
 	if ( !ImGui::IsPopupOpen( id ) )
 		ImGui::OpenPopup( id );
@@ -478,7 +481,10 @@ void Modal_draw(){
 		ImGui::SetNextWindowSize( ImVec2( modal.width, modal.height ), ImGuiCond_FirstUseEver );
 		bool open = true;
 		if ( ImGui::BeginPopupModal( id, &open ) ) {
-			modal.result = modal.body();
+			const int result = modal.body();
+			if ( top )
+				modal.result = result;
+			drawModal( level + 1 );
 			if ( modal.result != 0 )
 				ImGui::CloseCurrentPopup();
 			ImGui::EndPopup();
@@ -500,14 +506,19 @@ void Modal_draw(){
 				modal.result = modal.buttons[i].value;
 			}
 		}
-		if ( ImGui::IsKeyPressed( ImGuiKey_Escape ) )
+		if ( top && ImGui::IsKeyPressed( ImGuiKey_Escape ) )
 			modal.result = modal.cancelValue;
+		drawModal( level + 1 );
 		if ( modal.result != 0 )
 			ImGui::CloseCurrentPopup();
 		ImGui::EndPopup();
 	}
 	if ( glfwWindowShouldClose( UI_window() ) && modal.result == 0 )
 		modal.result = modal.cancelValue;
+}
+
+void Modal_draw(){
+	drawModal( 0 );
 }
 }
 

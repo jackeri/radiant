@@ -73,6 +73,10 @@ void SurfaceInspector_create();
 /// the surface inspector window, while shown (SurfaceInspector_toggleShown)
 void SurfaceInspector_draw();
 
+// filedialog.cpp
+/// Asks for a folder, starting at \p path; null if cancelled. The path ends with a slash.
+const char* UI_folderDialog( const char* title, const char* path );
+
 // entitylist.cpp
 /// the entity list window, while shown (EntityList_toggleShown)
 void EntityList_draw();

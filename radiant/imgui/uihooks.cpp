@@ -68,9 +68,6 @@ bool MainFrame_mouseButtonsDown(){
 			return true;
 	return false;
 }
-void PathsDialog_run(){
-	notYet( "Engine path dialog (set EnginePath in local.pref)" );
-}
 void MainFrame_constructUI(){
 }
 void ModelBrowser_ToggleShow(){ notYet( "Model browser" ); }
@@ -108,14 +105,6 @@ void PluginToolbar_clear(){
 
 void PluginAPI_setDialogs( _QERFuncTable_1& table ){
 	// plugins (Qt) are not loaded by the ImGui editor
-}
-const char* ui_fileDialog( bool open, const char* title, const char* path, const char* pattern, bool want_load, bool want_import, bool want_save ){
-	notYet( "File dialog" );
-	return nullptr;
-}
-bool ui_colorDialog( Vector3& color, const char* title ){
-	notYet( "Colour dialog" );
-	return false;
 }
 bool DoLightIntensityDlg( int *intensity ){
 	notYet( "Light intensity dialog" );

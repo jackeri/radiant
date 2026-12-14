@@ -35,6 +35,7 @@ struct Item
 	Callback<StringArrayRange()> deferredValues;      ///< combo choices known once OpenGL runs
 	bool deferred = false;
 	bool isFloat = false;
+	bool directory = false;                           ///< a path entry browses for a folder
 	double lower = 0, upper = 0;
 	int decimals = 2;
 
@@ -188,8 +189,9 @@ public:
 		item->stringExport = exportCallback;
 		return handle( item );
 	}
-	PreferenceItem* appendPathEntry( const char* name, bool, const StringImportCallback& importCallback, const StringExportCallback& exportCallback ) override {
+	PreferenceItem* appendPathEntry( const char* name, bool browse_directory, const StringImportCallback& importCallback, const StringExportCallback& exportCallback ) override {
 		Item* item = add( Item::Kind::path, name );
+		item->directory = browse_directory;
 		item->stringImport = importCallback;
 		item->stringExport = exportCallback;
 		return handle( item );
@@ -290,9 +292,23 @@ void drawItem( Item& item ){
 		}
 		break;
 	case Item::Kind::entry:
-	case Item::Kind::path:
 		ImGui::InputText( "##text", item.text, sizeof( item.text ) );
 		break;
+	case Item::Kind::path: {
+		const float button = ImGui::CalcTextSize( "..." ).x + ImGui::GetStyle().FramePadding.x * 2;
+		ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x - button - ImGui::GetStyle().ItemInnerSpacing.x );
+		ImGui::InputText( "##text", item.text, sizeof( item.text ) );
+		ImGui::SameLine( 0, ImGui::GetStyle().ItemInnerSpacing.x );
+		if ( ImGui::Button( "..." ) ) {
+			UI_postCall( [p = &item](){ // a dialog over this one
+				const char* path = p->directory ? UI_folderDialog( p->name.c_str(), p->text )
+				                                : ui_fileDialog( true, p->name.c_str(), p->text );
+				if ( path != nullptr )
+					strncpy( p->text, path, sizeof( p->text ) - 1 );
+			} );
+		}
+		break;
+	}
 	case Item::Kind::spinner:
 		if ( item.isFloat ) {
 			const auto format = StringStream<16>( "%.", item.decimals, 'f' );
@@ -423,24 +439,53 @@ void PreferencesDialog_showDialog(){
 
 // ---- game selection ------------------------------------------------------------------------------------
 
-void GameDialog_run(){
-	// the game chosen at startup: the "Game settings" of the global preferences, in their own dialog
+namespace
+{
+/// One page of preferences in a dialog with only OK (the startup dialogs). Without a window yet, the
+/// values stay as they are.
+void runPageDialog( const char* title, const char* frameName, const char* text, void ( *construct )( PreferencesPage& ) ){
 	std::vector<Page> pages;
-	std::swap( pages, g_pages );
+	std::swap( pages, g_pages ); // the preferences dialog's
 	{
-		PreferencesPage page = newPage( "Game", "Game settings", -1 );
-		Global_constructPreferences( page );
-		g_GamesDialog.CreateGlobalFrame( page, true );
+		PreferencesPage page = newPage( frameName, frameName, -1 );
+		construct( page );
 	}
 	readAll();
-	const bool ran = UI_dialog( "Global Preferences", 500, 250, [](){
+	UI_dialog( title, 560, 260, [text](){
+		if ( text != nullptr )
+			ImGui::TextWrapped( "%s", text );
 		drawPage( g_pages[0] );
 		ImGui::Spacing();
 		return ImGui::Button( "OK", ImVec2( ImGui::GetFontSize() * 6, 0 ) ) ? int( c_ok ) : 0;
-	}, c_ok ) != 0;
-	if ( ran )
-		applyAll();
+	}, c_ok );
+	applyAll();
 	std::swap( pages, g_pages );
+}
+}
+
+void GameDialog_run(){
+	// the game chosen at startup: the "Game settings" of the global preferences
+	runPageDialog( "Global Preferences", "Game settings", nullptr, []( PreferencesPage& page ){
+		Global_constructPreferences( page );
+		g_GamesDialog.CreateGlobalFrame( page, true );
+	} );
+}
+
+void PathsDialog_run(){
+	// first start, or the engine path does not exist
+#if defined( WIN32 )
+	const char* engine = g_pGameDescription->getKeyValue( "engine_win32" );
+#elif defined( __APPLE__ )
+	const char* engine = g_pGameDescription->getKeyValue( "engine_macos" );
+#else
+	const char* engine = g_pGameDescription->getKeyValue( "engine_linux" );
+#endif
+	// gamepacks need not name an executable for every platform
+	static CopiedString s_text;
+	s_text = string_empty( engine )
+	         ? StringStream( "Select directory, where game executable sits" ).c_str()
+	         : StringStream( "Select directory, where game executable sits (typically ", Quoted( engine ), ")" ).c_str();
+	runPageDialog( "Engine Path Configuration", "Path settings", s_text.c_str(), Paths_constructPreferences );
 }
 
 void Game_constructPreferences( PreferencesPage& page ){

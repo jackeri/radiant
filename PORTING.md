@@ -227,8 +227,16 @@ Done:
   restart if needed (as Qt); Clean resets the preferences and quits. The game selection at startup
   (`GameDialog_run`) shows the "Game settings" page. The mod selection (Game page: base game, known mod,
   custom fs_game with a list of the engine path's directories) moved without UI to `gamecombo.h/.cpp`,
-  used by the Qt page too. Differences: path entries have no browse button (no ImGui file dialog yet),
-  the window layout choice shows names instead of pictures.
+  used by the Qt page too. The engine path dialog (first start, missing engine path) shows the "Path
+  settings". Differences: the window layout choice shows names instead of pictures.
+- File, folder and colour dialogs (`radiant/imgui/filedialog.cpp`), drawn with ImGui over
+  std::filesystem (no native dialog: no new dependency). Filters as in Qt: the module file types of the
+  requested type ("All supported formats" first when opening) or the explicit "*.ext" patterns; a name
+  without extension gets the chosen filter's; another extension is refused; saving over a file asks
+  first. Places: home, engine path, editor folder; the path field takes a typed folder. Hidden files
+  are not listed. Path preferences have a browse button. The colour dialog is ImGui's colour picker.
+- Dialogs stack: a dialog's contents can open another one with UI_postCall (posted calls run in the
+  dialog loop; ImGui modal popups are drawn nested). SIGTERM cancels open dialogs, then quits.
 
 ### Phase 4: plugins and removing Qt
 
