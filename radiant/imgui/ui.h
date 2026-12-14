@@ -50,6 +50,18 @@ constexpr const char* UI_appName = "Radiant";
 /// the application's icon (Dock icon on macOS, window icon elsewhere), from bitmaps/radiant.ico as Qt's
 void AppIcon_set( struct GLFWwindow* window );
 
+// openfiles.cpp: maps dropped on the window, or (macOS) opened from Finder and the Dock
+/// before glfwInit (macOS: receives the maps the system opens with the editor)
+void OpenFiles_install();
+/// after the main window is made: maps dropped on it
+void OpenFiles_installDrop( struct GLFWwindow* window );
+/// before Startup_openMap: a map that launched the editor is opened in place of the last one
+void OpenFiles_takeStartupMap();
+/// in the main loop, outside frames: opens a received map (after the save question)
+void OpenFiles_process();
+/// \p path (if it is a file) goes to the system's recent documents (macOS: the Dock menu)
+void OpenFiles_noteRecent( const char* path );
+
 // main.cpp
 /// ImGui's monospace font (the text editor)
 struct ImFont* UI_monospaceFont();

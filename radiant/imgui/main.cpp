@@ -87,6 +87,7 @@ void runPostedCalls(){
 
 bool createWindow(){
 	glfwSetErrorCallback( glfwError );
+	OpenFiles_install(); // before glfwInit, where a map that launched the editor arrives (macOS)
 #ifdef GLFW_COCOA_CHDIR_RESOURCES
 	glfwInitHint( GLFW_COCOA_CHDIR_RESOURCES, GLFW_FALSE ); // in the bundle: keep the working folder (relative map paths)
 #endif
@@ -110,6 +111,7 @@ bool createWindow(){
 	glfwMakeContextCurrent( g_window );
 	glfwSwapInterval( 1 );
 	AppIcon_set( g_window );
+	OpenFiles_installDrop( g_window );
 
 	const int missing = g_glFunctions.load(
 		[]( const char* name ) -> void* {
@@ -284,10 +286,12 @@ int main( int argc, char* argv[] ){
 	g_pParentWnd = new MainFrame();
 	glContextCreated();
 
+	OpenFiles_takeStartupMap();
 	Startup_openMap();
 
 	while ( !glfwWindowShouldClose( g_window ) ) {
 		waitAndRunTimers();
+		OpenFiles_process(); // outside a frame: the save question is a dialog
 		if ( g_framesToDraw > 0 ) {
 			--g_framesToDraw;
 			UI_frame();

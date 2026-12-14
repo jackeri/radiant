@@ -360,12 +360,19 @@ directly through it if a dialog needs more.
   and the icon: the data files stay next to it in `build/install/`, and the core's app path is the
   bundle's folder (`environment.cpp`, which now finds the executable with `_NSGetExecutablePath`; it read
   a missing `/proc/curproc/file` and fell back to argv[0]). GLFW keeps the working folder
-  (`GLFW_COCOA_CHDIR_RESOURCES` off). Maps opened from Finder (open-document events) are not handled:
-  the bundle declares no document types. Windows: `radiant-imgui.exe` is a GUI program
+  (`GLFW_COCOA_CHDIR_RESOURCES` off). Windows: `radiant-imgui.exe` is a GUI program
   (`WIN32_EXECUTABLE`; MSVC links with `/ENTRY:mainCRTStartup` to keep `main`) with the icon as resource
   `GLFW_ICON` (`setup/windows/radiant-imgui.rc.in`), which GLFW's windows take too; not built or tested
   here (no Windows machine). Linux: the window icon from `bitmaps/radiant.ico` (`radiant/imgui/appicon.cpp`,
   `glfwSetWindowIcon`, decoded with stb_image).
+- Maps opened from outside (`radiant/imgui/openfiles.cpp`): a .map dropped on the window opens it (all
+  systems; GLFW's drop callback). macOS: the bundle declares .map documents (`Info.plist`: document type
+  and the imported type `local.radiant-imgui.map`), so Finder's double click and Open With, a map dropped
+  on the Dock icon and the Dock menu's recent maps open it. GLFW's application delegate gets an
+  `application:openURLs:` method (Objective-C runtime) before `glfwInit`, where the maps that launch the
+  editor arrive; such a map is opened in place of the last map; later ones after the save question, as
+  Recent Files. Maps loaded, renamed or saved go to the system's recent documents (NSDocumentController,
+  the Dock menu). Qt: none of this (its file opening is the command line).
 - A map path on the command line is made absolute (both editors): a relative one was refused ("map path
   is not fully qualified").
 - Clipper cursor: in clipper mode the pointer is a hand over the camera and the 2D view, as Qt.
