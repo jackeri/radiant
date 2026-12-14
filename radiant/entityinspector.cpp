@@ -76,34 +76,7 @@
 
 #include "select.h"
 
-namespace
-{
-typedef std::map<CopiedString, CopiedString> KeyValues;
-KeyValues g_selectedKeyValues;
-KeyValues g_selectedDefaultKeyValues;
-}
-
-const char* SelectedEntity_getValueForKey( const char* key ){
-	{
-		KeyValues::const_iterator i = g_selectedKeyValues.find( key );
-		if ( i != g_selectedKeyValues.end() ) {
-			return ( *i ).second.c_str();
-		}
-	}
-	{
-		KeyValues::const_iterator i = g_selectedDefaultKeyValues.find( key );
-		if ( i != g_selectedDefaultKeyValues.end() ) {
-			return ( *i ).second.c_str();
-		}
-	}
-	return "";
-}
-
-void Scene_EntitySetKeyValue_Selected_Undoable( const char* key, const char* value ){
-	const auto command = StringStream( "entitySetKeyValue -key ", Quoted( key ), " -value ", Quoted( value ) );
-	UndoableCommand undo( command );
-	Scene_EntitySetKeyValue_Selected( key, value );
-}
+#include "entityinspectorcore.h"
 
 
 class KeyValueValidator : public QValidator
@@ -310,34 +283,6 @@ public:
 	}
 };
 
-const char* browse_sound( QWidget* parent, const char* filepath ){
-	StringOutputStream buffer( 256 );
-
-	if( !string_empty( filepath ) ){
-		const char* root = GlobalFileSystem().findFile( filepath );
-		if( !string_empty( root ) && file_is_directory( root ) )
-			buffer << root << filepath;
-	}
-	if( buffer.empty() ){
-		buffer << g_qeglobals.m_userGamePath << "sound/";
-
-		if ( !file_readable( buffer ) ) {
-			// just go to fsmain
-			buffer( g_qeglobals.m_userGamePath );
-		}
-	}
-
-	const char* filename = file_dialog( parent, true, "Open Sound File", buffer, "sound" );
-	if ( filename != 0 ) {
-		const char* relative = path_make_relative( filename, GlobalFileSystem().findRoot( filename ) );
-		if ( relative == filename ) {
-			globalWarningStream() << "WARNING: could not extract the relative path, using full path instead\n";
-		}
-		return relative;
-	}
-	return filename;
-}
-
 class SoundAttribute final : public EntityAttribute
 {
 	const CopiedString m_key;
@@ -365,7 +310,7 @@ public:
 	}
 	typedef MemberCaller<SoundAttribute, void(), &SoundAttribute::update> UpdateCaller;
 	void browse(){
-		const char *filename = browse_sound( m_entry->window(), m_entry->text().toLatin1().constData() );
+		const char *filename = EntityInspector_browseSound( m_entry->text().toLatin1().constData() );
 
 		if ( filename != 0 ) {
 			m_entry->setText( filename );
@@ -375,9 +320,6 @@ public:
 };
 
 
-inline double angle_normalised( double angle ){
-	return float_mod( angle, 360.0 );
-}
 #include "camwindow.h"
 class CamAnglesButton
 {
@@ -387,10 +329,7 @@ public:
 	QPushButton* m_button;
 	CamAnglesButton( const ApplyCallback& apply ) : m_apply( apply ), m_button( new QPushButton( "<-cam" ) ){
 		QObject::connect( m_button, &QAbstractButton::clicked, [this](){
-			Vector3 angles( Camera_getAngles( *g_pParentWnd->GetCamWnd() ) );
-			if( !string_equal( GlobalRadiant().getRequiredGameDescriptionKeyValue( "entities" ), "quake" ) ) /* stupid quake bug */
-				angles[0] = -angles[0];
-			m_apply( angles );
+			m_apply( EntityInspector_cameraAngles() );
 		} );
 	}
 };
@@ -756,61 +695,6 @@ void GlobalEntityAttributes_clear(){
 	g_entityAttributes.clear();
 }
 
-class GetKeyValueVisitor : public Entity::Visitor
-{
-	KeyValues& m_keyvalues;
-public:
-	GetKeyValueVisitor( KeyValues& keyvalues )
-		: m_keyvalues( keyvalues ){
-	}
-
-	void visit( const char* key, const char* value ) override {
-		m_keyvalues.insert( KeyValues::value_type( CopiedString( key ), CopiedString( value ) ) );
-	}
-};
-
-void Entity_GetKeyValues( const Entity& entity, KeyValues& keyvalues, KeyValues& defaultValues ){
-	GetKeyValueVisitor visitor( keyvalues );
-
-	entity.forEachKeyValue( visitor );
-
-	for ( const auto& [ key, value ] : entity.getEntityClass().m_attributes )
-	{
-		defaultValues.insert( KeyValues::value_type( key, value.m_value ) );
-	}
-}
-
-void Entity_GetKeyValues_Selected( KeyValues& keyvalues, KeyValues& defaultValues ){
-	class EntityGetKeyValues : public SelectionSystem::Visitor
-	{
-		KeyValues& m_keyvalues;
-		KeyValues& m_defaultValues;
-		mutable std::set<Entity*> m_visited;
-	public:
-		EntityGetKeyValues( KeyValues& keyvalues, KeyValues& defaultValues )
-			: m_keyvalues( keyvalues ), m_defaultValues( defaultValues ){
-		}
-		void visit( scene::Instance& instance ) const override {
-			Entity* entity = Node_getEntity( instance.path().top() );
-			if ( entity == 0 && instance.path().size() != 1 ) {
-				entity = Node_getEntity( instance.path().parent() );
-			}
-			if ( entity != 0 && m_visited.insert( entity ).second ) {
-				Entity_GetKeyValues( *entity, m_keyvalues, m_defaultValues );
-			}
-		}
-	} visitor( keyvalues, defaultValues );
-	GlobalSelectionSystem().foreachSelected( visitor );
-}
-
-const char* keyvalues_valueforkey( KeyValues& keyvalues, const char* key ){
-	KeyValues::iterator i = keyvalues.find( CopiedString( key ) );
-	if ( i != keyvalues.end() ) {
-		return ( *i ).second.c_str();
-	}
-	return "";
-}
-
 // required to store EntityClass* in QVariant
 Q_DECLARE_METATYPE( EntityClass* )
 class EntityClassListStoreAppend : public EntityClassVisitor
@@ -1018,31 +902,21 @@ void EntityInspector_applySpawnflags(){
 		f |= v << spawn_table[i];
 	}
 
-	char value[32] = {};
-	if( f != 0 )
-		sprintf( value, "%i", f );
-
-	{
-		const auto command = StringStream<64>( "entitySetSpawnflags -flags ", f );
-		UndoableCommand undo( command );
-
-		Scene_EntitySetKeyValue_Selected( "spawnflags", value );
-	}
+	EntityInspector_setSpawnflags( f );
 }
 
 
 void EntityInspector_updateKeyValues(){
-	g_selectedKeyValues.clear();
-	g_selectedDefaultKeyValues.clear();
-	Entity_GetKeyValues_Selected( g_selectedKeyValues, g_selectedDefaultKeyValues );
+	SelectedEntity_updateKeyValues();
 
-	EntityInspector_setEntityClass( GlobalEntityClassManager().findOrInsert( keyvalues_valueforkey( g_selectedKeyValues, "classname" ), false ) );
+	const auto classname = SelectedEntity_keyValues().find( "classname" );
+	EntityInspector_setEntityClass( GlobalEntityClassManager().findOrInsert( classname != SelectedEntity_keyValues().end() ? classname->second.c_str() : "", false ) );
 
 	EntityInspector_updateSpawnflags();
 
 	g_entprops_store->clear();
 	// Walk through list and add pairs
-	for ( const auto&[ key, value ] : g_selectedKeyValues )
+	for ( const auto&[ key, value ] : SelectedEntity_keyValues() )
 	{
 		g_entprops_store->addTopLevelItem( new QTreeWidgetItem( { key.c_str(), value.c_str() } ) );
 	}
@@ -1079,35 +953,13 @@ void EntityInspector_applyKeyValue(){
 	const auto key = g_entityKeyEntry->text().toLatin1();
 	const auto value = g_entityValueEntry->text().toLatin1();
 
-	// TTimo: if you change the classname to worldspawn you won't merge back in the structural brushes but create a parasite entity
-//	if ( !strcmp( key.c_str(), "classname" ) && !strcmp( value.c_str(), "worldspawn" ) ) {
-//		qt_MessageBox( g_entityKeyEntry->window(), "Cannot change \"classname\" key back to worldspawn." );
-//		return;
-//	}
-
-	// avoid empty key name; empty value is okay: deletes key
-	if( key.isEmpty() )
-		return;
-
-	if ( string_equal( key.constData(), "classname" ) ) {
-		Scene_EntitySetClassname_Selected( value.constData() );
-	}
-	else
-	{
-		Scene_EntitySetKeyValue_Selected_Undoable( key.constData(), value.constData() );
-	}
+	EntityInspector_setKeyValue( key.constData(), value.constData() );
 }
 
 void EntityInspector_clearKeyValue(){
 	// Get current selection text
 	if( const auto *item = g_entprops_store->currentItem() ){
-		const auto key = item->text( 0 ).toLatin1();
-
-		if ( !string_equal( key.constData(), "classname" ) ) {
-			const auto command = StringStream<64>( "entityDeleteKey -key ", key.constData() );
-			UndoableCommand undo( command );
-			Scene_EntitySetKeyValue_Selected( key.constData(), "" );
-		}
+		EntityInspector_deleteKey( item->text( 0 ).toLatin1().constData() );
 	}
 }
 
@@ -1126,18 +978,6 @@ protected:
 	}
 }
 g_EntityProperties_keypress;
-
-void EntityInspector_clearAllKeyValues(){
-	UndoableCommand undo( "entityClear" );
-
-	// remove all keys except classname and origin
-	for ( const auto&[ key, value ] : g_selectedKeyValues )
-	{
-		if ( !string_equal( key.c_str(), "classname" ) && !string_equal( key.c_str(), "origin" ) ) {
-			Scene_EntitySetKeyValue_Selected( key.c_str(), "" );
-		}
-	}
-}
 
 // =============================================================================
 // callbacks

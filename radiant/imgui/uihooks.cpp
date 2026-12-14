@@ -73,7 +73,6 @@ void PathsDialog_run(){
 }
 void MainFrame_constructUI(){
 }
-void EntityInspector_ToggleShow(){ notYet( "Entity inspector" ); }
 void ModelBrowser_ToggleShow(){ notYet( "Model browser" ); }
 void LayersBrowser_ToggleShow(){ notYet( "Layers" ); }
 void MainFrame_toggleFullscreen(){ notYet( "Fullscreen" ); }
@@ -178,25 +177,7 @@ void ModelBrowser_updateScrollbar( int max, int value, int page ){
 void ModelBrowser_treeChanged( const ModelFS& root ){
 }
 
-GraphTreeModel* graph_tree_model_new(){
-	return nullptr;
-}
-void graph_tree_model_delete( GraphTreeModel* model ){
-}
-void graph_tree_model_insert( GraphTreeModel* model, const scene::Instance& instance ){
-}
-void graph_tree_model_erase( GraphTreeModel* model, const scene::Instance& instance ){
-}
 
-void EntityInspector_construct(){
-}
-void EntityInspector_destroy(){
-}
-void EntityList_Construct(){
-}
-void EntityList_Destroy(){
-}
-void EntityList_toggleShown(){ notYet( "Entity list" ); }
 void GroupDialog_Construct(){
 }
 void GroupDialog_Destroy(){

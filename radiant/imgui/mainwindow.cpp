@@ -278,8 +278,8 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	user_shortcuts_init();
 	register_shortcuts();
 
-	// the entity module calls it on every key change; the entity inspector will redraw from it
-	GlobalEntityCreator().setKeyValueChangedFunc( [](){ UI_requestFrame(); } );
+	// the entity module calls its key changed function on every key change (unset: crash)
+	EntityInspector_create();
 
 	m_pCamWnd = CamWnd_new();
 	CamWnd_setWindow( *m_pCamWnd, &g_camWindow );
@@ -568,6 +568,7 @@ void MainWindow_draw(){
 			ImGuiID rightTop, rightBottom;
 			ImGui::DockBuilderSplitNode( right, ImGuiDir_Up, 0.7f, &rightTop, &rightBottom );
 			ImGui::DockBuilderDockWindow( "###Textures", rightTop );
+			ImGui::DockBuilderDockWindow( "Entity Inspector", rightTop );
 			ImGui::DockBuilderDockWindow( "Console", rightBottom );
 			ImGui::DockBuilderFinish( dockspace );
 		}
@@ -577,6 +578,8 @@ void MainWindow_draw(){
 		g_camWindow.draw();
 		g_xyWindow.draw();
 		TextureWindow_draw();
+		EntityInspector_draw();
+		EntityList_draw();
 	}
 	Console_draw();
 

@@ -31,6 +31,8 @@ std::map<Shortcut, Callback<void()>> g_keyDown;
 std::map<Shortcut, Callback<void()>> g_keyUp;
 /// keys of key events held down, whose key up handler is due
 std::set<ImGuiKey> g_heldKeys;
+/// keys an ImGui panel takes: reserved during a frame, kept from the shortcuts in the next one
+std::set<ImGuiKey> g_reservedKeys, g_reservedNow;
 
 struct KeyMapping
 {
@@ -140,8 +142,13 @@ void Shortcuts_releaseAll(){
 					up->second();
 }
 
+void Shortcuts_reserveKey( int key ){
+	g_reservedNow.insert( ImGuiKey( key ) );
+}
+
 void Shortcuts_frame(){
 	const ImGuiIO& io = ImGui::GetIO();
+	g_reservedKeys = std::exchange( g_reservedNow, {} );
 
 	// key ups: also while typing, so that no movement goes on
 	for ( auto it = g_heldKeys.begin(); it != g_heldKeys.end(); ) {
@@ -177,6 +184,9 @@ void Shortcuts_frame(){
 				continue; // auto-repeat too
 			}
 		}
+
+		if ( g_reservedKeys.contains( mapping.imgui ) )
+			continue;
 
 		// keyboard navigation of an ImGui window (not the views) keeps its keys
 		if ( io.NavActive && isNavigationKey( mapping.imgui ) && !io.KeyCtrl && !io.KeyAlt && !io.KeySuper )

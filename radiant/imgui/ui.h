@@ -44,6 +44,8 @@ std::string Shortcut_displayText( const class Shortcut& shortcut );
 void Shortcuts_frame();
 /// releases the held keys of key events (the window lost the focus)
 void Shortcuts_releaseAll();
+/// a panel takes \p key (an ImGuiKey) in this frame: it is no shortcut in the next frame
+void Shortcuts_reserveKey( int key );
 
 // texturebrowser.cpp
 /// the texture browser window: made after the views, destroyed before them
@@ -51,3 +53,13 @@ void TextureWindow_construct();
 void TextureWindow_destroy();
 void TextureWindow_draw();
 void TextureWindow_focusLost();
+
+// entityinspector.cpp
+void EntityInspector_create();
+void EntityInspector_draw();
+/// the selection or a key of an entity changed: the inspector reads the key values again
+void EntityInspector_keyValueChanged();
+
+// entitylist.cpp
+/// the entity list window, while shown (EntityList_toggleShown)
+void EntityList_draw();

@@ -171,7 +171,8 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
 
 Texture browser, entity inspector and entity list, compile menu and output (leaks, errors), surface
 inspector, patch inspector, preferences, layers, find/replace and the remaining dialogs (`qtdialogs.cpp`, formerly `gtkdlgs.cpp`).
-Each one is replaced, then its Qt code is deleted.
+Each one is replaced; its Qt code is deleted only once the ImGui version is fully featured and the user has
+confirmed that it looks correct (until then the Qt editor stays complete, as the reference and fallback).
 
 Done:
 - Texture browser (`radiant/imgui/texturebrowser.cpp`): one window with a resizable left pane (View menu,
@@ -180,11 +181,26 @@ Done:
   and info, select textured, recent and shader's folders), the tags list (assign check boxes, multiple
   selection with Cmd, double click searches, inline rename, its menu on right click) and the tag commands.
   The View and Tags menus moved to the core (`TextureBrowser_constructViewMenu/TagsMenu`, through `Menu`).
-  A view can now be drawn inside another ImGui window (`ImGuiViewWindow::drawView`). The Qt texture
-  browser stays until the Qt editor is removed. Differences: a directory opens on a single click (Qt:
+  A view can now be drawn inside another ImGui window (`ImGuiViewWindow::drawView`). Not yet
+  confirmed by the user; the Qt texture browser stays. Differences: a directory opens on a single click (Qt:
   activation, a double click on macOS); the filter does not take the keyboard when the pointer is over it;
   the left pane width is not saved; the Find/Replace button comes with that dialog. Shader info is a
   message box.
+- Entity inspector (`radiant/imgui/entityinspector.cpp`): class list with a filter (double click sets the
+  class), class description with highlighted "key :" names, spawnflags, key/value list (Delete removes the
+  selected key), key and value entries (Return in the key goes to the value, Return there applies), select
+  by key/value, Clear All, Delete Key, select targeting/connected/targets, AutoFocus, and an editor per class
+  attribute (bool, text, angle, direction, angles, vector, colour/model/sound with "...", list). Edits apply
+  when an entry is left (Return, Tab, a click elsewhere); Escape cancels. The editing without UI moved to
+  the core (`entityinspectorcore.cpp`: selected key values, undoable set/delete/clear/spawnflags, camera
+  angles, sound browse, attribute types), used by the Qt inspector too. Not yet: completion of shader and
+  texture names; the colour and file dialogs are still missing (phase 3). The sizes of the parts are not
+  saved. Shortcuts: a panel can keep a key from them (`Shortcuts_reserveKey`).
+- Entity list (`radiant/imgui/entitylist.cpp`): the scene tree sorted by name (`radiant/graphtree.h`,
+  moved out of the Qt `treemodel.cpp`), filter with match mode (preference `EntListSearchFromStart`),
+  AutoFocus, long primitive lists clipped. A click selects that node alone (Qt: deselects only what the
+  list had selected), Cmd+click adds or removes it; no Shift range. Entities with selected primitives are
+  shown in the accent colour.
 
 ### Phase 4: plugins and removing Qt
 
