@@ -47,6 +47,14 @@ std::string Shortcut_displayText( const class Shortcut& shortcut );
 void Toolbar_create();
 void Toolbar_destroy();
 void Toolbar_draw();
+/// the icons are made again (the theme changed)
+void Toolbar_iconsChanged();
+
+// theme.cpp
+/// sets ImGui's colours of the chosen GUI theme
+void Theme_apply();
+/// the theme uses the icons for light backgrounds
+bool Theme_lightIcons();
 
 // shortcuts.cpp
 /// runs the shortcuts and key events of the keys pressed and released in this frame

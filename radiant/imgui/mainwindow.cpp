@@ -229,6 +229,8 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 		                        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle );
 		const bool hovered = ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByActiveItem );
 		m_hovered = hovered;
+		if ( hovered && m_clipperCursor && !m_frozen )
+			ImGui::SetMouseCursor( ImGuiMouseCursor_Hand );
 		ImGui::GetWindowDrawList()->AddImage( ImTextureRef( ImTextureID( m_fbo.texture() ) ), pos, ImVec2( pos.x + size.x, pos.y + size.y ),
 		                                      ImVec2( 0, 1 ), ImVec2( 1, 0 ) ); // GL textures are bottom up
 
@@ -294,6 +296,11 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 
 static ImGuiViewWindow g_camWindow( "Camera" );
 static ImGuiViewWindow g_xyWindow( "2D View" );
+
+void ClipperViews_setCursor( bool isClipper ){
+	g_camWindow.m_clipperCursor = g_xyWindow.m_clipperCursor = isClipper;
+	UI_requestFrame();
+}
 // ---- MainFrame -----------------------------------------------------------------------------------------
 
 namespace

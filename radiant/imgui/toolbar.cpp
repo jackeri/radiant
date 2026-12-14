@@ -28,8 +28,11 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
+#include <iterator>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #define NANOSVG_IMPLEMENTATION
@@ -55,6 +58,14 @@ struct Icon
 };
 std::map<CopiedString, Icon> g_icons;
 
+bool file_read( const char* path, std::string& text ){
+	std::ifstream file( path, std::ios::binary );
+	if ( !file )
+		return false;
+	text.assign( std::istreambuf_iterator<char>( file ), std::istreambuf_iterator<char>() );
+	return true;
+}
+
 /// the icon \p name (any extension; the .svg of the bitmaps folders) as a texture of \p pixels square; 0 if
 /// there is none
 GLuint Icon_texture( const char* name, int pixels ){
@@ -64,8 +75,14 @@ GLuint Icon_texture( const char* name, int pixels ){
 
 	NSVGimage* image = nullptr;
 	for ( const char* folder : { "bitmaps/", "plugins/bitmaps/" } ) {
-		const auto path = StringStream( AppPath_get(), folder, PathExtensionless( name ), ".svg" );
-		if ( file_exists( path ) && ( image = nsvgParseFromFile( path, "px", 96 ) ) != nullptr )
+		std::string svg;
+		if ( !file_read( StringStream( AppPath_get(), folder, PathExtensionless( name ), ".svg" ), svg ) )
+			continue;
+		if ( Theme_lightIcons() ) // the colours Qt's light icons change (Bitmaps_generateLight)
+			for ( const auto [from, to] : { std::pair{ "#c0c0c0", "#808080" }, { "#8E8E8F", "#656565" }, { "#f2d230", "#ccb128" } } )
+				for ( std::size_t i = 0; ( i = svg.find( from, i ) ) != std::string::npos; i += strlen( to ) )
+					svg.replace( i, strlen( from ), to );
+		if ( ( image = nsvgParse( svg.data(), "px", 96 ) ) != nullptr ) // nsvgParse changes the text
 			break;
 	}
 	if ( image == nullptr || image->width <= 0 || image->height <= 0 ) {
@@ -199,11 +216,15 @@ void Toolbar_create(){
 	PluginToolbar_construct( plugins );
 }
 
-void Toolbar_destroy(){
+void Toolbar_iconsChanged(){
 	for ( auto& [name, icon] : g_icons )
 		if ( icon.texture != 0 )
 			gl().glDeleteTextures( 1, &icon.texture );
 	g_icons.clear();
+}
+
+void Toolbar_destroy(){
+	Toolbar_iconsChanged();
 }
 
 void Toolbar_draw(){

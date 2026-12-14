@@ -129,7 +129,7 @@ bool createWindow(){
 	g_iniPath = StringStream( SettingsPath_get(), "imgui.ini" );
 	io.IniFilename = g_iniPath.c_str();
 
-	ImGui::StyleColorsDark();
+	Theme_apply();
 	if ( const auto font = StringStream( AppPath_get(), "bitmaps/MyriadPro-Regular.ttf" ); file_exists( font ) ) {
 		io.Fonts->AddFontFromFileTTF( font, 16.f );
 	}

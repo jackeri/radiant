@@ -46,6 +46,7 @@ public:
 	bool m_focusRequested = false;
 	bool m_focused = false;
 	bool m_hovered = false;   ///< the pointer is over the view
+	bool m_clipperCursor = false; ///< the pointer is a hand over the view (clipper mode, as Qt)
 	unsigned m_buttonsCaptured = 0; ///< buttons pressed over the view: their motion and release go to it
 	bool m_frozen = false;
 	bool m_frozenThisFrame = false; ///< ignore the motion of the frame the pointer was frozen in

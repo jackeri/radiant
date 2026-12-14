@@ -57,7 +57,7 @@ public:
 	}
 	void addCommand( const char* mnemonic, const char* commandName, Check check ) override;
 	void addToggle( const char* mnemonic, const char* toggleName ) override;
-	void addCallback( const char* mnemonic, const Callback<void()>& callback ) override;
+	void addCallback( const char* mnemonic, const Callback<void()>& callback, Check check ) override;
 	void addLabel( const char* text ) override;
 	void addColour( const char* mnemonic, const Callback<Vector3()>& getColour, const Callback<void()>& callback ) override;
 	Menu* addMenu( const char* mnemonic ) override;
@@ -80,7 +80,7 @@ public:
 	Menu* addMenu( const char* mnemonic ) override;
 	void addCommand( const char* mnemonic, const char* commandName, Check check ) override;
 	void addToggle( const char* mnemonic, const char* toggleName ) override;
-	void addCallback( const char* mnemonic, const Callback<void()>& callback ) override;
+	void addCallback( const char* mnemonic, const Callback<void()>& callback, Check check ) override;
 	void addLabel( const char* text ) override;
 	void addColour( const char* mnemonic, const Callback<Vector3()>& getColour, const Callback<void()>& callback ) override;
 	void addSeparator() override;

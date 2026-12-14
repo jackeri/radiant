@@ -18,7 +18,6 @@
 #include "texwindow.h"
 #include "modelwindow.h"
 #include "treemodel.h"
-#include "theme.h"
 #include "preferences.h"
 #include "entityinspector.h"
 #include "entitylist.h"
@@ -61,8 +60,6 @@ bool MainFrame_mouseButtonsDown(){
 }
 void MainFrame_constructUI(){
 }
-void ClipperViews_setCursor( bool isClipper ){
-}
 
 // ---- views ---------------------------------------------------------------------------------------------
 
@@ -84,15 +81,6 @@ void PluginToolbar_clear(){
 
 void DoShaderInfoDlg( const char* name, const char* filename, const char* title ){
 	ui_messageBox( StringStream( "The selected shader\n", name, "\nis located in file\n", filename ), title );
-}
-
-// ---- preferences ---------------------------------------------------------------------------------------
-
-void theme_construct(){
-}
-void theme_construct_menu( Menu* menu ){
-}
-void theme_registerGlobalPreference( PreferenceSystem& preferences ){
 }
 
 // ---- panels (phase 3) ----------------------------------------------------------------------------------

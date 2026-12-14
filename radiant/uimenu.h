@@ -24,8 +24,8 @@ public:
 	virtual void addCommand( const char* mnemonic, const char* commandName, Check check = Check::none ) = 0;
 	/// Check item for a registered toggle (GlobalToggles_insert), showing its shortcut.
 	virtual void addToggle( const char* mnemonic, const char* toggleName ) = 0;
-	/// Item running a callback, without shortcut.
-	virtual void addCallback( const char* mnemonic, const Callback<void()>& callback ) = 0;
+	/// Item running a callback, without shortcut. \p check makes it a check (radio) item.
+	virtual void addCallback( const char* mnemonic, const Callback<void()>& callback, Check check = Check::none ) = 0;
 	/// Disabled item showing text.
 	virtual void addLabel( const char* text ) = 0;
 	/// Item showing a colour swatch, running a callback.

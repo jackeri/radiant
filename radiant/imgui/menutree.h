@@ -56,8 +56,10 @@ public:
 	void addToggle( const char* mnemonic, const char* toggleName ) override {
 		add( Item::Type::toggle, mnemonic ).name = toggleName;
 	}
-	void addCallback( const char* mnemonic, const Callback<void()>& callback ) override {
-		add( Item::Type::callback, mnemonic ).callback = callback;
+	void addCallback( const char* mnemonic, const Callback<void()>& callback, Check check ) override {
+		Item& item = add( Item::Type::callback, mnemonic );
+		item.callback = callback;
+		item.check = check;
 	}
 	void addLabel( const char* text ) override {
 		add( Item::Type::label ).label = text;
@@ -118,7 +120,7 @@ public:
 				break;
 			}
 			case Item::Type::callback:
-				if ( ImGui::MenuItem( item.label.c_str() ) )
+				if ( ImGui::MenuItem( item.label.c_str(), nullptr, item.check == Check::on ) )
 					MenuTree_runAfterFrame( item.callback );
 				break;
 			case Item::Type::label:

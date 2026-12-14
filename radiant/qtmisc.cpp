@@ -161,9 +161,13 @@ void QtMenu::addToggle( const char* mnemonic, const char* toggleName ){
 	insert( action );
 }
 
-void QtMenu::addCallback( const char* mnemonic, const Callback<void()>& callback ){
+void QtMenu::addCallback( const char* mnemonic, const Callback<void()>& callback, Check check ){
 	auto *action = new QAction( mnemonic, m_menu );
 	QObject::connect( action, &QAction::triggered, callback );
+	if ( check != Check::none ) {
+		action->setCheckable( true );
+		action->setChecked( check == Check::on );
+	}
 	insert( action );
 }
 
@@ -237,7 +241,7 @@ static void QtMenuBar_unsupported(){
 }
 void QtMenuBar::addCommand( const char*, const char*, Check ){ QtMenuBar_unsupported(); }
 void QtMenuBar::addToggle( const char*, const char* ){ QtMenuBar_unsupported(); }
-void QtMenuBar::addCallback( const char*, const Callback<void()>& ){ QtMenuBar_unsupported(); }
+void QtMenuBar::addCallback( const char*, const Callback<void()>&, Check ){ QtMenuBar_unsupported(); }
 void QtMenuBar::addLabel( const char* ){ QtMenuBar_unsupported(); }
 void QtMenuBar::addColour( const char*, const Callback<Vector3()>&, const Callback<void()>& ){ QtMenuBar_unsupported(); }
 void QtMenuBar::addSeparator(){ QtMenuBar_unsupported(); }

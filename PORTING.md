@@ -317,7 +317,12 @@ directly through it if a dialog needs more.
   and `plugins/bitmaps/`, rasterized with nanosvg (vendored, `libs/nanosvg`, approved) for the display's
   pixel density; a button without an icon shows the command's first letters. Differences: one strip
   (Qt: a main and a plugin toolbar, movable); plugin toggle buttons show no state (Qt: checked by clicks
-  only, not by the plugin); the light theme's icons (`bitmaps_light`) are not used.
+  only, not by the plugin). With the Light theme the icons get the darker colours of Qt's light icons,
+  changed in memory (Qt writes `bitmaps_light/` into the settings folder).
+- GUI themes (`radiant/imgui/theme.cpp`, Misc > Theming > GUI Theme): ImGui's Dark (default), Light and
+  Classic styles, kept in the preference `ImGuiTheme` (not Qt's `GUITheme`: Qt's seven themes are style
+  sheets). `Menu::addCallback` gained a check state for the menu's radio items.
+- Clipper cursor: in clipper mode the pointer is a hand over the camera and the 2D view, as Qt.
 
 All plugin dialogs are ported (form in the ImGui editor, the Qt dialog kept for the Qt editor until the
 user confirms the forms; then the Qt code goes):
