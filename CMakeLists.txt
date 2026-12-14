@@ -159,7 +159,7 @@ radiant_static_lib(mathlib SOURCES ${MATHLIB_SOURCES})
 set(RADIANTCORE_SOURCES
 	autosave brush brush_primit brushmanip brushmodule brushnode brushtokens brushxml build camwindow
 	clippertool colors commands console csg eclass eclass_def eclass_doom3 eclass_fgd eclass_xml editor entity entityinspectorcore
-	environment error feedback filetypes filters gamecombo layerops glwidget grid help image mainmenu maintoolbar map modelwindow mru nullmodel parse
+	environment error feedback filetypes filters gamecombo layerops glwidget grid help image mainmenu maintoolbar map modelwindow mru nullmodel parse shadersyntax
 	patch patchmanip patchmodule plugin pluginapi pluginmanager points preferencedictionary preferences qe3 qgl
 	referencecache renderer renderstate scenegraph select selection selection_mtor_clip selection_mtor_drag
 	selection_mtor_rotate selection_mtor_scale selection_mtor_skew selection_mtor_translate selection_mtor_uv
@@ -195,7 +195,7 @@ if(glfw3_FOUND)
 	target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
 
 	add_executable(radiant-imgui radiant/imgui/build.cpp radiant/imgui/commandlist.cpp radiant/imgui/completion.cpp radiant/imgui/main.cpp radiant/imgui/entityinspector.cpp radiant/imgui/entitylist.cpp radiant/imgui/entitymenu.cpp radiant/imgui/filedialog.cpp radiant/imgui/layers.cpp radiant/imgui/mainwindow.cpp radiant/imgui/menus.cpp radiant/imgui/modelbrowser.cpp radiant/imgui/patchdialogs.cpp radiant/imgui/plugins.cpp radiant/imgui/preferences.cpp radiant/imgui/shadereditor.cpp
-		radiant/imgui/shortcuts.cpp radiant/imgui/surfaceinspector.cpp radiant/imgui/theme.cpp radiant/imgui/toolbar.cpp radiant/imgui/tooldialogs.cpp radiant/imgui/texturebrowser.cpp radiant/imgui/uihooks.cpp)
+		radiant/imgui/shortcuts.cpp radiant/imgui/surfaceinspector.cpp radiant/imgui/texteditor.cpp radiant/imgui/theme.cpp radiant/imgui/toolbar.cpp radiant/imgui/tooldialogs.cpp radiant/imgui/texturebrowser.cpp radiant/imgui/uihooks.cpp)
 	target_include_directories(radiant-imgui PRIVATE ${CMAKE_SOURCE_DIR}/radiant)
 	target_link_libraries(radiant-imgui PRIVATE radiantcore imgui)
 else()

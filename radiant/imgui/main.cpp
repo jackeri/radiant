@@ -34,6 +34,7 @@ GLFWwindow* g_window = nullptr;
 GLFunctions g_glFunctions; ///< loaded once the context exists; the core uses them after Startup_core()
 int g_framesToDraw = 2; ///< ImGui needs a few frames to settle after a change (layout, hover...)
 std::vector<std::function<void()>> g_postedCalls;
+ImFont* g_monospaceFont = nullptr;
 CopiedString g_iniPath;
 volatile std::sig_atomic_t g_terminate = 0; ///< SIGTERM: quit as if the window was closed, without asking
 
@@ -133,6 +134,7 @@ bool createWindow(){
 	if ( const auto font = StringStream( AppPath_get(), "bitmaps/MyriadPro-Regular.ttf" ); file_exists( font ) ) {
 		io.Fonts->AddFontFromFileTTF( font, 16.f );
 	}
+	g_monospaceFont = io.Fonts->AddFontDefaultVector(); // after the main font: that one stays the default
 
 	ImGui_ImplGlfw_InitForOpenGL( g_window, true ); // chains to the callbacks above
 	ImGui_ImplOpenGL2_Init();
@@ -180,6 +182,10 @@ void waitAndRunTimers(){
 }
 } // namespace
 
+
+ImFont* UI_monospaceFont(){
+	return g_monospaceFont;
+}
 
 GLFWwindow* UI_window(){
 	return g_window;

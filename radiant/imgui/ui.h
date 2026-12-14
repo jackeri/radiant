@@ -43,6 +43,10 @@ void MainMenu_draw();
 /// shortcut as shown in menus ("Cmd+S" on macOS)
 std::string Shortcut_displayText( const class Shortcut& shortcut );
 
+// main.cpp
+/// ImGui's monospace font (the text editor)
+struct ImFont* UI_monospaceFont();
+
 // toolbar.cpp: the main toolbar and the plugins' buttons under the menu bar
 void Toolbar_create();
 void Toolbar_destroy();

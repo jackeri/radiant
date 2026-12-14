@@ -80,6 +80,9 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
      `PreferenceItem*`; toggle dependencies are `page.connectToggleDependency()`. The page tree is built
      by `PreferencesDialog_constructTree()` through a `PreferenceTree` interface. `CGameDialog` and
      `PrefsDlg` hold only state; the Qt dialogs moved to `preferencedialog.cpp`.
+   - Shader language of the shader editor: `radiant/shadersyntax.cpp` holds the directive tables,
+     templates, colouring per line, completion and manual pages (formerly inside `qtdialogs.cpp`); the
+     Qt editor turns its spans into `QTextCharFormat`s.
    - Compile feedback: `Feedback` (`g_feedback`, formerly `CDbgDlg`) holds the messages and highlight;
      the Qt list window is `feedbackdialog.cpp`.
    - `ToggleItem` (`libs/toggleitem.h`), the import/export callers (`radiant/importexport.h`) and
@@ -271,8 +274,11 @@ Done:
 - Shader file editor (`radiant/imgui/shadereditor.cpp`, texture menu > shader view): scrolled to the shader,
   Save / Cmd+S for files in folders (archives read only), find (Cmd+F, Return, Cmd+G / F3, Shift for
   backwards; ignores case, wraps), asks to save on close or opening another file, external editor command
-  as in Qt. Not ported: syntax highlighting, completion, shader manual links. Return in the find entry
-  moves the focus to the match in the text (ImGui shows a selection only in the active entry).
+  as in Qt. The text is the editor's own widget (`radiant/imgui/texteditor.cpp`, ImGui's monospace font,
+  tabs every 4 characters, no wrap): the Qt colours, line numbers, current line frame, completion list at
+  the cursor (Up/Down, Return/Tab/click, Escape), Cmd+D duplicate, Option+Up/Down move lines, Cmd+X/C
+  without a selection take the whole line, Cmd+wheel zoom, undo/redo; the footer links the current
+  directive's page of `docs/shaderManual`. The cursor does not blink (frames are drawn on events).
 - Install Map Developer's Files (`tooldialogs.cpp`): file list, .description, overwrite and failure
   questions as in Qt; no progress check marks (the copy runs in one go).
 - OpenGL font: the ImGui file dialog (*.ttf *.otf *.ttc), then the size (4..72).

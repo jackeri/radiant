@@ -5,27 +5,34 @@
    text), Return there finds the next match, Cmd+G / F3 the next, with Shift the previous one; searches
    ignore case and wrap around. Closing it or opening another file with unsaved changes asks to save.
    With "external editor" and a Shader Editor Command set, the command opens the file instead.
-   Not ported: the syntax highlighting, completion and links to the shader manual of the Qt editor.
+   The text is drawn by the TextEditor widget (texteditor.cpp) with the shader language of the Qt editor
+   (shadersyntax.cpp): colours, completion of directives, values, texture paths and templates, line
+   numbers; the footer links the current directive's page of the shader manual (docs/shaderManual).
 
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
 
 #include "ui.h"
+#include "texteditor.h"
 
 #include "uidialogs.h"
 #include "ifilesystem.h"
 #include "iarchive.h"
 #include "idatastream.h"
 #include "commandlib.h"
+#include "mainframe.h"
+#include "shadersyntax.h"
+#include "url.h"
 #include "os/file.h"
 #include "string/string.h"
 #include "stream/stringstream.h"
 
 #include "imgui.h"
-#include "imgui_internal.h" // SetScrollY of the text's child window
+#include "imgui_internal.h" // ClearActiveID
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <cstdio>
 #include <string>
 
@@ -38,18 +45,69 @@ struct
 {
 	bool shown = false;
 	bool focusWindow = false;
-	std::string text;
+	TextEditor text;
 	CopiedString filename;
 	bool editable = false;
-	bool modified = false;
-	int cursor = 0;                 ///< of the text entry, while it is active
-	int selectionStart = 0, selectionEnd = 0;
-	int pendingStart = -1, pendingEnd = -1; ///< selection to set once the entry is active
-	bool pendingScrollTop = false;  ///< put the pending selection's line at the top
-	bool focusText = false;
 	bool focusFind = false;
 	char find[256] = "";
+	TexTree texTree; ///< texture paths for completion, read on first use
 } g_editor;
+
+// the colouring state of a line as the widget keeps it: bits 0-15 the depth (from eShaderDepth0), bit 16 comment
+std::uint32_t encode( const ShaderLineState& state ){
+	return std::uint16_t( state.depth - eShaderDepth0 ) | ( state.comment ? 1u << 16 : 0u );
+}
+ShaderLineState decode( std::uint32_t state ){
+	return { short( std::int16_t( state & 0xFFFF ) + eShaderDepth0 ), ( state & ( 1u << 16 ) ) != 0 };
+}
+ImU32 colour( const ShaderColor& c ){
+	return IM_COL32( c.r, c.g, c.b, 255 );
+}
+
+std::uint32_t colourLine( std::string_view line, std::uint32_t state, std::vector<TextSpan>& spans ){
+	static std::vector<ShaderSpan> s_spans;
+	const ShaderLineState end = ShaderSyntax_highlight( line, decode( state ), s_spans, nullptr );
+	for ( const ShaderSpan& span : s_spans ) {
+		if ( span.color.valid() ) {
+			spans.push_back( { span.start, span.length, colour( span.color ) } );
+		}
+		else { // a colour argument: on its colour, in the opposite one
+			const float* c = span.background;
+			spans.push_back( { span.start, span.length, ImGui::ColorConvertFloat4ToU32( ImVec4( 1 - c[0], 1 - c[1], 1 - c[2], 1 ) ),
+			                   ImGui::ColorConvertFloat4ToU32( ImVec4( c[0], c[1], c[2], 1 ) ) } );
+		}
+	}
+	return encode( end );
+}
+
+/// the directive on the cursor's line, or null
+const ShaderFormat* currentFormat(){
+	const int line = g_editor.text.cursor().line;
+	static std::vector<ShaderSpan> s_spans;
+	const ShaderFormat* format = nullptr;
+	ShaderSyntax_highlight( g_editor.text.lines()[line], decode( g_editor.text.lineState( line ) ), s_spans, &format );
+	return format;
+}
+
+void initEditor(){
+	static bool s_done = false;
+	if ( std::exchange( s_done, true ) )
+		return;
+	TextEditor& editor = g_editor.text;
+	editor.foreground = colour( ShaderColors::foreground );
+	editor.background = colour( ShaderColors::background );
+	editor.colouring = colourLine;
+	editor.completion = []( const TextEditor& text, TextPos pos ){
+		const std::string& line = text.lines()[pos.line];
+		// the block depth at the end of the line, as Qt
+		static std::vector<ShaderSpan> s_spans;
+		const ShaderLineState end = ShaderSyntax_highlight( line, decode( g_editor.text.lineState( pos.line ) ), s_spans, nullptr );
+		return ShaderSyntax_complete( std::string_view( line ).substr( 0, pos.col ), end.depth, g_editor.texTree );
+	};
+	editor.completionText = []( const std::string& completion ){
+		return std::string( ShaderSyntax_completionText( completion.c_str() ) );
+	};
+}
 
 bool save(){
 	FILE* f = fopen( g_editor.filename.c_str(), "wt" );
@@ -57,31 +115,32 @@ bool save(){
 		globalErrorStream() << "Error saving file" << Quoted( g_editor.filename ) << '\n';
 		return false;
 	}
-	fwrite( g_editor.text.data(), 1, g_editor.text.size(), f );
+	const std::string text = g_editor.text.text();
+	fwrite( text.data(), 1, text.size(), f );
 	fclose( f );
-	g_editor.modified = false;
+	g_editor.text.setModified( false );
 	return true;
 }
 
 /// true if the changes were saved or may be dropped
 bool ensureSaved(){
-	if ( !g_editor.modified )
+	if ( !g_editor.text.modified() )
 		return true;
 	const EMessageBoxReturn ret = ui_messageBox( "Document has been modified.\nSave it?", "Save", EMessageBoxType::Question, eIDYES | eIDNO | eIDCANCEL );
 	if ( ret == eIDYES )
 		return save();
 	if ( ret == eIDNO ) {
-		g_editor.modified = false;
+		g_editor.text.setModified( false );
 		return true;
 	}
 	return false;
 }
 
+/// selects text offsets \p start to \p end and gives the text the keyboard
 void select( int start, int end, bool scrollTop = false ){
-	g_editor.pendingStart = start;
-	g_editor.pendingEnd = end;
-	g_editor.pendingScrollTop = scrollTop;
-	g_editor.focusText = true;
+	TextEditor& text = g_editor.text;
+	text.select( text.position( start ), text.position( end ), scrollTop );
+	text.focus();
 }
 
 std::size_t findNoCase( const std::string& text, const std::string& what, std::size_t from, bool backwards ){
@@ -99,13 +158,14 @@ void search( bool backwards ){
 	const std::string what = g_editor.find;
 	if ( what.empty() )
 		return;
-	const int selStart = std::min( g_editor.selectionStart, g_editor.selectionEnd );
-	const int selEnd = std::max( g_editor.selectionStart, g_editor.selectionEnd );
-	std::size_t at = backwards ? findNoCase( g_editor.text, what, selStart, true )
-	                           : findNoCase( g_editor.text, what, selEnd, false );
+	const std::string text = g_editor.text.text();
+	const int selStart = g_editor.text.offset( g_editor.text.selectionStart() );
+	const int selEnd = g_editor.text.offset( g_editor.text.selectionEnd() );
+	std::size_t at = backwards ? findNoCase( text, what, selStart, true )
+	                           : findNoCase( text, what, selEnd, false );
 	if ( at == std::string::npos ) // wrap around
-		at = backwards ? findNoCase( g_editor.text, what, g_editor.text.size(), true )
-		               : findNoCase( g_editor.text, what, 0, false );
+		at = backwards ? findNoCase( text, what, text.size(), true )
+		               : findNoCase( text, what, 0, false );
 	if ( at != std::string::npos )
 		select( int( at ), int( at + what.size() ) );
 }
@@ -136,38 +196,15 @@ int findShader( const std::string& text, const char* name ){
 	return -1;
 }
 
-int textCallback( ImGuiInputTextCallbackData* data ){
-	if ( data->EventFlag == ImGuiInputTextFlags_CallbackResize ) {
-		g_editor.text.resize( data->BufTextLen );
-		data->Buf = g_editor.text.data();
-		return 0;
-	}
-	if ( g_editor.pendingStart >= 0 ) {
-		const int length = data->BufTextLen;
-		data->SelectionStart = std::clamp( g_editor.pendingStart, 0, length );
-		data->SelectionEnd = data->CursorPos = std::clamp( g_editor.pendingEnd, 0, length );
-		if ( g_editor.pendingScrollTop ) { // the shader's line at the top, as Qt does
-			const int line = int( std::count( data->Buf, data->Buf + data->SelectionStart, '\n' ) );
-			ImGui::SetScrollY( std::max( 0, line - 1 ) * ImGui::GetTextLineHeight() );
-		}
-		g_editor.pendingStart = g_editor.pendingEnd = -1;
-	}
-	g_editor.cursor = data->CursorPos;
-	g_editor.selectionStart = data->SelectionStart;
-	g_editor.selectionEnd = data->SelectionEnd;
-	return 0;
-}
-
-void open( std::string text, const char* shaderName, const char* filename, bool editable ){
-	g_editor.text = std::move( text );
+void open( const std::string& text, const char* shaderName, const char* filename, bool editable ){
+	initEditor();
+	g_editor.text.setText( text );
+	g_editor.text.setReadOnly( !editable );
 	g_editor.filename = filename;
 	g_editor.editable = editable;
-	g_editor.modified = false;
 	g_editor.shown = true;
 	g_editor.focusWindow = true;
-	g_editor.selectionStart = g_editor.selectionEnd = 0;
-	ImGui::ClearActiveID(); // the entry takes the new text
-	if ( const int at = findShader( g_editor.text, shaderName ); at >= 0 )
+	if ( const int at = findShader( g_editor.text.text(), shaderName ); at >= 0 )
 		select( at, at + int( strlen( shaderName ) ), true );
 	else
 		select( 0, 0, true );
@@ -201,7 +238,7 @@ void DoShaderView( const char *shaderFileName, const char *shaderName, bool exte
 		file->getInputStream().read( reinterpret_cast<InputStream::byte_type*>( text.data() ), text.size() );
 		file->release();
 		if ( ensureSaved() )
-			open( std::move( text ), shaderName, pathFull, pathIsDir );
+			open( text, shaderName, pathFull, pathIsDir );
 	}
 }
 
@@ -212,7 +249,7 @@ void ShaderEditor_draw(){
 		ImGui::SetNextWindowFocus();
 	ImGui::SetNextWindowSize( ImVec2( 550, 700 ), ImGuiCond_FirstUseEver );
 	bool open = true;
-	const auto title = StringStream( g_editor.modified ? "*" : "", g_editor.filename, "###ShaderEditor" );
+	const auto title = StringStream( g_editor.text.modified() ? "*" : "", g_editor.filename, "###ShaderEditor" );
 	if ( ImGui::Begin( title, &open, ImGuiWindowFlags_NoDocking ) ) {
 		const bool focused = ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows );
 		if ( focused ) { // the editor's keys are no shortcuts of the editor while it has the focus
@@ -220,17 +257,13 @@ void ShaderEditor_draw(){
 				Shortcuts_reserveKey( key );
 			const bool cmd = ImGui::GetIO().KeyCtrl;
 			const bool shift = ImGui::GetIO().KeyShift;
-			if ( cmd && ImGui::IsKeyPressed( ImGuiKey_S, false ) && g_editor.modified && g_editor.editable )
+			if ( cmd && ImGui::IsKeyPressed( ImGuiKey_S, false ) && g_editor.text.modified() && g_editor.editable )
 				UI_postCall( [](){ save(); } );
 			if ( cmd && ImGui::IsKeyPressed( ImGuiKey_F, false ) ) {
-				const int a = std::min( g_editor.selectionStart, g_editor.selectionEnd );
-				const int b = std::max( g_editor.selectionStart, g_editor.selectionEnd );
-				if ( b > a && b - a < int( sizeof( g_editor.find ) ) && b <= int( g_editor.text.size() ) ) {
-					const std::string selected = g_editor.text.substr( a, b - a );
-					if ( selected.find( '\n' ) == std::string::npos ) {
-						strcpy( g_editor.find, selected.c_str() );
-						ImGui::ClearActiveID(); // the find entry shows the new text
-					}
+				const std::string selected = g_editor.text.selectedText();
+				if ( !selected.empty() && selected.size() < sizeof( g_editor.find ) && selected.find( '\n' ) == std::string::npos ) {
+					strcpy( g_editor.find, selected.c_str() );
+					ImGui::ClearActiveID(); // the find entry shows the new text
 				}
 				g_editor.focusFind = true;
 			}
@@ -239,21 +272,22 @@ void ShaderEditor_draw(){
 		}
 
 		const float footer = ImGui::GetFrameHeightWithSpacing();
-		if ( std::exchange( g_editor.focusText, false ) )
-			ImGui::SetKeyboardFocusHere();
-		ImGuiInputTextFlags flags = ImGuiInputTextFlags_CallbackResize | ImGuiInputTextFlags_CallbackAlways | ImGuiInputTextFlags_AllowTabInput;
-		if ( !g_editor.editable )
-			flags |= ImGuiInputTextFlags_ReadOnly;
-		if ( ImGui::InputTextMultiline( "##text", g_editor.text.data(), g_editor.text.capacity() + 1, ImVec2( -FLT_MIN, -footer ), flags, textCallback ) )
-			g_editor.modified = true;
+		g_editor.text.draw( "##text", ImVec2( -FLT_MIN, -footer ) );
 
-		ImGui::BeginDisabled( !g_editor.modified || !g_editor.editable );
+		ImGui::BeginDisabled( !g_editor.text.modified() || !g_editor.editable );
 		if ( ImGui::Button( "Save" ) )
 			UI_postCall( [](){ save(); } );
 		ImGui::EndDisabled();
 		if ( !g_editor.editable ) {
 			ImGui::SameLine();
 			ImGui::TextDisabled( "read only (in an archive)" );
+		}
+		if ( const ShaderFormat* format = currentFormat() ) { // the directive's page of the shader manual
+			const std::string page = ShaderSyntax_manualPage( *format, g_editor.text.lines()[g_editor.text.cursor().line] );
+			ImGui::SameLine();
+			ImGui::AlignTextToFramePadding();
+			if ( ImGui::TextLink( page.c_str() ) )
+				OpenURL( StringStream( "file://", AppPath_get(), "docs/shaderManual/", page.c_str() ) );
 		}
 		ImGui::SameLine();
 		const float findWidth = ImGui::GetFontSize() * 14;
@@ -268,7 +302,7 @@ void ShaderEditor_draw(){
 	}
 	ImGui::End();
 	if ( !open ) {
-		if ( !g_editor.modified )
+		if ( !g_editor.text.modified() )
 			g_editor.shown = false;
 		else
 			UI_postCall( [](){
