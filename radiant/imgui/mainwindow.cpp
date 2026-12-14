@@ -119,22 +119,36 @@ const MouseButtonMap c_mouseButtons[] = {
 }
 
 void ImGuiViewWindow::draw(){
-	const auto id = StringStream( m_title, "###", m_name );
+	applyFocusRequest();
+	ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 0, 0 ) );
+	const bool visible = ImGui::Begin( StringStream( m_title, "###", m_name ), nullptr,
+	                                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNavInputs );
+	ImGui::PopStyleVar();
+	trackFocus();
+	if ( visible ) {
+		const ImVec2 size = ImGui::GetContentRegionAvail();
+		drawView( size.x, size.y );
+	}
+	ImGui::End();
+}
+
+void ImGuiViewWindow::applyFocusRequest(){
 	if ( m_focusRequested ) {
 		ImGui::SetNextWindowFocus();
 		m_focusRequested = false;
 	}
-	ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 0, 0 ) );
-	const bool visible = ImGui::Begin( id, nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNavInputs );
-	ImGui::PopStyleVar();
+}
 
+void ImGuiViewWindow::trackFocus(){
 	const bool focused = ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows );
 	if ( focused && !m_focused && m_view.focusIn )
 		UI_postCall( m_view.focusIn );
 	m_focused = focused;
+}
 
-	if ( visible ) {
-		const ImVec2 size = ImGui::GetContentRegionAvail();
+void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
+	{
+		const ImVec2 size( sizeX, sizeY );
 		const ImVec2 pos = ImGui::GetCursorScreenPos();
 		m_scale = ImGui::GetIO().DisplayFramebufferScale.x;
 		m_screenX = pos.x;
@@ -247,76 +261,10 @@ void ImGuiViewWindow::draw(){
 			UI_postCall( [f = m_view.wheel, wheel](){ f( wheel ); } );
 		}
 	}
-	ImGui::End();
 }
 
 static ImGuiViewWindow g_camWindow( "Camera" );
 static ImGuiViewWindow g_xyWindow( "2D View" );
-static ImGuiViewWindow g_texWindow( "Textures" );
-
-// ---- texture browser -----------------------------------------------------------------------------------
-
-static void TextureWindow_construct(){
-	TextureBrowser& tb = g_TexBro;
-	ViewCallbacks& v = g_texWindow.m_view;
-	v.sizeChanged = [&tb]( int w, int h ){
-		tb.m_width = w;
-		tb.m_height = h;
-		tb.heightChanged();
-		tb.m_originInvalid = true;
-	};
-	v.msaa = [](){ return 0; };
-	v.hasDepth = false;
-	v.drawScene = [&tb](){ tb.draw(); };
-	v.mousePress = [&tb]( const ViewMouseEvent& e ){
-		if ( e.button == c_buttonRight )
-			TextureBrowser_Tracking_MouseDown( tb );
-		else if ( !e.modifier( c_modifierShift ) )
-			SelectTexture( tb, e.x, e.y, e.button == c_buttonMiddle );
-	};
-	v.mouseRelease = [&tb]( const ViewMouseEvent& e ){
-		if ( e.button == c_buttonRight ) {
-			TextureBrowser_Tracking_MouseUp( tb );
-			if ( tb.m_move_amount < 16 )
-				globalWarningStream() << "Texture browser menu: not in the ImGui editor yet\n";
-		}
-		else if ( e.button == c_buttonLeft && e.modifier( c_modifierShift ) ) {
-			TextureBrowser_ViewShader( tb, e.modifier( c_modifierControl ), e.x, e.y );
-		}
-	};
-	v.doubleClick = [&tb]( const ViewMouseEvent& e ){
-		/* load directory, containing active shader + focus on it */
-		if ( e.button == c_buttonLeft && !TextureBrowser::wads )
-			TextureBrowser_ShowDirectoryOfShader( tb, tb.m_shader.c_str() );
-	};
-	v.wheel = [&tb]( const ViewWheelEvent& e ){
-		tb.setOriginY( tb.getOriginY() + std::copysign( tb.m_mouseWheelScrollIncrement, e.angleDeltaY ) );
-	};
-	TextureBrowser_attachWindow( &g_texWindow );
-}
-
-static void TextureWindow_destroy(){
-	TextureBrowser_detachWindow();
-}
-
-static void TextureWindow_draw(){
-	static bool s_startupShaders = false;
-	if ( !s_startupShaders && GlobalOpenGL().contextValid ) {
-		s_startupShaders = true; // after the GL setup, as the Qt editor does in its widget's initializeGL()
-		TextureBrowser_ShowStartupShaders();
-	}
-	TextureBrowser_exportTitle( makeCallbackF( +[]( const char* title ){ g_texWindow.m_title = title; } ) );
-	g_texWindow.draw();
-}
-
-void TextureBrowser_toggleShow(){
-	g_texWindow.setFocus();
-}
-
-void TextureBrowser_show(){
-	g_texWindow.setFocus();
-}
-
 // ---- MainFrame -----------------------------------------------------------------------------------------
 
 namespace
@@ -385,7 +333,7 @@ MainFrame::~MainFrame(){
 	Shortcuts_releaseAll();
 
 	TextureWindow_destroy();
-	for ( ImGuiViewWindow* window : { &g_camWindow, &g_xyWindow, &g_texWindow } ) {
+	for ( ImGuiViewWindow* window : { &g_camWindow, &g_xyWindow } ) {
 		window->unfreezePointer( false );
 		window->m_fbo.release();
 		window->m_view = ViewCallbacks();
@@ -594,7 +542,7 @@ void MainWindow_focusLost(){
 	Shortcuts_releaseAll();
 	g_camWindow.focusLost();
 	g_xyWindow.focusLost();
-	g_texWindow.focusLost();
+	TextureWindow_focusLost();
 }
 
 void MainWindow_draw(){

@@ -173,6 +173,19 @@ Texture browser, entity inspector and entity list, compile menu and output (leak
 inspector, patch inspector, preferences, layers, find/replace and the remaining dialogs (`qtdialogs.cpp`, formerly `gtkdlgs.cpp`).
 Each one is replaced, then its Qt code is deleted.
 
+Done:
+- Texture browser (`radiant/imgui/texturebrowser.cpp`): one window with a resizable left pane (View menu,
+  Refresh, the filter with its match mode button, the directory tree and the tags list as tabs) and the
+  textures with their scroll bar (ImGui's `ScrollbarEx`). The texture context menu (copy name, shader view
+  and info, select textured, recent and shader's folders), the tags list (assign check boxes, multiple
+  selection with Cmd, double click searches, inline rename, its menu on right click) and the tag commands.
+  The View and Tags menus moved to the core (`TextureBrowser_constructViewMenu/TagsMenu`, through `Menu`).
+  A view can now be drawn inside another ImGui window (`ImGuiViewWindow::drawView`). The Qt texture
+  browser stays until the Qt editor is removed. Differences: a directory opens on a single click (Qt:
+  activation, a double click on macOS); the filter does not take the keyboard when the pointer is over it;
+  the left pane width is not saved; the Find/Replace button comes with that dialog. Shader info is a
+  message box.
+
 ### Phase 4: plugins and removing Qt
 
 Port or drop the Qt dialogs of bobtoolz, brushexport, prtview, shaderplug, sunplug, ufoaiplug, meshtex,

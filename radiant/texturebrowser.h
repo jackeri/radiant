@@ -301,6 +301,11 @@ void TexturePath_loadTexture( const char* name );
 void TextureBrowser_checkTagFile();
 void TextureBrowser_SetNotex();
 
+/// the browser's View menu (also sets m_showShaders for games without that choice)
+void TextureBrowser_constructViewMenu( class Menu* menu );
+/// the menu of the tags list
+void TextureBrowser_constructTagsMenu( class Menu* menu );
+
 // implemented by the UI
 void TextureBrowser_showScrollbar( bool show );
 /// the tags list is the current tab

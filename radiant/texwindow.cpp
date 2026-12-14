@@ -1135,6 +1135,51 @@ typedef ReferenceCaller<TextureBrowser, void(std::size_t), TextureBrowser_setSca
 
 void TextureClipboard_textureSelected( const char* shader );
 
+#include "uimenu.h"
+
+void TextureBrowser_constructViewMenu( Menu* menu ){
+	create_check_menu_item_with_mnemonic( menu, "Hide Unused", "ShowInUse" );
+	create_menu_item_with_mnemonic( menu, "Show All", "ShowAllTextures" );
+	menu->addSeparator();
+
+	// we always want to show shaders but don't want a "Show Shaders" menu for doom3 and .wad file games
+	if ( g_pGameDescription->mGameType == "doom3" || TextureBrowser::wads ) {
+		g_TexBro.m_showShaders = true;
+	}
+	else
+	{
+		create_check_menu_item_with_mnemonic( menu, "Show Shaders", "ToggleShowShaders" );
+		create_check_menu_item_with_mnemonic( menu, "Show Textures", "ToggleShowTextures" );
+		menu->addSeparator();
+	}
+
+	if ( g_pGameDescription->mGameType != "doom3" && !TextureBrowser::wads ) {
+		create_check_menu_item_with_mnemonic( menu, "ShaderList Only", "ToggleShowShaderlistOnly" );
+	}
+	if ( !TextureBrowser::wads ) {
+		create_check_menu_item_with_mnemonic( menu, "Hide Image Missing", "FilterNotex" );
+		menu->addSeparator();
+	}
+
+	create_check_menu_item_with_mnemonic( menu, "Fixed Size", "FixedSize" );
+	create_check_menu_item_with_mnemonic( menu, "Transparency", "EnableAlpha" );
+
+	menu->addSeparator();
+	create_check_menu_item_with_mnemonic( menu, "Tags GUI", "TagsToggleGui" );
+}
+
+void TextureBrowser_constructTagsMenu( Menu* menu ){
+	create_menu_item_with_mnemonic( menu, "Add tag", "TagAdd" );
+	create_menu_item_with_mnemonic( menu, "Rename tag", "TagRename" );
+	create_menu_item_with_mnemonic( menu, "Delete tag", "TagDelete" );
+	menu->addSeparator();
+	create_menu_item_with_mnemonic( menu, "Copy tags from selected", "TagCopy" );
+	create_menu_item_with_mnemonic( menu, "Paste tags to selected", "TagPaste" );
+	menu->addSeparator();
+	create_menu_item_with_mnemonic( menu, "Search tag", "TagSearch" );
+	create_menu_item_with_mnemonic( menu, "Search Untagged", "TagSearchUntagged" );
+}
+
 void TextureBrowser_Construct(){
 	TextureBrowser_constructUI();
 	GlobalCommands_insert( "ToggleTextures", makeCallbackF( TextureBrowser_toggleShow ), Shortcut( "T" ) );

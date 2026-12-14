@@ -122,6 +122,9 @@ bool DoLightIntensityDlg( int *intensity ){
 	notYet( "Light intensity dialog" );
 	return false;
 }
+void DoShaderInfoDlg( const char* name, const char* filename, const char* title ){
+	ui_messageBox( StringStream( "The selected shader\n", name, "\nis located in file\n", filename ), title );
+}
 void DoShaderView( const char *shaderFileName, const char *shaderName, bool external_editor ){ notYet( "Shader view" ); }
 void DoInstallDevFilesDlg( const char *enginePath ){ notYet( "Install dev files dialog" ); }
 void DoNewPatchDlg( EPatchPrefab prefab, int minrows, int mincols, int defrows, int defcols, int maxrows, int maxcols ){ notYet( "New patch dialog" ); }
@@ -169,25 +172,6 @@ void SurfaceInspector_getFit( float& horizontal, float& vertical ){
 	horizontal = vertical = 1;
 }
 
-bool TextureBrowser_tagsShown(){
-	return false;
-}
-void TextureBrowser_tagsSetCheckboxesForShader( const char *shader ){
-}
-void TextureBrowser_tagsEnableGui( bool enable ){
-}
-void TextureBrowser_constructTreeStore(){
-}
-void TextureBrowser_updateTitle(){
-}
-void TextureBrowser_filterModeChanged(){
-}
-void TextureBrowser_constructUI(){
-}
-void TextureBrowser_updateScrollbar( int max, int value, int page ){
-}
-void TextureBrowser_showScrollbar( bool show ){
-}
 
 void ModelBrowser_updateScrollbar( int max, int value, int page ){
 }

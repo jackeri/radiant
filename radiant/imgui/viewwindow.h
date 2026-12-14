@@ -64,6 +64,11 @@ public:
 
 	/// draws the ImGui window: renders the view if needed, shows it and passes the mouse input
 	void draw();
+	/// For a view inside another ImGui window: before its Begin(), focus it if asked; after its Begin(),
+	/// notice focus changes; then draw the view at the cursor, \p sizeX x \p sizeY logical pixels.
+	void applyFocusRequest();
+	void trackFocus();
+	void drawView( float sizeX, float sizeY );
 	/// the main window lost focus
 	void focusLost();
 };

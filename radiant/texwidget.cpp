@@ -223,60 +223,11 @@ void TextureBrowser_createTreeViewTree(){
 	TextureBrowser_constructTreeStore();
 }
 
-static QMenu* TextureBrowser_constructViewMenu(){
-	auto *menu = new QMenu( "View" );
-
+static QMenu* TextureBrowser_newMenu( const char* title, void ( *construct )( Menu* menu ) ){
+	auto *menu = new QMenu( title );
 	menu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
-
-	create_check_menu_item_with_mnemonic( menu, "Hide Unused", "ShowInUse" );
-	create_menu_item_with_mnemonic( menu, "Show All", "ShowAllTextures" );
-	menu->addSeparator();
-
-
-	// we always want to show shaders but don't want a "Show Shaders" menu for doom3 and .wad file games
-	if ( g_pGameDescription->mGameType == "doom3" || TextureBrowser::wads ) {
-		g_TexBro.m_showShaders = true;
-	}
-	else
-	{
-		create_check_menu_item_with_mnemonic( menu, "Show Shaders", "ToggleShowShaders" );
-		create_check_menu_item_with_mnemonic( menu, "Show Textures", "ToggleShowTextures" );
-		menu->addSeparator();
-	}
-
-	if ( g_pGameDescription->mGameType != "doom3" && !TextureBrowser::wads ) {
-		create_check_menu_item_with_mnemonic( menu, "ShaderList Only", "ToggleShowShaderlistOnly" );
-	}
-	if ( !TextureBrowser::wads ) {
-		create_check_menu_item_with_mnemonic( menu, "Hide Image Missing", "FilterNotex" );
-		menu->addSeparator();
-	}
-
-	create_check_menu_item_with_mnemonic( menu, "Fixed Size", "FixedSize" );
-	create_check_menu_item_with_mnemonic( menu, "Transparency", "EnableAlpha" );
-
-	menu->addSeparator();
-	create_check_menu_item_with_mnemonic( menu, "Tags GUI", "TagsToggleGui" );
-
-	return menu;
-}
-
-
-static QMenu* TextureBrowser_constructTagsMenu(){
-	auto *menu = new QMenu( "Tags" );
-
-	menu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
-
-	create_menu_item_with_mnemonic( menu, "Add tag", "TagAdd" );
-	create_menu_item_with_mnemonic( menu, "Rename tag", "TagRename" );
-	create_menu_item_with_mnemonic( menu, "Delete tag", "TagDelete" );
-	menu->addSeparator();
-	create_menu_item_with_mnemonic( menu, "Copy tags from selected", "TagCopy" );
-	create_menu_item_with_mnemonic( menu, "Paste tags to selected", "TagPaste" );
-	menu->addSeparator();
-	create_menu_item_with_mnemonic( menu, "Search tag", "TagSearch" );
-	create_menu_item_with_mnemonic( menu, "Search Untagged", "TagSearchUntagged" );
-
+	QtMenu qtmenu( menu );
+	construct( &qtmenu );
 	return menu;
 }
 
@@ -704,7 +655,7 @@ QWidget* TextureBrowser_constructWindow( QWidget* toplevel ){
 		const int iconSize = toolbar->style()->pixelMetric( QStyle::PixelMetric::PM_SmallIconSize );
 		toolbar->setIconSize( QSize( iconSize, iconSize ) );
 
-		QMenu* menu_view = TextureBrowser_constructViewMenu();
+		QMenu* menu_view = TextureBrowser_newMenu( "View", TextureBrowser_constructViewMenu );
 
 		//show detached menu over floating tex bro and main wnd...
 		menu_view->setParent( toolbar, menu_view->windowFlags() ); //don't reset windowFlags
@@ -775,7 +726,7 @@ QWidget* TextureBrowser_constructWindow( QWidget* toplevel ){
 		}
 	}
 	{	// tag context menu
-		g_texBroQt.m_tagsMenu = TextureBrowser_constructTagsMenu();
+		g_texBroQt.m_tagsMenu = TextureBrowser_newMenu( "Tags", TextureBrowser_constructTagsMenu );
 
 		//show detached menu over floating tex bro and main wnd...
 		g_texBroQt.m_tagsMenu->setParent( g_texBroQt.m_tagsListWidget, g_texBroQt.m_tagsMenu->windowFlags() ); //don't reset windowFlags

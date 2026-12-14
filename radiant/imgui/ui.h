@@ -44,3 +44,10 @@ std::string Shortcut_displayText( const class Shortcut& shortcut );
 void Shortcuts_frame();
 /// releases the held keys of key events (the window lost the focus)
 void Shortcuts_releaseAll();
+
+// texturebrowser.cpp
+/// the texture browser window: made after the views, destroyed before them
+void TextureWindow_construct();
+void TextureWindow_destroy();
+void TextureWindow_draw();
+void TextureWindow_focusLost();
