@@ -200,8 +200,10 @@ if(glfw3_FOUND)
 	target_link_libraries(radiant-imgui PRIVATE radiantcore imgui)
 	set(RADIANT_ICO ${CMAKE_SOURCE_DIR}/setup/data/tools/bitmaps/radiant.ico)
 	if(APPLE)
-		# build/install/radiant-imgui.app: the executable, Info.plist and the icon; the data files stay next
-		# to the bundle (the editor's app path is the bundle's folder, see environment.cpp)
+		# build/install/Radiant.app: the executable, Info.plist and the icon; the data files stay next to
+		# the bundle (the editor's app path is the bundle's folder, see environment.cpp). The bundle's name
+		# is the one macOS shows (menu bar, Dock, Finder).
+		set(RADIANT_BUNDLE_EXECUTABLE Radiant)
 		set(RADIANT_ICNS ${CMAKE_BINARY_DIR}/radiant.icns)
 		add_custom_command(OUTPUT ${RADIANT_ICNS}
 			COMMAND ${CMAKE_COMMAND} -DICO=${RADIANT_ICO} -DICNS=${RADIANT_ICNS} -DWORK=${CMAKE_BINARY_DIR}/icns
@@ -217,10 +219,13 @@ if(glfw3_FOUND)
 		endif()
 		configure_file(${CMAKE_SOURCE_DIR}/setup/macos/Info.plist.in ${CMAKE_BINARY_DIR}/radiant-imgui.Info.plist @ONLY)
 		set_target_properties(radiant-imgui PROPERTIES
+			OUTPUT_NAME ${RADIANT_BUNDLE_EXECUTABLE}
 			MACOSX_BUNDLE TRUE
 			MACOSX_BUNDLE_INFO_PLIST ${CMAKE_BINARY_DIR}/radiant-imgui.Info.plist)
 	elseif(WIN32)
-		# a Windows (GUI subsystem) program, without a console window, with the icon
+		# a Windows (GUI subsystem) program, without a console window, with the icon and the name "Radiant"
+		# (radiant-imgui.exe: Radiant.exe would be the Qt editor's radiant.exe on a case-insensitive disk)
+		string(REPLACE "." "," RADIANT_VERSION_COMMAS "${RADIANT_VERSION_NUMBER},0")
 		configure_file(${CMAKE_SOURCE_DIR}/setup/windows/radiant-imgui.rc.in ${CMAKE_BINARY_DIR}/radiant-imgui.rc @ONLY)
 		target_sources(radiant-imgui PRIVATE ${CMAKE_BINARY_DIR}/radiant-imgui.rc)
 		set_target_properties(radiant-imgui PROPERTIES WIN32_EXECUTABLE TRUE)

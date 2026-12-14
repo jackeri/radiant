@@ -1,3 +1,30 @@
 // Resources of radiant-imgui.exe, filled in by CMake (configure_file). GLFW_ICON is the name GLFW looks
-// for: the windows get the icon too.
+// for: the windows get the icon too. FileDescription is the program's name in the taskbar's groups and
+// the Task Manager.
+#include <winver.h>
+
 GLFW_ICON ICON "@RADIANT_ICO@"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION @RADIANT_VERSION_COMMAS@
+PRODUCTVERSION @RADIANT_VERSION_COMMAS@
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+	BLOCK "StringFileInfo"
+	BEGIN
+		BLOCK "040904B0"
+		BEGIN
+			VALUE "FileDescription", "Radiant"
+			VALUE "ProductName", "Radiant"
+			VALUE "FileVersion", "@RADIANT_VERSION@"
+			VALUE "ProductVersion", "@RADIANT_VERSION@"
+			VALUE "InternalName", "radiant-imgui"
+			VALUE "OriginalFilename", "radiant-imgui.exe"
+		END
+	END
+	BLOCK "VarFileInfo"
+	BEGIN
+		VALUE "Translation", 0x409, 1200
+	END
+END

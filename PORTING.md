@@ -348,7 +348,13 @@ directly through it if a dialog needs more.
 - GUI themes (`radiant/imgui/theme.cpp`, Misc > Theming > GUI Theme): ImGui's Dark (default), Light and
   Classic styles, kept in the preference `ImGuiTheme` (not Qt's `GUITheme`: Qt's seven themes are style
   sheets). `Menu::addCallback` gained a check state for the menu's radio items.
-- Application packaging and icon. macOS: `radiant-imgui.app` (CMake `MACOSX_BUNDLE`; `setup/macos/`:
+- Application name: "Radiant" (`UI_appName`). macOS: the bundle's name (`Radiant.app`, `CFBundleName`,
+  executable `Contents/MacOS/Radiant`), shown in the menu bar, Dock and Finder; the window title is the
+  map. Windows and Linux: the window title is "Radiant - <map>" (Qt: the map), which the taskbar shows;
+  Windows: the version resource's FileDescription/ProductName are "Radiant" (the file stays
+  `radiant-imgui.exe`: `Radiant.exe` would be the Qt editor's `radiant.exe` on a case-insensitive disk);
+  Linux: WM_CLASS "radiant", "Radiant" and the Wayland app id "radiant".
+- Application packaging and icon. macOS: `Radiant.app` (CMake `MACOSX_BUNDLE`; `setup/macos/`:
   the `Info.plist` template and `icns.cmake`, which makes `radiant.icns` from `bitmaps/radiant.ico` with
   the system's `sips` and `iconutil` at build time). The bundle holds only the executable, Info.plist
   and the icon: the data files stay next to it in `build/install/`, and the core's app path is the

@@ -395,9 +395,15 @@ void MainFrame::RedrawStatusText(){
 	UI_requestFrame();
 }
 
+/// the map's name; on Windows and Linux after the editor's name, which the taskbar shows (on macOS the
+/// menu bar and the Dock show the bundle's name)
 void Sys_SetTitle( const char* text, bool modified ){
 	if ( UI_window() != nullptr )
+#ifdef __APPLE__
 		glfwSetWindowTitle( UI_window(), StringStream( text, modified ? " *" : "" ) );
+#else
+		glfwSetWindowTitle( UI_window(), StringStream( UI_appName, " - ", text, modified ? " *" : "" ) );
+#endif
 }
 
 // ---- console -------------------------------------------------------------------------------------------

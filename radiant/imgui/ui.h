@@ -43,6 +43,9 @@ void MainMenu_draw();
 /// shortcut as shown in menus ("Cmd+S" on macOS)
 std::string Shortcut_displayText( const class Shortcut& shortcut );
 
+/// the editor's name: the window title, the taskbar (Windows, Linux); on macOS the bundle's name (Info.plist)
+constexpr const char* UI_appName = "Radiant";
+
 // appicon.cpp
 /// the application's icon (Dock icon on macOS, window icon elsewhere), from bitmaps/radiant.ico as Qt's
 void AppIcon_set( struct GLFWwindow* window );

@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Info.plist of radiant-imgui.app, filled in by CMake (configure_file). -->
+<!-- Info.plist of Radiant.app (the radiant-imgui target), filled in by CMake (configure_file). -->
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>NetRadiant-Custom</string>
+	<string>Radiant</string>
 	<key>CFBundleName</key>
-	<string>NetRadiant-Custom</string>
+	<string>Radiant</string>
 	<key>CFBundleExecutable</key>
-	<string>radiant-imgui</string>
+	<string>@RADIANT_BUNDLE_EXECUTABLE@</string>
 	<key>CFBundleIconFile</key>
 	<string>radiant.icns</string>
 	<key>CFBundleIdentifier</key>
