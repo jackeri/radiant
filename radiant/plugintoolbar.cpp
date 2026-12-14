@@ -35,19 +35,6 @@
 #include "plugin.h"
 #include "pluginmanager.h"
 
-QIcon new_plugin_icon( const char* filename ){
-	StringOutputStream fullpath( 256 );
-
-	const char *rootdir[][ 2 ] = { { AppPath_get(), g_pluginsDir }, { GameToolsPath_get(), g_pluginsDir }, { AppPath_get(), g_modulesDir } };
-
-	for( const auto [ root, dir ] : rootdir )
-		for( const auto *ext : { ".svg", ".png" } )
-			if( file_exists( fullpath( root, dir, "bitmaps/", PathExtensionless( filename ), ext ) ) )
-				return QIcon( fullpath.c_str() );
-
-	return {};
-}
-
 void toolbar_insert( QToolBar *toolbar, const char* icon, const char* text, const char* tooltip, IToolbarButton::EType type, const IToolbarButton* ibutton, const char *pluginName ){
 	switch ( type )
 	{

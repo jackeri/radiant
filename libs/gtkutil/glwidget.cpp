@@ -30,6 +30,7 @@
 #include <QSurfaceFormat>
 #include <QCoreApplication>
 #include <QOpenGLWidget>
+#include <QOpenGLContext>
 
 void ( *GLWidget_sharedContextCreated )() = 0;
 void ( *GLWidget_sharedContextDestroyed )() = 0;
@@ -49,8 +50,16 @@ void glwidget_context_created( QOpenGLWidget& widget ){
 	ASSERT_MESSAGE( widget.isValid(), "failed to create OpenGL widget" );
 
 	if ( ++g_context_count == 1 ) {
-		GlobalOpenGL().funcs = widget.context()->versionFunctions<QOpenGLFunctions_2_0>();
-		ASSERT_MESSAGE( GlobalOpenGL().funcs, "failed to initializeOpenGLFunctions" );
+		static GLFunctions functions;
+		const int missing = functions.load(
+			[]( const char* name ) -> void* {
+				return reinterpret_cast<void*>( QOpenGLContext::currentContext()->getProcAddress( name ) );
+			},
+			[]( const char* name ){
+				globalErrorStream() << "OpenGL function not found: " << name << '\n';
+			} );
+		ASSERT_MESSAGE( missing == 0, "failed to load OpenGL functions" );
+		GlobalOpenGL().funcs = &functions;
 		GlobalOpenGL().contextValid = true;
 
 		GLWidget_sharedContextCreated();

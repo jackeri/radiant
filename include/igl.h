@@ -25,7 +25,7 @@
 #include <cstring>
 #include "generic/constant.h"
 
-#include <QOpenGLFunctions_2_0>
+#include "glfunctions.h"
 #include "gtkutil/glfont.h"
 
 /// \brief A module which wraps a runtime-binding of the standard OpenGL functions.
@@ -41,7 +41,8 @@ struct OpenGLBinding
 	/// \brief Is true if the global shared OpenGL context is valid.
 	bool contextValid;
 
-	QOpenGLFunctions_2_0 *funcs;
+	/// \brief OpenGL entry points; resolved when the first GL context is created.
+	GLFunctions *funcs;
 
 	OpenGLBinding() : contextValid( false ), funcs( nullptr ){
 	}
@@ -91,7 +92,7 @@ inline OpenGLBinding& GlobalOpenGL(){
 	return GlobalOpenGLModule::getTable();
 }
 
-inline QOpenGLFunctions_2_0& gl(){
+inline GLFunctions& gl(){
 	return *GlobalOpenGL().funcs;
 }
 

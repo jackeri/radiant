@@ -52,7 +52,7 @@ public:
 
 namespace Shaderplug
 {
-QWidget* g_window;
+void* g_window; // opaque main window handle (plugin API)
 
 std::vector<const char*> archives;
 std::set<CopiedString> shaders;
@@ -62,7 +62,7 @@ XmlTagBuilder TagBuilder;
 void CreateTagFile();
 
 const char* init( void* hApp, void* pMainWidget ){
-	g_window = static_cast<QWidget*>( pMainWidget );
+	g_window = pMainWidget;
 	return "";
 }
 const char* getName(){

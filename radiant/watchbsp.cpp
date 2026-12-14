@@ -35,7 +35,7 @@
 
 #include "watchbsp.h"
 
-#include <QTimer>
+#include "mainloop.h"
 
 #include "commandlib.h"
 #include "string/string.h"
@@ -74,7 +74,7 @@ private:
 	// used to timeout EBeginStep
 	Timer m_timeout_timer;
 	std::size_t m_iCurrentStep;
-	QTimer m_monitoring_timer;
+	MainLoopTimer m_monitoring_timer; // polls the compiler connection
 	// name of the map so we can run the engine
 	CopiedString m_sBSPName;
 	// buffer we use in push mode to receive data directly from the network
@@ -90,9 +90,7 @@ private:
 	message_info_t m_message_info;
 
 public:
-	CWatchBSP(){
-		m_monitoring_timer.callOnTimeout( [this](){ RoutineProcessing(); } );
-		m_monitoring_timer.setInterval( 25 );
+	CWatchBSP() : m_monitoring_timer( MemberCaller<CWatchBSP, void(), &CWatchBSP::RoutineProcessing>( *this ), 25, true ){
 	}
 	~CWatchBSP(){
 		EndMonitoringLoop();
@@ -208,7 +206,7 @@ constexpr const char* MP_ENGINE_ATTRIBUTE = "mp_engine_macos";
 #error "unsupported platform"
 #endif
 
-static DefaultableString g_engineExecutable( []()->CopiedString{ return g_pGameDescription->getRequiredKeyValue( ENGINE_ATTRIBUTE ); } );
+static DefaultableString g_engineExecutable( []()->CopiedString{ return g_pGameDescription->getKeyValue( ENGINE_ATTRIBUTE ); } ); // optional: set in preferences if the gamepack has none
 static DefaultableString g_engineExecutableMP( []()->CopiedString{ return g_pGameDescription->getKeyValue( MP_ENGINE_ATTRIBUTE ); } );
 
 static DefaultableString g_engineArgs( constructEngineArgs<false> );

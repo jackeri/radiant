@@ -20,3 +20,18 @@
  */
 
 #include "idledraw.h"
+
+#include <QCoreApplication>
+#include <QTimer>
+
+// Qt drives the main loop timers (libs/mainloop.h) with one single-shot QTimer, owned by the application.
+void MainLoop_connectQt(){
+	auto *timer = new QTimer( QCoreApplication::instance() );
+	timer->setSingleShot( true );
+	timer->callOnTimeout( [](){ MainLoop_run(); } );
+	static QTimer *s_timer = timer;
+	MainLoop_setWakeup( []( int msec ){
+		if ( !s_timer->isActive() || s_timer->remainingTime() > msec )
+			s_timer->start( msec );
+	} );
+}

@@ -19,14 +19,31 @@
    Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
+
+// OpenGL text: glyphs rasterized with stb_truetype (the copy shipped with Dear ImGui).
+// drawString() uses a glyph atlas and one display list per character; renderString() renders a whole
+// string into a texture (used for the text labels in the 3D view).
+
 #include "glfont.h"
 #include "igl.h"
-#include <QFont>
-#include <QFontDatabase>
-#include <QFontMetrics>
-#include <QPainter>
-#include "stream/stringstream.h"
 
+#include "stream/stringstream.h"
+#include "debugging/debugging.h"
+#include "string/string.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <vector>
+
+#define STBTT_STATIC
+#define STB_TRUETYPE_IMPLEMENTATION
+#include "imgui/imstb_truetype.h"
+
+namespace
+{
 
 void gray_to_texture( const unsigned int x_max, const unsigned int y_max, const unsigned char *in, unsigned char *out, const unsigned char fontColorR, const unsigned char fontColorG, const unsigned char fontColorB ){ /* normal with shadow */
 	unsigned int x, y, bitmapIter = 0;
@@ -90,26 +107,146 @@ void gray_to_texture( const unsigned int x_max, const unsigned int y_max, const 
 	}
 }
 
-
-// generic string printing with call lists
-class GLFontCallList final : public GLFont
-{
-	GLuint m_displayList;
-	GLuint m_atlas;
-	QFont m_font;
-	QFontMetrics m_metrics;
-	const int m_pixelHeight;
-	const int m_pixelAscent;
-	const int m_pixelDescent;
-public:
-	GLFontCallList( GLuint displayList, GLuint atlas, const QFont& font, const QFontMetrics& metrics ) :
-		m_displayList( displayList ), m_atlas( atlas ), m_font( font ), m_metrics( metrics ),
-		m_pixelHeight( m_metrics.height() ), m_pixelAscent( m_metrics.ascent() ), m_pixelDescent( m_metrics.descent() ){
+bool read_file( const char* path, std::vector<unsigned char>& data ){
+	FILE* file = std::fopen( path, "rb" );
+	if ( file == nullptr ) {
+		return false;
 	}
-	~GLFontCallList(){
+	std::fseek( file, 0, SEEK_END );
+	const long size = std::ftell( file );
+	std::fseek( file, 0, SEEK_SET );
+	data.resize( size > 0 ? size : 0 );
+	const bool ok = size > 0 && std::fread( data.data(), 1, data.size(), file ) == data.size();
+	std::fclose( file );
+	return ok;
+}
+
+// Pixels per em for a font size in points, as Qt mapped it: 72 dpi on macOS, 96 dpi elsewhere.
+float points_to_pixels( int points ){
+#if defined( __APPLE__ )
+	return float( points );
+#else
+	return points * 96.f / 72.f;
+#endif
+}
+
+constexpr int c_firstChar = 32;
+constexpr int c_charCount = 128 - c_firstChar;
+constexpr int c_atlasColumns = 12;
+
+class GLFontTrueType final : public GLFont
+{
+	std::vector<unsigned char> m_fontData; // stbtt_fontinfo points into this
+	stbtt_fontinfo m_info;
+	float m_scale; // font units to pixels
+	int m_pixelAscent;
+	int m_pixelDescent;
+	int m_pixelHeight;
+	GLuint m_displayList = 0;
+	GLuint m_atlas = 0;
+
+	int advance( int codepoint ) const {
+		int advanceWidth, leftSideBearing;
+		stbtt_GetCodepointHMetrics( &m_info, codepoint, &advanceWidth, &leftSideBearing );
+		return int( std::lround( advanceWidth * m_scale ) );
+	}
+
+	void createAtlas(){
+		// cell size: widest glyph box and the full line height
+		int cellWidth = 1;
+		for ( int c = c_firstChar; c < 128; ++c ) {
+			int x0, y0, x1, y1;
+			stbtt_GetCodepointBitmapBox( &m_info, c, m_scale, m_scale, &x0, &y0, &x1, &y1 );
+			cellWidth = std::max( cellWidth, x1 - x0 );
+		}
+		const int cellHeight = m_pixelHeight + 2; // glyph boxes may reach a pixel past ascent/descent
+		const int atlasWidth = cellWidth * c_atlasColumns;
+		const int atlasHeight = cellHeight * ( ( c_charCount + c_atlasColumns - 1 ) / c_atlasColumns );
+
+		std::vector<unsigned char> alpha( atlasWidth * atlasHeight, 0 );
+		m_displayList = gl().glGenLists( 128 );
+
+		for ( int c = c_firstChar; c < 128; ++c ) {
+			const int index = c - c_firstChar;
+			const int cellX = ( index % c_atlasColumns ) * cellWidth;
+			const int cellY = ( index / c_atlasColumns ) * cellHeight;
+
+			int x0, y0, x1, y1; // relative to the pen position on the baseline, y down
+			stbtt_GetCodepointBitmapBox( &m_info, c, m_scale, m_scale, &x0, &y0, &x1, &y1 );
+			const int w = std::min( x1 - x0, cellWidth );
+			const int h = std::min( y1 - y0, cellHeight );
+			if ( w > 0 && h > 0 ) {
+				stbtt_MakeCodepointBitmap( &m_info, &alpha[cellY * atlasWidth + cellX], w, h, atlasWidth, m_scale, m_scale, c );
+			}
+
+			// The raster position is the bottom of the line (baseline minus descent), as with the Qt version.
+			gl().glNewList( m_displayList + c, GL_COMPILE );
+			if ( w > 0 && h > 0 ) {
+				const float qx0 = x0;
+				const float qx1 = x0 + w;
+				const float qy0 = m_pixelDescent - ( y0 + h ); // GL y up
+				const float qy1 = m_pixelDescent - y0;
+				const float tx0 = float( cellX ) / atlasWidth;
+				const float tx1 = float( cellX + w ) / atlasWidth;
+				const float ty0 = float( cellY ) / atlasHeight;     // top row of the glyph
+				const float ty1 = float( cellY + h ) / atlasHeight; // bottom row
+				gl().glBegin( GL_QUADS );
+				gl().glTexCoord2f( tx0, ty1 );
+				gl().glVertex2f( qx0, qy0 );
+				gl().glTexCoord2f( tx0, ty0 );
+				gl().glVertex2f( qx0, qy1 );
+				gl().glTexCoord2f( tx1, ty0 );
+				gl().glVertex2f( qx1, qy1 );
+				gl().glTexCoord2f( tx1, ty1 );
+				gl().glVertex2f( qx1, qy0 );
+				gl().glEnd();
+			}
+			gl().glTranslatef( advance( c ), 0, 0 );
+			gl().glEndList();
+		}
+
+		// white luminance, glyph coverage in alpha
+		std::vector<unsigned char> data( atlasWidth * atlasHeight * 2 );
+		for ( std::size_t i = 0; i < alpha.size(); ++i ) {
+			data[i * 2] = 255;
+			data[i * 2 + 1] = alpha[i];
+		}
+
+		GLint alignment;
+		gl().glGetIntegerv( GL_UNPACK_ALIGNMENT, &alignment );
+		gl().glPixelStorei( GL_UNPACK_ALIGNMENT, 1 );
+
+		gl().glGenTextures( 1, &m_atlas );
+		gl().glBindTexture( GL_TEXTURE_2D, m_atlas );
+		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
+		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
+		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
+		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0 );
+		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0 );
+		gl().glTexImage2D( GL_TEXTURE_2D, 0, GL_LUMINANCE_ALPHA, atlasWidth, atlasHeight, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, data.data() );
+
+		gl().glPixelStorei( GL_UNPACK_ALIGNMENT, alignment );
+
+		GlobalOpenGL_debugAssertNoErrors();
+	}
+
+public:
+	GLFontTrueType( std::vector<unsigned char>&& fontData, float pixelsPerEm ) : m_fontData( std::move( fontData ) ){
+		stbtt_InitFont( &m_info, m_fontData.data(), stbtt_GetFontOffsetForIndex( m_fontData.data(), 0 ) );
+		m_scale = stbtt_ScaleForMappingEmToPixels( &m_info, pixelsPerEm );
+		int ascent, descent, lineGap;
+		stbtt_GetFontVMetrics( &m_info, &ascent, &descent, &lineGap );
+		m_pixelAscent = int( std::ceil( ascent * m_scale ) );
+		m_pixelDescent = int( std::ceil( -descent * m_scale ) );
+		m_pixelHeight = m_pixelAscent + m_pixelDescent;
+		createAtlas();
+	}
+	~GLFontTrueType(){
 		gl().glDeleteLists( m_displayList, 128 );
 		gl().glDeleteTextures( 1, &m_atlas );
 	}
+
 	void printString( const char *s ) override {
 		GLboolean rasterPosValid;
 		gl().glGetBooleanv( GL_CURRENT_RASTER_POSITION_VALID, &rasterPosValid );
@@ -128,7 +265,7 @@ public:
 		gl().glMatrixMode( GL_MODELVIEW );
 		gl().glPushMatrix();
 		gl().glLoadIdentity();
-		gl().glTranslatef( rasterPos[0], rasterPos[1], 0 );
+		gl().glTranslatef( std::floor( rasterPos[0] ), std::floor( rasterPos[1] ), 0 );
 
 		gl().glPushAttrib( GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_POLYGON_BIT );
 		gl().glDisable( GL_LIGHTING );
@@ -151,253 +288,63 @@ public:
 	}
 
 	void renderString( const char *s, const GLuint& tex, const unsigned char colour[3], unsigned int& out_wid, unsigned int& out_hei ) override {
-		// proper way would be using painter.metrics, however this requires it being active()...
-		// same for painter.boundingRect() + result is not correct wrt width for some reason
-		const QRect rect = m_metrics.boundingRect( s );
-		unsigned int wid = rect.width();
-		unsigned int hei = rect.height();
-
-		if ( wid > 0 && hei > 0 ) {
-			QImage image( wid, hei, QImage::Format::Format_Alpha8 );
-			image.fill( 0 );
-			QPainter painter;
-			painter.begin( &image );
-			painter.setFont( m_font );
-			painter.drawText( 0, m_metrics.height() - m_metrics.descent(), s );
-			painter.end();
-
-			// using image.constBits() is inconsistently buggy for some reason
-			unsigned char *boo = (unsigned char *) malloc( wid * hei );
-			for( unsigned int w = 0; w < wid; ++w )
-				for( unsigned int h = 0; h < hei; ++h )
-					boo[wid * h + w] = qAlpha( image.pixel( w, h ) );
-
-			hei += 2;
-			wid += 2;
-			unsigned char *buf = (unsigned char *) malloc( 4 * hei * wid );
-			memset( buf, 0x00, 4 * hei * wid );
-
-#if 0
-			GLfloat color[4] = { 1, 0, 0, 1 };
-			guint32 rgb = ( ( ( guint32 )( color[0] * 255.0 ) ) << 24 ) |
-			              ( ( ( guint32 )( color[1] * 255.0 ) ) << 16 ) |
-			              ( ( ( guint32 )( color[2] * 255.0 ) ) << 8 );
-
-			GLfloat a = color[3];
-
-			guint32 *t;
-			guint8 *row, *row_end;
-			row = bitmap.buffer + bitmap.rows * bitmap.width; /* past-the-end */
-			row_end = bitmap.buffer;      /* beginning */
-
-			t = ( guint32* ) buf;
-
-			if( a == 1.0 ) {
-				do {
-					row -= bitmap.width;
-					for( unsigned int i = 0; i < bitmap.width; ++i )
-						*t++ = rgb | ( ( guint32 ) row[i] );
-				} while( row != row_end );
-			} else
-			{
-				do
-				{
-					row -= bitmap.width;
-					for( unsigned int i = 0; i < bitmap.width; ++i )
-						* t++ = rgb | ( ( guint32 )( a* row[i] ) );
-				} while( row != row_end );
-			}
-#endif // 0
-
-#if 0
-			if( withfond ){ /* with background rectangle */
-				const unsigned int x_max = wid;
-				const unsigned int y_max = hei;
-				unsigned int x, y, bitmapIter = 0;
-
-				const unsigned char fontColorR = 255;
-				const unsigned char fontColorG = 255;
-				const unsigned char fontColorB = 0;
-
-				const unsigned char backgroundColorR = 64;
-				const unsigned char backgroundColorG = 64;
-				const unsigned char backgroundColorB = 64;
-
-				for( y = 0; y < y_max; ++y ) {
-					for( x = 0; x < x_max; ++x ) {
-						const unsigned int iter = ( y * x_max + x ) * 4;
-						if( x == 0 || y == 0 || x == ( x_max - 1 ) || y == ( y_max - 1 ) ) {
-							buf[iter] = backgroundColorB;
-							buf[iter + 1] = backgroundColorG;
-							buf[iter + 2] = backgroundColorR;
-							buf[iter + 3] = 150; /* half trans border */
-							continue;
-						}
-						if( bitmap.buffer[bitmapIter] == 0 ) {
-							/* Render background color. */
-							buf[iter] = backgroundColorB;
-							buf[iter + 1] = backgroundColorG;
-							buf[iter + 2] = backgroundColorR;
-							buf[iter + 3] = 255;
-						}
-						else {
-							/* Calculate alpha (opacity). */
-							const float opacity = bitmap.buffer[bitmapIter] / 255.f;
-							buf[iter] = fontColorB * opacity + ( 1 - opacity ) * backgroundColorB;
-							buf[iter + 1] = fontColorG * opacity + ( 1 - opacity ) * backgroundColorG;
-							buf[iter + 2] = fontColorR * opacity + ( 1 - opacity ) * backgroundColorR;
-							buf[iter + 3] = 255;
-						}
-						++bitmapIter;
-					}
-				}
-			}
-#elif 0
-			if( 1 ){ /* normal with shadow */
-				const unsigned int x_max = wid;
-				const unsigned int y_max = hei;
-				unsigned int x, y, bitmapIter = 0;
-
-//			unsigned char fontColorR = 255;
-//			unsigned char fontColorG = 255;
-//			unsigned char fontColorB = 0;
-				unsigned char fontColorR = colour[0];
-				unsigned char fontColorG = colour[1];
-				unsigned char fontColorB = colour[2];
-
-				unsigned char backgroundColorR = 0;
-				unsigned char backgroundColorG = 0;
-				unsigned char backgroundColorB = 0;
-
-				for( y = 0; y < y_max; ++y ) {
-					for( x = 0; x < x_max; ++x ) {
-						const unsigned int iter = ( y * x_max + x ) * 4;
-						if( x == 0 || y == 0 || x == 1 || y == 1 ) {
-							buf[iter] = fontColorB;
-							buf[iter + 1] = fontColorG;
-							buf[iter + 2] = fontColorR;
-							buf[iter + 3] = 0;
-							continue;
-						}
-						if( bitmap.buffer[bitmapIter] == 0 ){
-							buf[iter] = fontColorB;
-							buf[iter + 1] = fontColorG;
-							buf[iter + 2] = fontColorR;
-							buf[iter + 3] = 0;
-						}
-						else{
-							buf[iter] = backgroundColorB;
-							buf[iter + 1] = backgroundColorG;
-							buf[iter + 2] = backgroundColorR;
-							buf[iter + 3] = bitmap.buffer[bitmapIter];
-						}
-						++bitmapIter;
-					}
-				}
-
-				bitmapIter = 0;
-				for( y = 0; y < y_max; ++y ) {
-					for( x = 0; x < x_max; ++x ) {
-						const unsigned int iter = ( y * x_max + x ) * 4;
-						if( x == 0 || y == 0 || x == ( x_max - 1 ) || y == ( y_max - 1 ) ) {
-							continue;
-						}
-						if( bitmap.buffer[bitmapIter] != 0 ) {
-							if( buf[iter + 3] == 0 ){
-								buf[iter] = fontColorB;
-								buf[iter + 1] = fontColorG;
-								buf[iter + 2] = fontColorR;
-								buf[iter + 3] = bitmap.buffer[bitmapIter];
-							}
-							else{
-								/* Calculate alpha (opacity). */
-								const float opacityFont = bitmap.buffer[bitmapIter] / 255.f;
-								const float opacityBack = buf[iter + 3] / 255.f;
-								buf[iter] = fontColorB * opacityFont + ( 1 - opacityFont ) * backgroundColorB;
-								buf[iter + 1] = fontColorG * opacityFont + ( 1 - opacityFont ) * backgroundColorG;
-								buf[iter + 2] = fontColorR * opacityFont + ( 1 - opacityFont ) * backgroundColorR;
-								buf[iter + 3] = ( opacityFont + ( 1 - opacityFont ) * opacityBack ) * 255.f;
-							}
-						}
-						++bitmapIter;
-					}
-				}
-			}
-			else{ /* normal */
-				const unsigned int x_max = wid;
-				const unsigned int y_max = hei;
-				unsigned int x, y, bitmapIter = 0;
-
-//				unsigned char fontColorR = 0;
-//				unsigned char fontColorG = 255;
-//				unsigned char fontColorB = 0;
-				unsigned char fontColorR = colour[0];
-				unsigned char fontColorG = colour[1];
-				unsigned char fontColorB = colour[2];
-
-				for( y = 0; y < y_max; ++y ) {
-					for( x = 0; x < x_max; ++x ) {
-						const unsigned int iter = ( y * x_max + x ) * 4;
-						if( x == 0 || y == 0 || x == ( x_max - 1 ) || y == ( y_max - 1 ) ) {
-							buf[iter] = fontColorB;
-							buf[iter + 1] = fontColorG;
-							buf[iter + 2] = fontColorR;
-							buf[iter + 3] = 0;
-							continue;
-						}
-						buf[iter] = fontColorB;
-						buf[iter + 1] = fontColorG;
-						buf[iter + 2] = fontColorR;
-						buf[iter + 3] = bitmap.buffer[bitmapIter];
-						++bitmapIter;
-					}
-				}
-			}
-#endif // 0
-
-
-
-			//Now we just setup some texture parameters.
-			gl().glBindTexture( GL_TEXTURE_2D, tex );
-			gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
-			gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
-			gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
-			gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
-
-//		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
-//		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR );
-//		gl().glTexParameteri( GL_TEXTURE_2D, GL_GENERATE_MIPMAP, GL_TRUE );
-
-			gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0 );
-			gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0 );
-//		gl().glPixelStorei( GL_UNPACK_ALIGNMENT, 1 );
-			//Here we actually create the texture itself
-			gl().glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, wid * 3, hei,
-			              0, GL_BGRA, GL_UNSIGNED_BYTE, 0 );
-
-			/* normal with shadow */
-			gray_to_texture( wid, hei, boo, buf, colour[0], colour[1], colour[2] );
-			gl().glTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, wid, hei, GL_BGRA, GL_UNSIGNED_BYTE, buf );
-
-			memset( buf, 0x00, 4 * hei * wid );
-			/* yellow selected with shadow */
-			gray_to_texture( wid, hei, boo, buf, 255, 255, 0 );
-			gl().glTexSubImage2D( GL_TEXTURE_2D, 0, wid, 0, wid, hei, GL_BGRA, GL_UNSIGNED_BYTE, buf );
-
-			memset( buf, 0x00, 4 * hei * wid );
-			/* orange childSelected with shadow */
-			gray_to_texture( wid, hei, boo, buf, 255, 128, 0 );
-			gl().glTexSubImage2D( GL_TEXTURE_2D, 0, wid * 2, 0, wid, hei, GL_BGRA, GL_UNSIGNED_BYTE, buf );
-
-
-			gl().glBindTexture( GL_TEXTURE_2D, 0 );
-
-			free( buf );
-			free( boo );
-
-			out_wid = wid;
-			out_hei = hei;
+		// rasterize the whole string into an 8-bit coverage image, rows top-down
+		int width = 0;
+		for ( const char* p = s; *p != '\0'; ++p ) {
+			width += advance( static_cast<unsigned char>( *p ) );
 		}
+		const int height = m_pixelHeight;
+		if ( width <= 0 || height <= 0 ) {
+			return;
+		}
+		std::vector<unsigned char> coverage( width * height, 0 );
+		int penX = 0;
+		for ( const char* p = s; *p != '\0'; ++p ) {
+			const int c = static_cast<unsigned char>( *p );
+			int x0, y0, x1, y1;
+			stbtt_GetCodepointBitmapBox( &m_info, c, m_scale, m_scale, &x0, &y0, &x1, &y1 );
+			// clip the glyph box to the image
+			const int left = std::max( penX + x0, 0 );
+			const int top = std::max( m_pixelAscent + y0, 0 );
+			const int right = std::min( penX + x1, width );
+			const int bottom = std::min( m_pixelAscent + y1, height );
+			if ( right > left && bottom > top ) {
+				std::vector<unsigned char> glyph( ( x1 - x0 ) * ( y1 - y0 ) );
+				stbtt_MakeCodepointBitmap( &m_info, glyph.data(), x1 - x0, y1 - y0, x1 - x0, m_scale, m_scale, c );
+				for ( int y = top; y < bottom; ++y )
+					for ( int x = left; x < right; ++x ) {
+						unsigned char& dst = coverage[y * width + x];
+						dst = std::max( dst, glyph[( y - ( m_pixelAscent + y0 ) ) * ( x1 - x0 ) + ( x - ( penX + x0 ) )] );
+					}
+			}
+			penX += advance( c );
+		}
+
+		// 2 pixel border for the shadow; three variants side by side: normal, selected, child selected
+		const unsigned int wid = width + 2;
+		const unsigned int hei = height + 2;
+		std::vector<unsigned char> buf( 4 * hei * wid );
+
+		gl().glBindTexture( GL_TEXTURE_2D, tex );
+		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
+		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
+		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
+		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0 );
+		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0 );
+		gl().glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, wid * 3, hei, 0, GL_BGRA, GL_UNSIGNED_BYTE, 0 );
+
+		const unsigned char variants[3][3] = { { colour[0], colour[1], colour[2] }, { 255, 255, 0 }, { 255, 128, 0 } };
+		for ( int v = 0; v < 3; ++v ) {
+			std::fill( buf.begin(), buf.end(), 0 );
+			gray_to_texture( wid, hei, coverage.data(), buf.data(), variants[v][0], variants[v][1], variants[v][2] );
+			gl().glTexSubImage2D( GL_TEXTURE_2D, 0, wid * v, 0, wid, hei, GL_BGRA, GL_UNSIGNED_BYTE, buf.data() );
+		}
+
+		gl().glBindTexture( GL_TEXTURE_2D, 0 );
+
+		out_wid = wid;
+		out_hei = hei;
 	}
 	int getPixelAscent() const override {
 		return m_pixelAscent;
@@ -410,387 +357,19 @@ public:
 	}
 };
 
-#ifdef _WIN32
-#include <windows.h>
-#endif
-#include "debugging/debugging.h"
+} // namespace
 
-// LordHavoc: this is code for direct Xlib bitmap character fetching, as an
-// alternative to requiring gtkglarea, it was created due to a lack of this
-// package on SuSE 9.x but this package is now commonly shipping in Linux
-// distributions so this code may be unnecessary, feel free however to enable
-// it when building packages for distros that do not ship with that package,
-// or if you just prefer less dependencies...
-#if 0
+GLFont *glfont_create( const char* fontFile, int fontSize, const char* appPath ){
+	const auto bundled = StringStream( appPath, "bitmaps/MyriadPro-Regular.ttf" );
+	const char* path = string_empty( fontFile ) || string_equal( fontFile, "Myriad Pro" ) ? bundled.c_str() : fontFile;
 
-#include <X11/Xlib.h>
-#include <gdk/gdkx.h>
-#include <GL/glx.h>
-
-GLFont *glfont_create( const char* font_string ){
-	GLuint font_list_base;
-	XFontStruct *fontInfo;
-	Display *dpy = GDK_DISPLAY();
-	unsigned int i, first, last, firstrow, lastrow;
-	int maxchars;
-	int firstbitmap;
-
-	fontInfo = XLoadQueryFont( dpy, "-*-fixed-*-*-*-*-8-*-*-*-*-*-*-*" );
-	if ( fontInfo == nullptr ) {
-		// try to load other fonts
-		fontInfo = XLoadQueryFont( dpy, "-*-fixed-*-*-*-*-*-*-*-*-*-*-*-*" );
-
-		// any font will do !
-		if ( fontInfo == nullptr ) {
-			fontInfo = XLoadQueryFont( dpy, "-*-*-*-*-*-*-*-*-*-*-*-*-*-*" );
-		}
-
-		if ( fontInfo == nullptr ) {
-			ERROR_MESSAGE( "couldn't create font" );
-		}
+	std::vector<unsigned char> data;
+	if ( !read_file( path, data ) || stbtt_GetFontOffsetForIndex( data.data(), 0 ) < 0 ) {
+		globalWarningStream() << "Could not load OpenGL font " << Quoted( path ) << ", using " << Quoted( bundled.c_str() ) << '\n';
+		path = bundled.c_str();
+		const bool loaded = read_file( path, data );
+		ASSERT_MESSAGE( loaded, "missing bundled font " << path );
 	}
-
-	first = (int)fontInfo->min_char_or_byte2;
-	last = (int)fontInfo->max_char_or_byte2;
-	firstrow = (int)fontInfo->min_byte1;
-	lastrow = (int)fontInfo->max_byte1;
-	/*
-	 * How many chars in the charset
-	 */
-	maxchars = 256 * lastrow + last;
-	font_list_base = gl().glGenLists( maxchars + 1 );
-	if ( font_list_base == 0 ) {
-		ERROR_MESSAGE( "couldn't create font" );
-	}
-
-	/*
-	 * Get offset to first char in the charset
-	 */
-	firstbitmap = 256 * firstrow + first;
-	/*
-	 * for each row of chars, call glXUseXFont to build the bitmaps.
-	 */
-
-	for ( i = firstrow; i <= lastrow; ++i )
-	{
-		glXUseXFont( fontInfo->fid, firstbitmap, last - first + 1, font_list_base + firstbitmap );
-		firstbitmap += 256;
-	}
-
-	/*    *height = fontInfo->ascent + fontInfo->descent;
-	 *width = fontInfo->max_bounds.width;  */
-	return new GLFontCallList( font_list_base, fontInfo->ascent, fontInfo->descent, fontInfo->ascent + fontInfo->descent );
+	globalOutputStream() << "Using OpenGL font " << Quoted( path ) << ", " << fontSize << " pt\n";
+	return new GLFontTrueType( std::move( data ), points_to_pixels( fontSize ) );
 }
-
-#elif 0
-
-#include <gtk/gtkglwidget.h>
-
-GLFont *glfont_create( const char* font_string ){
-	GLuint font_list_base = gl().glGenLists( 256 );
-	gint font_height = 0, font_ascent = 0, font_descent = 0;
-
-	PangoFontDescription* font_desc = pango_font_description_from_string( font_string );
-
-	PangoFont* font = gdk_gl_font_use_pango_font( font_desc, 0, 256, font_list_base );
-
-	if ( font == 0 ) {
-		pango_font_description_free( font_desc );
-		font_desc = pango_font_description_from_string( "fixed 8" );
-		font = gdk_gl_font_use_pango_font( font_desc, 0, 256, font_list_base );
-	}
-
-	if ( font == 0 ) {
-		pango_font_description_free( font_desc );
-		font_desc = pango_font_description_from_string( "courier new 8" );
-		font = gdk_gl_font_use_pango_font( font_desc, 0, 256, font_list_base );
-	}
-
-	if ( font != 0 ) {
-		PangoFontMetrics* font_metrics = pango_font_get_metrics( font, 0 );
-
-		font_ascent = pango_font_metrics_get_ascent( font_metrics );
-		font_descent = pango_font_metrics_get_descent( font_metrics );
-		font_height = font_ascent + font_descent;
-
-		font_ascent = PANGO_PIXELS( font_ascent );
-		font_descent = PANGO_PIXELS( font_descent );
-		font_height = PANGO_PIXELS( font_height );
-
-		pango_font_metrics_unref( font_metrics );
-	}
-
-	pango_font_description_free( font_desc );
-
-	// fix for pango/gtkglext metrix bug
-	if ( font_height > 256 ) {
-		font_height = 16;
-	}
-
-	return new GLFontCallList( font_list_base, font_ascent, font_descent, font_height );
-}
-#elif 0
-
-// new font code ripped from ZeroRadiant
-
-#include <pango/pangoft2.h>
-#include <pango/pango-features.h>	//has PANGO_VERSION_CHECK
-#include <pango/pango-utils.h>
-
-class GLFontInternal : public GLFont
-{
-	const char *font_string;
-	int font_height;
-	int font_ascent;
-	int font_descent;
-	int y_offset_bitmap_render_pango_units;
-	PangoContext *ft2_context;
-	PangoFontMap *fontmap;
-
-public:
-	GLFontInternal( const char *_font_string ) : font_string( _font_string ){
-		PangoFontDescription *font_desc;
-		PangoLayout *layout;
-		PangoRectangle log_rect;
-		int font_ascent_pango_units;
-		int font_descent_pango_units;
-
-#if !PANGO_VERSION_CHECK( 1,22,0 )
-		ft2_context = pango_ft2_get_context( 72, 72 );
-#else
-		fontmap = pango_ft2_font_map_new();
-		pango_ft2_font_map_set_resolution( PANGO_FT2_FONT_MAP( fontmap ), 72, 72 );
-		ft2_context = pango_font_map_create_context( fontmap );
-#endif
-
-		font_desc = pango_font_description_from_string( font_string );
-		//pango_font_description_set_size( font_desc, 10 * PANGO_SCALE );
-		pango_context_set_font_description( ft2_context, font_desc );
-		pango_font_description_free( font_desc );
-		// TODO fallback to fixed 8, courier new 8
-
-		layout = pango_layout_new( ft2_context );
-
-#ifdef FONT_SIZE_WORKAROUND
-		pango_layout_set_width( layout, -1 );   // -1 no wrapping.  All text on one line.
-		pango_layout_set_text( layout, "The quick brown fox jumped over the lazy sleeping dog's back then sat on a tack.", -1 );   // -1 null-terminated string.
-#endif
-
-#if !PANGO_VERSION_CHECK( 1,22,0 )
-		PangoLayoutIter *iter;
-		iter = pango_layout_get_iter( layout );
-		font_ascent_pango_units = pango_layout_iter_get_baseline( iter );
-		pango_layout_iter_free( iter );
-#else
-		font_ascent_pango_units = pango_layout_get_baseline( layout );
-#endif
-		pango_layout_get_extents( layout, nullptr, &log_rect );
-		g_object_unref( G_OBJECT( layout ) );
-		font_descent_pango_units = log_rect.height - font_ascent_pango_units;
-
-		font_ascent = PANGO_PIXELS_CEIL( font_ascent_pango_units );
-		font_descent = PANGO_PIXELS_CEIL( font_descent_pango_units );
-		font_height = font_ascent + font_descent;
-		y_offset_bitmap_render_pango_units = ( font_ascent * PANGO_SCALE ) - font_ascent_pango_units;
-	}
-
-	virtual ~GLFontInternal(){
-		g_object_unref( G_OBJECT( ft2_context ) );
-		g_object_unref( G_OBJECT( fontmap ) );
-	}
-
-// Renders the input text at the current location with the current color.
-// The X position of the current location is used to place the left edge of the text image,
-// where the text image bounds are defined as the logical extents of the line of text.
-// The Y position of the current location is used to place the bottom of the text image.
-// You should offset the Y position by the amount returned by gtk_glwidget_font_descent()
-// if you want to place the baseline of the text image at the current Y position.
-// Note: A problem with this function is that if the lower left corner of the text falls
-// just a hair outside of the viewport (meaning the current raster position is invalid),
-// then no text will be rendered.  The solution to this is a very hacky one.  You can search
-// Google for "glDrawPixels clipping".
-	virtual void printString( const char *s ){
-		// The idea for this code initially came from the font-pangoft2.c example that comes with GtkGLExt.
-
-		PangoLayout *layout;
-		PangoRectangle log_rect;
-		FT_Bitmap bitmap;
-		unsigned char *begin_bitmap_buffer;
-		GLfloat color[4];
-		GLint previous_unpack_alignment;
-		GLboolean previous_blend_enabled;
-		GLint previous_blend_func_src;
-		GLint previous_blend_func_dst;
-		GLfloat previous_red_bias;
-		GLfloat previous_green_bias;
-		GLfloat previous_blue_bias;
-		GLfloat previous_alpha_scale;
-
-		layout = pango_layout_new( ft2_context );
-		pango_layout_set_width( layout, -1 );   // -1 no wrapping.  All text on one line.
-		pango_layout_set_text( layout, s, -1 );   // -1 null-terminated string.
-		pango_layout_get_extents( layout, nullptr, &log_rect );
-
-		if ( log_rect.width > 0 && log_rect.height > 0 ) {
-			bitmap.rows = font_ascent + font_descent;
-			bitmap.width = PANGO_PIXELS_CEIL( log_rect.width );
-			bitmap.pitch = -bitmap.width;     // Rendering it "upside down" for OpenGL.
-			begin_bitmap_buffer = (unsigned char *) g_malloc( bitmap.rows * bitmap.width );
-			memset( begin_bitmap_buffer, 0, bitmap.rows * bitmap.width );
-			bitmap.buffer = begin_bitmap_buffer + ( bitmap.rows - 1 ) * bitmap.width;   // See pitch above.
-			bitmap.num_grays = 0xff;
-			bitmap.pixel_mode = FT_PIXEL_MODE_GRAY;
-			pango_ft2_render_layout_subpixel( &bitmap, layout, -log_rect.x,
-			                                  y_offset_bitmap_render_pango_units );
-			gl().glGetFloatv( GL_CURRENT_COLOR, color );
-
-			// Save state.  I didn't see any OpenGL push/pop operations for these.
-			// Question: Is saving/restoring this state necessary?  Being safe.
-			gl().glGetIntegerv( GL_UNPACK_ALIGNMENT, &previous_unpack_alignment );
-			previous_blend_enabled = gl().glIsEnabled( GL_BLEND );
-			gl().glGetIntegerv( GL_BLEND_SRC, &previous_blend_func_src );
-			gl().glGetIntegerv( GL_BLEND_DST, &previous_blend_func_dst );
-			gl().glGetFloatv( GL_RED_BIAS, &previous_red_bias );
-			gl().glGetFloatv( GL_GREEN_BIAS, &previous_green_bias );
-			gl().glGetFloatv( GL_BLUE_BIAS, &previous_blue_bias );
-			gl().glGetFloatv( GL_ALPHA_SCALE, &previous_alpha_scale );
-
-			gl().glPixelStorei( GL_UNPACK_ALIGNMENT, 1 );
-			gl().glEnable( GL_BLEND );
-			gl().glBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
-			gl().glPixelTransferf( GL_RED_BIAS, color[0] );
-			gl().glPixelTransferf( GL_GREEN_BIAS, color[1] );
-			gl().glPixelTransferf( GL_BLUE_BIAS, color[2] );
-			gl().glPixelTransferf( GL_ALPHA_SCALE, color[3] );
-
-			gl().glDrawPixels( bitmap.width, bitmap.rows,
-			                               GL_ALPHA, GL_UNSIGNED_BYTE, begin_bitmap_buffer );
-			g_free( begin_bitmap_buffer );
-
-			// Restore state in reverse order of how we set it.
-			gl().glPixelTransferf( GL_ALPHA_SCALE, previous_alpha_scale );
-			gl().glPixelTransferf( GL_BLUE_BIAS, previous_blue_bias );
-			gl().glPixelTransferf( GL_GREEN_BIAS, previous_green_bias );
-			gl().glPixelTransferf( GL_RED_BIAS, previous_red_bias );
-			gl().glBlendFunc( previous_blend_func_src, previous_blend_func_dst );
-			if ( !previous_blend_enabled ) {
-				gl().glDisable( GL_BLEND );
-			}
-			gl().glPixelStorei( GL_UNPACK_ALIGNMENT, previous_unpack_alignment );
-		}
-
-		g_object_unref( G_OBJECT( layout ) );
-	}
-
-	virtual int getPixelAscent() const {
-		return font_ascent;
-	}
-	virtual int getPixelDescent() const {
-		return font_descent;
-	}
-	virtual int getPixelHeight() const {
-		return font_height;
-	}
-};
-
-GLFont *glfont_create( const char* font_string ){
-	return new GLFontInternal( font_string );
-}
-
-#elif 1
-
-GLFont *glfont_create( const char* family, int fontSize, const char* appPath ){
-	GLuint font_list_base = gl().glGenLists( 128 );
-
-	QFont font;
-	font.setPointSize( fontSize );
-	{
-		const int id = QFontDatabase::addApplicationFont( QString( appPath ) + "bitmaps/MyriadPro-Regular.ttf" );
-		if( id >= 0 && string_equal( family, "Myriad Pro" ) )
-			font.setFamily( QFontDatabase::applicationFontFamilies( id ).at( 0 ) );
-		else if( !string_empty( family ) )
-			font.setFamily( family );
-	}
-	globalOutputStream() << "Using OpenGL font " << Quoted( font.toString().toLatin1().constData() ) << '\n';
-
-	QFontMetrics metrics( font );
-
-	/* render displaylists */
-	GLuint atlas;
-	{
-		const int wid = metrics.maxWidth(); // <-slow func
-		const int hei = metrics.height();
-		const int awidth = wid * 12;
-		const int aheight = hei * 12;
-
-		QImage image( awidth, aheight, QImage::Format::Format_Alpha8 );
-		image.fill( 0 );
-		QPainter painter;
-		painter.begin( &image );
-		painter.setFont( font );
-		for( unsigned char c = 0; c < 128; ++c ){
-			const QRect rect = painter.boundingRect( QRect(), Qt::AlignmentFlag::AlignCenter, QString( c ) );
-			painter.drawText( c % 12 * wid, ( c / 12 + 1 ) * hei - metrics.descent(), QString( c ) );
-
-			if ( rect.width() > 0 && rect.height() > 0 ) {
-				gl().glNewList( font_list_base + c, GL_COMPILE );
-				gl().glBegin( GL_QUADS );
-				const float x0 = 0;
-				const float x1 = rect.width();
-				const float y0 = 0;
-				const float y1 = rect.height();
-				const float tx0 = ( c % 12 ) / 12.f;
-				const float tx1 = ( c % 12 + static_cast<float>( rect.width() ) / wid ) / 12.f;
-				const float ty0 = ( c / 12 ) / 12.f;
-				const float ty1 = ( c / 12 + static_cast<float>( rect.height() ) / hei ) / 12.f;
-				gl().glTexCoord2f( tx0, ty1 );
-				gl().glVertex2f( x0, y0 );
-				gl().glTexCoord2f( tx0, ty0 );
-				gl().glVertex2f( x0, y1 );
-				gl().glTexCoord2f( tx1, ty0 );
-				gl().glVertex2f( x1, y1 );
-				gl().glTexCoord2f( tx1, ty1 );
-				gl().glVertex2f( x1, y0 );
-				gl().glEnd();
-				gl().glTranslatef( metrics.horizontalAdvance( c ), 0, 0 );
-				gl().glEndList();
-			}
-		}
-		painter.end();
-		// image.save( "radAtlas.png" );
-
-		GLint alignment;
-		gl().glGetIntegerv( GL_UNPACK_ALIGNMENT, &alignment );
-		gl().glPixelStorei( GL_UNPACK_ALIGNMENT, 1 );
-
-		gl().glGenTextures( 1, &atlas );
-		//Now we just setup some texture parameters.
-		gl().glBindTexture( GL_TEXTURE_2D, atlas );
-		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
-		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
-		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
-		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
-
-		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0 );
-		gl().glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0 );
-		//Here we actually create the texture itself
-		GLubyte* data = (GLubyte*)calloc( awidth * aheight * 2, sizeof( GLubyte ) );
-		for( int w = 0; w < awidth; ++w )
-			for( int h = 0; h < aheight; ++h ){
-				data[( h * awidth + w ) * 2] = 255;
-				data[( h * awidth + w ) * 2 + 1] = qAlpha( image.pixel( w, h ) );
-			}
-		gl().glTexImage2D( GL_TEXTURE_2D, 0, GL_LUMINANCE_ALPHA, awidth, aheight,
-		              0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, data );
-		free( data );
-
-		gl().glPixelStorei( GL_UNPACK_ALIGNMENT, alignment );
-
-		GlobalOpenGL_debugAssertNoErrors();
-	}
-
-	return new GLFontCallList( font_list_base, atlas, font, metrics );
-}
-
-
-#endif

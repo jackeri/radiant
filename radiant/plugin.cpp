@@ -79,6 +79,9 @@
 
 #include "generic/callback.h"
 
+#include <string>
+#include <QString>
+
 const char* GameDescription_getKeyValue( const char* key ){
 	return g_pGameDescription->getKeyValue( key );
 }
@@ -153,11 +156,24 @@ public:
 		m_radiantcore.TextureBrowser_getSelectedShader = TextureBrowser_GetSelectedShader;
 		m_radiantcore.TextureBrowser_show = TextureBrowser_show;
 
-		m_radiantcore.m_pfnMessageBox = &qt_MessageBox;
-		m_radiantcore.m_pfnFileDialog = &file_dialog;
-		m_radiantcore.m_pfnColorDialog = &color_dialog;
-		m_radiantcore.m_pfnDirDialog = &dir_dialog;
-		m_radiantcore.m_pfnNewIcon = &new_plugin_icon;
+		// The plugin API's window handles are QWidget* while the UI is Qt.
+		m_radiantcore.m_pfnMessageBox = []( void* parent, const char* text, const char* caption, EMessageBoxType type, int buttons ){
+			return qt_MessageBox( static_cast<QWidget*>( parent ), text, caption, type, buttons );
+		};
+		m_radiantcore.m_pfnFileDialog = []( void* parent, bool open, const char* title, const char* path, const char* pattern, bool want_load, bool want_import, bool want_save ){
+			return file_dialog( static_cast<QWidget*>( parent ), open, title, path, pattern, want_load, want_import, want_save );
+		};
+		m_radiantcore.m_pfnColorDialog = []( void* parent, Vector3& color, const char* title ){
+			return color_dialog( static_cast<QWidget*>( parent ), color, title );
+		};
+		m_radiantcore.m_pfnDirDialog = []( void* parent, const char* path ) -> const char* {
+			static std::string s_result;
+			const QString dir = dir_dialog( static_cast<QWidget*>( parent ), path != nullptr ? QString::fromUtf8( path ) : QString() );
+			if ( dir.isEmpty() )
+				return nullptr;
+			s_result = dir.toUtf8().constData();
+			return s_result.c_str();
+		};
 	}
 	_QERFuncTable_1* getTable(){
 		return &m_radiantcore;

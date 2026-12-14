@@ -24,6 +24,7 @@
 #include <QKeySequence>
 
 #include "generic/callback.h"
+#include "command.h"
 
 // technically this should also check if sequence has keys, not just modifiers
 // but this works with current shortcuts providers ( QKeySequence( string ) & QKeySequenceEdit )
@@ -34,6 +35,10 @@ inline bool QKeySequence_valid( const QKeySequence& accelerator ){
 QKeySequence accelerator_for_event_key( const class QKeyEvent* event );
 
 
+// Shortcut <-> Qt, through the shared text form (identical to QKeySequence::PortableText).
+QKeySequence shortcut_to_qt( const Shortcut& shortcut );
+Shortcut shortcut_from_qt( const QKeySequence& sequence );
+
 class TextOutputStream;
 void accelerator_write( const QKeySequence& accelerator, TextOutputStream& ostream );
 
@@ -43,45 +48,12 @@ TextOutputStreamType& ostream_write( TextOutputStreamType& ostream, const QKeySe
 	return ostream;
 }
 
-void keydown_accelerators_add( QKeySequence accelerator, const Callback<void()>& callback );
-void keydown_accelerators_remove( QKeySequence accelerator );
-void keyup_accelerators_add( QKeySequence accelerator, const Callback<void()>& callback );
-void keyup_accelerators_remove( QKeySequence accelerator );
+void keydown_accelerators_add( const Shortcut& accelerator, const Callback<void()>& callback );
+void keydown_accelerators_remove( const Shortcut& accelerator );
+void keyup_accelerators_add( const Shortcut& accelerator, const Callback<void()>& callback );
+void keyup_accelerators_remove( const Shortcut& accelerator );
 
 void GlobalPressedKeys_releaseAll();
 void GlobalPressedKeys_connect( class QWidget* window );
 
 
-class QAction;
-
-class Command
-{
-	mutable QAction *m_action{};
-public:
-	QAction*& getAction() const {
-		return m_action;
-	}
-	Callback<void()> m_callback;
-	const QKeySequence& m_accelerator;
-	Command( const Callback<void()>& callback, const QKeySequence& accelerator ) : m_callback( callback ), m_accelerator( accelerator ){
-	}
-};
-
-class Toggle
-{
-public:
-	Command m_command;
-	BoolExportCallback m_exportCallback;
-	Toggle( const Callback<void()>& callback, const QKeySequence& accelerator, const BoolExportCallback& exportCallback ) : m_command( callback, accelerator ), m_exportCallback( exportCallback ){
-	}
-};
-
-class KeyEvent
-{
-public:
-	const QKeySequence& m_accelerator;
-	Callback<void()> m_keyDown;
-	Callback<void()> m_keyUp;
-	KeyEvent( const QKeySequence& accelerator, const Callback<void()>& keyDown, const Callback<void()>& keyUp ) : m_accelerator( accelerator ), m_keyDown( keyDown ), m_keyUp( keyUp ){
-	}
-};

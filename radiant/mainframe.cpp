@@ -41,6 +41,7 @@
 #include <ctime>
 
 #include <QWidget>
+#include <QTimer>
 #include <QSplashScreen>
 #include <QCoreApplication>
 #include <QMainWindow>
@@ -432,15 +433,18 @@ public:
 			{
 				const char* engine;
 #if defined( WIN32 )
-				engine = g_pGameDescription->getRequiredKeyValue( "engine_win32" );
+				engine = g_pGameDescription->getKeyValue( "engine_win32" );
 #elif defined( __linux__ ) || defined ( __FreeBSD__ )
-				engine = g_pGameDescription->getRequiredKeyValue( "engine_linux" );
+				engine = g_pGameDescription->getKeyValue( "engine_linux" );
 #elif defined( __APPLE__ )
-				engine = g_pGameDescription->getRequiredKeyValue( "engine_macos" );
+				engine = g_pGameDescription->getKeyValue( "engine_macos" );
 #else
 #error "unsupported platform"
 #endif
-				const auto text = StringStream( "Select directory, where game executable sits (typically ", Quoted( engine ), ")\n" );
+				// gamepacks need not name an executable for every platform (ETPack has none for macOS)
+				const auto text = string_empty( engine )
+					? StringStream( "Select directory, where game executable sits\n" )
+					: StringStream( "Select directory, where game executable sits (typically ", Quoted( engine ), ")\n" );
 				grid->addWidget( new QLabel( text.c_str() ), 0, 0, 1, 2 );
 			}
 			{
@@ -2066,20 +2070,20 @@ void FocusAllViews(){
 #include "stringio.h"
 
 void MainFrame_Construct(){
-	GlobalCommands_insert( "OpenManual", makeCallbackF( OpenHelpURL ), QKeySequence( "F1" ) );
+	GlobalCommands_insert( "OpenManual", makeCallbackF( OpenHelpURL ), Shortcut( "F1" ) );
 
 	GlobalCommands_insert( "RefreshReferences", makeCallbackF( RefreshReferences ) );
 	GlobalCommands_insert( "CheckForUpdate", makeCallbackF( OpenUpdateURL ) );
 	GlobalCommands_insert( "Exit", makeCallbackF( Exit ) );
 
-	GlobalCommands_insert( "Shortcuts", makeCallbackF( DoCommandListDlg ), QKeySequence( "Ctrl+Shift+P" ) );
-	GlobalCommands_insert( "Preferences", makeCallbackF( PreferencesDialog_showDialog ), QKeySequence( "P" ) );
+	GlobalCommands_insert( "Shortcuts", makeCallbackF( DoCommandListDlg ), Shortcut( "Ctrl+Shift+P" ) );
+	GlobalCommands_insert( "Preferences", makeCallbackF( PreferencesDialog_showDialog ), Shortcut( "P" ) );
 
-	GlobalCommands_insert( "ToggleConsole", makeCallbackF( Console_ToggleShow ), QKeySequence( "O" ) );
-	GlobalCommands_insert( "ToggleEntityInspector", makeCallbackF( EntityInspector_ToggleShow ), QKeySequence( "N" ) );
-	GlobalCommands_insert( "ToggleModelBrowser", makeCallbackF( ModelBrowser_ToggleShow ), QKeySequence( "/" ) );
-	GlobalCommands_insert( "ToggleLayersBrowser", makeCallbackF( LayersBrowser_ToggleShow ), QKeySequence( "L" ) );
-	GlobalCommands_insert( "ToggleEntityList", makeCallbackF( EntityList_toggleShown ), QKeySequence( "Shift+L" ) );
+	GlobalCommands_insert( "ToggleConsole", makeCallbackF( Console_ToggleShow ), Shortcut( "O" ) );
+	GlobalCommands_insert( "ToggleEntityInspector", makeCallbackF( EntityInspector_ToggleShow ), Shortcut( "N" ) );
+	GlobalCommands_insert( "ToggleModelBrowser", makeCallbackF( ModelBrowser_ToggleShow ), Shortcut( "/" ) );
+	GlobalCommands_insert( "ToggleLayersBrowser", makeCallbackF( LayersBrowser_ToggleShow ), Shortcut( "L" ) );
+	GlobalCommands_insert( "ToggleEntityList", makeCallbackF( EntityList_toggleShown ), Shortcut( "Shift+L" ) );
 
 	Select_registerCommands();
 	Layers_registerCommands();
@@ -2087,14 +2091,14 @@ void MainFrame_Construct(){
 	Tools_registerCommands();
 
 	GlobalCommands_insert( "BuildMenuCustomize", makeCallbackF( DoBuildMenu ) );
-	GlobalCommands_insert( "Build_runRecentExecutedBuild", makeCallbackF( Build_runRecentExecutedBuild ), QKeySequence( "F5" ) );
+	GlobalCommands_insert( "Build_runRecentExecutedBuild", makeCallbackF( Build_runRecentExecutedBuild ), Shortcut( "F5" ) );
 
 	GlobalCommands_insert( "OpenGLFont", makeCallbackF( OpenGLFont_select ) );
 
 	Colors_registerCommands();
 
-	GlobalCommands_insert( "Fullscreen", makeCallbackF( MainFrame_toggleFullscreen ), QKeySequence( "F11" ) );
-	GlobalCommands_insert( "MaximizeView", makeCallbackF( Maximize_View ), QKeySequence( "F12" ) );
+	GlobalCommands_insert( "Fullscreen", makeCallbackF( MainFrame_toggleFullscreen ), Shortcut( "F11" ) );
+	GlobalCommands_insert( "MaximizeView", makeCallbackF( Maximize_View ), Shortcut( "F12" ) );
 
 	CSG_registerCommands();
 

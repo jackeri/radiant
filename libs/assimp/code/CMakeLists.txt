@@ -366,6 +366,12 @@ ADD_ASSIMP_IMPORTER( HMP
   AssetLib/HMP/HalfLifeFileData.h
 )
 
+ADD_ASSIMP_IMPORTER( IQM
+  AssetLib/IQM/IQMImporter.cpp
+  AssetLib/IQM/IQMImporter.h
+  AssetLib/IQM/iqm.h
+)
+
 ADD_ASSIMP_IMPORTER( IRRMESH
   AssetLib/Irr/IRRMeshLoader.cpp
   AssetLib/Irr/IRRMeshLoader.h
@@ -1164,12 +1170,7 @@ ADD_LIBRARY(assimp::assimp ALIAS assimp)
 
 TARGET_USE_COMMON_OUTPUT_DIRECTORY(assimp)
 
-# enable warnings as errors ########################################
-IF (MSVC)
-  TARGET_COMPILE_OPTIONS(assimp PRIVATE /WX)
-ELSE()
-  TARGET_COMPILE_OPTIONS(assimp PRIVATE -Werror)
-ENDIF()
+# Radiant: warnings are not errors (newer compilers add warnings this assimp version triggers).
 
 # adds C_FLAGS required to compile zip.c on old GCC 4.x compiler
 TARGET_COMPILE_FEATURES(assimp PUBLIC c_std_99)

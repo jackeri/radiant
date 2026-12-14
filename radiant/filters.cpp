@@ -138,7 +138,7 @@ public:
 typedef std::list<ToggleFilterFlag> ToggleFilterFlags;
 ToggleFilterFlags g_filter_items;
 
-void add_filter_command( unsigned int flag, const char* command, const QKeySequence& accelerator = {} ){
+void add_filter_command( unsigned int flag, const char* command, const Shortcut& accelerator = {} ){
 	g_filter_items.push_back( ToggleFilterFlag( flag ) );
 	GlobalToggles_insert( command, ToggleFilterFlag::ToggleCaller( g_filter_items.back() ), ToggleItem::AddCallbackCaller( g_filter_items.back().m_item ), accelerator );
 }
@@ -210,36 +210,36 @@ void ConstructFilters(){
 	GlobalCommands_insert( "InvertFilters", makeCallbackF( InvertFilters ) );
 	GlobalCommands_insert( "ResetFilters", makeCallbackF( ResetFilters ) );
 
-	add_filter_command( EXCLUDE_WORLD, "FilterWorldBrushes", QKeySequence( "Alt+1" ) );
-	add_filter_command( EXCLUDE_ENT, "FilterEntities", QKeySequence( "Alt+2" ) );
+	add_filter_command( EXCLUDE_WORLD, "FilterWorldBrushes", Shortcut( "Alt+1" ) );
+	add_filter_command( EXCLUDE_ENT, "FilterEntities", Shortcut( "Alt+2" ) );
 	if ( g_pGameDescription->mGameType == "doom3" ) {
-		add_filter_command( EXCLUDE_VISPORTALS, "FilterVisportals", QKeySequence( "Alt+3" ) );
+		add_filter_command( EXCLUDE_VISPORTALS, "FilterVisportals", Shortcut( "Alt+3" ) );
 	}
 	else
 	{
-		add_filter_command( EXCLUDE_AREAPORTALS, "FilterAreaportals", QKeySequence( "Alt+3" ) );
+		add_filter_command( EXCLUDE_AREAPORTALS, "FilterAreaportals", Shortcut( "Alt+3" ) );
 	}
-	add_filter_command( EXCLUDE_TRANSLUCENT, "FilterTranslucent", QKeySequence( "Alt+4" ) );
-	add_filter_command( EXCLUDE_LIQUIDS, "FilterLiquids", QKeySequence( "Alt+5" ) );
-	add_filter_command( EXCLUDE_CAULK, "FilterCaulk", QKeySequence( "Alt+6" ) );
-	add_filter_command( EXCLUDE_CLIP, "FilterClips", QKeySequence( "Alt+7" ) );
-	add_filter_command( EXCLUDE_PATHS, "FilterPaths", QKeySequence( "Alt+8" ) );
+	add_filter_command( EXCLUDE_TRANSLUCENT, "FilterTranslucent", Shortcut( "Alt+4" ) );
+	add_filter_command( EXCLUDE_LIQUIDS, "FilterLiquids", Shortcut( "Alt+5" ) );
+	add_filter_command( EXCLUDE_CAULK, "FilterCaulk", Shortcut( "Alt+6" ) );
+	add_filter_command( EXCLUDE_CLIP, "FilterClips", Shortcut( "Alt+7" ) );
+	add_filter_command( EXCLUDE_PATHS, "FilterPaths", Shortcut( "Alt+8" ) );
 	if ( g_pGameDescription->mGameType != "doom3" ) {
-		add_filter_command( EXCLUDE_CLUSTERPORTALS, "FilterClusterportals", QKeySequence( "Alt+9" ) );
+		add_filter_command( EXCLUDE_CLUSTERPORTALS, "FilterClusterportals", Shortcut( "Alt+9" ) );
 	}
-	add_filter_command( EXCLUDE_LIGHTS, "FilterLights", QKeySequence( "Alt+0" ) );
-	add_filter_command( EXCLUDE_STRUCTURAL, "FilterStructural", QKeySequence( "Ctrl+Shift+D" ) );
+	add_filter_command( EXCLUDE_LIGHTS, "FilterLights", Shortcut( "Alt+0" ) );
+	add_filter_command( EXCLUDE_STRUCTURAL, "FilterStructural", Shortcut( "Ctrl+Shift+D" ) );
 	if ( g_pGameDescription->mGameType != "doom3" ) {
 		add_filter_command( EXCLUDE_LIGHTGRID, "FilterLightgrid" );
 	}
-	add_filter_command( EXCLUDE_CURVES, "FilterPatches", QKeySequence( "Ctrl+P" ) );
-	add_filter_command( EXCLUDE_DETAILS, "FilterDetails", QKeySequence( "Ctrl+D" ) );
-	add_filter_command( EXCLUDE_HINTSSKIPS, "FilterHintsSkips", QKeySequence( "Ctrl+H" ) );
-	add_filter_command( EXCLUDE_MODELS, "FilterModels", QKeySequence( "Shift+M" ) );
-	add_filter_command( EXCLUDE_TRIGGERS, "FilterTriggers", QKeySequence( "Ctrl+Shift+T" ) );
+	add_filter_command( EXCLUDE_CURVES, "FilterPatches", Shortcut( "Ctrl+P" ) );
+	add_filter_command( EXCLUDE_DETAILS, "FilterDetails", Shortcut( "Ctrl+D" ) );
+	add_filter_command( EXCLUDE_HINTSSKIPS, "FilterHintsSkips", Shortcut( "Ctrl+H" ) );
+	add_filter_command( EXCLUDE_MODELS, "FilterModels", Shortcut( "Shift+M" ) );
+	add_filter_command( EXCLUDE_TRIGGERS, "FilterTriggers", Shortcut( "Ctrl+Shift+T" ) );
 	if ( g_pGameDescription->mGameType != "doom3" ) {
-		add_filter_command( EXCLUDE_BOTCLIP, "FilterBotClips", QKeySequence( "Alt+M" ) );
-		add_filter_command( EXCLUDE_DECALS, "FilterDecals", QKeySequence( "Shift+D" ) );
+		add_filter_command( EXCLUDE_BOTCLIP, "FilterBotClips", Shortcut( "Alt+M" ) );
+		add_filter_command( EXCLUDE_DECALS, "FilterDecals", Shortcut( "Shift+D" ) );
 	}
 	add_filter_command( EXCLUDE_FUNC_GROUPS, "FilterFuncGroups" );
 	add_filter_command( EXCLUDE_POINT_ENT, "FilterPointEntities" );

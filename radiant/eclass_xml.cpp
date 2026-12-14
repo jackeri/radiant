@@ -297,9 +297,15 @@ public:
 		ASSERT_MESSAGE( !string_empty( name ), "name attribute not specified for class" );
 		m_eclass->name_set( name );
 
+		// Missing attributes are gamepack data problems: warn and use a default instead of asserting.
 		const char* color = element.attribute( "color" );
-		ASSERT_MESSAGE( !string_empty( color ), "color attribute not specified for class " << name );
-		string_parse_vector3( color, m_eclass->color );
+		if ( string_empty( color ) ) {
+			globalWarningStream() << "entity class " << Quoted( name ) << ": no color attribute, using default\n";
+			m_eclass->color = Vector3( 0.0f, 0.5f, 0.0f ); // same as UNKNOWN_CLASS
+		}
+		else{
+			string_parse_vector3( color, m_eclass->color );
+		}
 		eclass_capture_state( m_eclass );
 
 		const char* model = element.attribute( "model" );
@@ -310,9 +316,15 @@ public:
 		const char* type = element.name();
 		if ( string_equal( type, "point" ) ) {
 			const char* box = element.attribute( "box" );
-			ASSERT_MESSAGE( !string_empty( box ), "box attribute not found for class " << name );
 			m_eclass->fixedsize = true;
-			string_parse_vector( box, &m_eclass->mins.x(), &m_eclass->mins.x() + 6 );
+			if ( string_empty( box ) ) {
+				globalWarningStream() << "entity class " << Quoted( name ) << ": no box attribute, using 16x16x16\n";
+				m_eclass->mins = Vector3( -8, -8, -8 );
+				m_eclass->maxs = Vector3( 8, 8, 8 );
+			}
+			else{
+				string_parse_vector( box, &m_eclass->mins.x(), &m_eclass->mins.x() + 6 );
+			}
 		}
 	}
 	~ClassImporter(){

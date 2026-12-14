@@ -34,5 +34,6 @@ public:
 	virtual ~GLFont() = default;
 };
 
-GLFont *glfont_create( const char* family, int fontSize, const char* appPath );
+/// \p fontFile: path to a TrueType/OpenType font file; empty or "Myriad Pro" selects the bundled font.
+GLFont *glfont_create( const char* fontFile, int fontSize, const char* appPath );
 // release with delete

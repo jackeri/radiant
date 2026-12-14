@@ -46,7 +46,8 @@
 
 #include <QCoreApplication>
 #include <QLineEdit>
-#include <QFontDialog>
+#include <QFileDialog>
+#include <QInputDialog>
 #include <QMouseEvent>
 
 
@@ -71,7 +72,7 @@ inline QAction* command_connect_accelerator( const Command& command ){
 		action->setShortcutContext( Qt::ShortcutContext::ApplicationShortcut );
 		QObject::connect( action, &QAction::triggered, command.m_callback );
 	}
-	action->setShortcut( command.m_accelerator );
+	action->setShortcut( shortcut_to_qt( command.m_accelerator ) );
 	return action;
 }
 
@@ -336,12 +337,17 @@ bool color_dialog( QWidget *parent, Vector3& color, const char* title ){
 	return clr.isValid(); // invalid color if the user cancels the dialog
 }
 
+// font is a font file path (empty or "Myriad Pro": the bundled font)
 bool OpenGLFont_dialog( QWidget *parent, const char* font, const int size, CopiedString &newfont, int &newsize ){
+	const QString file = QFileDialog::getOpenFileName( parent, "OpenGL Font File", font,
+		"Fonts (*.ttf *.otf *.ttc);;All files (*)" );
+	if( file.isEmpty() )
+		return false;
 	bool ok;
-	QFont f = QFontDialog::getFont( &ok, QFont( font, size ), parent );
+	const int points = QInputDialog::getInt( parent, "OpenGL Font Size", "Size (points):", size, 4, 72, 1, &ok );
 	if( ok ){
-		newfont = f.family().toLatin1().constData();
-		newsize = f.pointSize();
+		newfont = file.toUtf8().constData();
+		newsize = points;
 	}
 	return ok;
 }

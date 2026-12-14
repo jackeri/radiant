@@ -2427,9 +2427,9 @@ bool g_bLoadLastMap = true;
 
 void Map_Construct(){
 	GlobalCommands_insert( "NewMap", makeCallbackF( NewMap ) );
-	GlobalCommands_insert( "OpenMap", makeCallbackF( OpenMap ), QKeySequence( "Ctrl+O" ) );
+	GlobalCommands_insert( "OpenMap", makeCallbackF( OpenMap ), Shortcut( "Ctrl+O" ) );
 	GlobalCommands_insert( "ImportMap", makeCallbackF( ImportMap ) );
-	GlobalCommands_insert( "SaveMap", makeCallbackF( SaveMap ), QKeySequence( "Ctrl+S" ) );
+	GlobalCommands_insert( "SaveMap", makeCallbackF( SaveMap ), Shortcut( "Ctrl+S" ) );
 	GlobalCommands_insert( "SaveMapAs", makeCallbackF( SaveMapAs ) );
 	GlobalCommands_insert( "SaveSelected", makeCallbackF( ExportMap ) );
 	GlobalCommands_insert( "SaveRegion", makeCallbackF( SaveRegion ) );
@@ -2437,12 +2437,12 @@ void Map_Construct(){
 	GlobalCommands_insert( "RegionOff", makeCallbackF( RegionOff ) );
 	GlobalCommands_insert( "RegionSetXY", makeCallbackF( RegionXY ) );
 	GlobalCommands_insert( "RegionSetBrush", makeCallbackF( RegionBrush ) );
-	//GlobalCommands_insert( "RegionSetSelection", makeCallbackF( RegionSelected ), QKeySequence( "Ctrl+Shift+R" ) );
-	GlobalToggles_insert( "RegionSetSelection", makeCallbackF( RegionSelected ), ToggleItem::AddCallbackCaller( g_region_item ), QKeySequence( "Ctrl+Shift+R" ) );
-	GlobalCommands_insert( "AutoCaulkSelected", makeCallbackF( map_autocaulk_selected ), QKeySequence( "F4" ) );
+	//GlobalCommands_insert( "RegionSetSelection", makeCallbackF( RegionSelected ), Shortcut( "Ctrl+Shift+R" ) );
+	GlobalToggles_insert( "RegionSetSelection", makeCallbackF( RegionSelected ), ToggleItem::AddCallbackCaller( g_region_item ), Shortcut( "Ctrl+Shift+R" ) );
+	GlobalCommands_insert( "AutoCaulkSelected", makeCallbackF( map_autocaulk_selected ), Shortcut( "F4" ) );
 
 	GlobalCommands_insert( "FindBrush", makeCallbackF( DoFind ) );
-	GlobalCommands_insert( "MapInfo", makeCallbackF( DoMapInfo ), QKeySequence( "M" ) );
+	GlobalCommands_insert( "MapInfo", makeCallbackF( DoMapInfo ), Shortcut( "M" ) );
 
 	GlobalPreferenceSystem().registerPreference( "LastMap", CopiedStringImportStringCaller( g_strLastMap ), CopiedStringExportStringCaller( g_strLastMap ) );
 	GlobalPreferenceSystem().registerPreference( "LoadLastMap", BoolImportStringCaller( g_bLoadLastMap ), BoolExportStringCaller( g_bLoadLastMap ) );

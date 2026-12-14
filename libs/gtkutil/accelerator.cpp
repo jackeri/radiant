@@ -40,6 +40,14 @@
 
 
 
+QKeySequence shortcut_to_qt( const Shortcut& shortcut ){
+	return QKeySequence( QString::fromStdString( shortcut.toString() ) );
+}
+
+Shortcut shortcut_from_qt( const QKeySequence& sequence ){
+	return Shortcut( sequence.toString( QKeySequence::PortableText ).toLatin1().constData() );
+}
+
 void accelerator_write( const QKeySequence& accelerator, TextOutputStream& ostream ){
 	ostream << accelerator.toString().toLatin1().constData();
 }
@@ -171,26 +179,30 @@ void GlobalPressedKeys_connect( QWidget* window ){
 
 
 
-void keydown_accelerators_add( QKeySequence accelerator, const Callback<void()>& callback ){
+void keydown_accelerators_add( const Shortcut& shortcut, const Callback<void()>& callback ){
+	const QKeySequence accelerator = shortcut_to_qt( shortcut );
 	//globalOutputStream() << "keydown_accelerators_add: " << Quoted( accelerator ) << '\n';
 	if ( !accelerator_map_insert( g_keydown_accelerators, accelerator, callback ) ) {
 		globalErrorStream() << "keydown_accelerators_add: already exists: " << Quoted( accelerator ) << '\n';
 	}
 }
-void keydown_accelerators_remove( QKeySequence accelerator ){
+void keydown_accelerators_remove( const Shortcut& shortcut ){
+	const QKeySequence accelerator = shortcut_to_qt( shortcut );
 	//globalOutputStream() << "keydown_accelerators_remove: " << Quoted( accelerator ) << '\n';
 	if ( !accelerator_map_erase( g_keydown_accelerators, accelerator ) ) {
 		globalErrorStream() << "keydown_accelerators_remove: not found: " << Quoted( accelerator ) << '\n';
 	}
 }
 
-void keyup_accelerators_add( QKeySequence accelerator, const Callback<void()>& callback ){
+void keyup_accelerators_add( const Shortcut& shortcut, const Callback<void()>& callback ){
+	const QKeySequence accelerator = shortcut_to_qt( shortcut );
 	//globalOutputStream() << "keyup_accelerators_add: " << Quoted( accelerator ) << '\n';
 	if ( !accelerator_map_insert( g_keyup_accelerators, accelerator, callback ) ) {
 		globalErrorStream() << "keyup_accelerators_add: already exists: " << Quoted( accelerator ) << '\n';
 	}
 }
-void keyup_accelerators_remove( QKeySequence accelerator ){
+void keyup_accelerators_remove( const Shortcut& shortcut ){
+	const QKeySequence accelerator = shortcut_to_qt( shortcut );
 	//globalOutputStream() << "keyup_accelerators_remove: " << Quoted( accelerator ) << '\n';
 	if ( !accelerator_map_erase( g_keyup_accelerators, accelerator ) ) {
 		globalErrorStream() << "keyup_accelerators_remove: not found: " << Quoted( accelerator ) << '\n';

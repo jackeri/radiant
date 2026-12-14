@@ -22,17 +22,15 @@
 #pragma once
 
 #include "generic/callback.h"
+#include "mainloop.h"
 
-#include <QTimer>
-
+/// Calls draw once when the main loop is next idle, however often queueDraw() was called before.
 class IdleDraw
 {
 	Callback<void()> m_draw;
-	QTimer m_timer;
+	MainLoopTimer m_timer;
 public:
-	IdleDraw( const Callback<void()>& draw ) : m_draw( draw ){
-		m_timer.setSingleShot( true );
-		m_timer.callOnTimeout( m_draw );
+	IdleDraw( const Callback<void()>& draw ) : m_draw( draw ), m_timer( draw ){
 	}
 	void queueDraw(){
 		if( !m_timer.isActive() )
@@ -47,3 +45,6 @@ public:
 		}
 	}
 };
+
+/// Lets Qt's event loop run the main loop timers; call once, after the QApplication exists.
+void MainLoop_connectQt();

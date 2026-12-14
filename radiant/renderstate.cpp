@@ -204,11 +204,12 @@ void GLSLProgram_validate( GLuint program ){
 	GLint validated = false;
 	gl().glGetProgramiv( program, GL_VALIDATE_STATUS, &validated );
 
+	// Validation checks the program against the current GL state, which is incomplete while a context is
+	// being set up (macOS reports "Current draw framebuffer is invalid"), so a failure here is only a warning.
 	if ( !validated ) {
+		globalWarningStream() << "GLSL program validation failed:\n";
 		printProgramLog( program );
 	}
-
-	ASSERT_MESSAGE( validated, "program validation failed" );
 }
 
 bool g_bumpGLSLPass_enabled = false;

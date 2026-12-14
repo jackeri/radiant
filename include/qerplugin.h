@@ -34,9 +34,8 @@
 
 // NOTE: parent can be 0 in all functions but it's best to set them
 
-// this API does not depend on gtk+ or glib
-class QWidget;
-class QString;
+// This API does not depend on a UI toolkit. 'parent' is an opaque window handle defined by the editor's UI
+// (null is allowed): plugins pass the main window they got in QERPlug_Init, or one of their own windows.
 
 enum class EMessageBoxType
 {
@@ -56,25 +55,22 @@ enum EMessageBoxReturn
 
 // simple Message Box, see above for the 'type' flags
 //! \p buttons is combination of \enum EMessageBoxReturn flags or 0 for buttons, respecting \enum class EMessageBoxType
-typedef EMessageBoxReturn ( *PFN_QERAPP_MESSAGEBOX )( QWidget *parent, const char* text, const char* caption /* = "NetRadiant"*/, EMessageBoxType type /* = Info*/, int buttons /* = 0*/ );
+typedef EMessageBoxReturn ( *PFN_QERAPP_MESSAGEBOX )( void *parent, const char* text, const char* caption /* = "NetRadiant"*/, EMessageBoxType type /* = Info*/, int buttons /* = 0*/ );
 
 // file and directory selection functions return null if the user hits cancel
 // - 'title' is the dialog title (can be null)
 // - 'path' is used to set the initial directory (can be null)
 // - 'pattern': the first pattern is for the win32 mode, then comes the Gtk pattern list, see Radiant source for samples
-typedef const char* ( *PFN_QERAPP_FILEDIALOG )( QWidget *parent, bool open, const char* title, const char* path /* = 0*/, const char* pattern /* = 0*/, bool want_load /* = false*/, bool want_import /* = false*/, bool want_save /* = false*/ );
+typedef const char* ( *PFN_QERAPP_FILEDIALOG )( void *parent, bool open, const char* title, const char* path /* = 0*/, const char* pattern /* = 0*/, bool want_load /* = false*/, bool want_import /* = false*/, bool want_save /* = false*/ );
 
-typedef QString ( *PFN_QERAPP_DIRDIALOG )( QWidget *parent, const QString& path /* = {} */ );
+// returns null if the user cancels; the string is valid until the next call
+typedef const char* ( *PFN_QERAPP_DIRDIALOG )( void *parent, const char* path /* = 0 */ );
 
 // return true if the user closed the dialog with 'Ok'
 // 'color' is used to set the initial value and store the selected value
-typedef bool ( *PFN_QERAPP_COLORDIALOG )( QWidget *parent, Vector3& color,
+typedef bool ( *PFN_QERAPP_COLORDIALOG )( void *parent, Vector3& color,
                                           const char* title /* = "Choose Color"*/ );
 
-// load an image file and create QIcon from it
-// NOTE: 'filename' is relative to <radiant_path>/plugins/bitmaps/
-class QIcon;
-typedef QIcon ( *PFN_QERAPP_NEWICON )( const char* filename );
 
 // ========================================
 
@@ -150,7 +146,6 @@ struct _QERFuncTable_1
 	PFN_QERAPP_FILEDIALOG m_pfnFileDialog;
 	PFN_QERAPP_DIRDIALOG m_pfnDirDialog;
 	PFN_QERAPP_COLORDIALOG m_pfnColorDialog;
-	PFN_QERAPP_NEWICON m_pfnNewIcon;
 };
 
 #include "modulesystem.h"

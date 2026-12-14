@@ -89,6 +89,7 @@
 
 #include <QApplication>
 #include "gtkutil/glwidget.h"
+#include "gtkutil/idledraw.h"
 
 void show_splash();
 void hide_splash();
@@ -412,6 +413,7 @@ int main( int argc, char* argv[] ){
 	QCoreApplication::setAttribute( Qt::AA_UseHighDpiPixmaps );
 
 	QApplication qapplication( argc, argv );
+	MainLoop_connectQt();
 	setlocale( LC_NUMERIC, "C" );
 	qInstallMessageHandler( qute_messageHandler );
 	QCoreApplication::setOrganizationName( "QtRadiant" );

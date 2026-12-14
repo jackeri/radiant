@@ -32,17 +32,17 @@
 #include "gtkmisc.h"
 
 struct ShortcutValue{
-	QKeySequence accelerator;
-	const QKeySequence accelerator_default;
+	Shortcut accelerator;
+	const Shortcut accelerator_default;
 	int type; // 0 = !isRegistered, 1 = command, 2 = toggle
-	ShortcutValue( const QKeySequence& a ) : accelerator( a ), accelerator_default( a ), type( 0 ){
+	ShortcutValue( const Shortcut& a ) : accelerator( a ), accelerator_default( a ), type( 0 ){
 	}
 };
 typedef std::map<CopiedString, ShortcutValue> Shortcuts;
 
 Shortcuts g_shortcuts;
 
-const QKeySequence& GlobalShortcuts_insert( const char* name, const QKeySequence& accelerator ){
+const Shortcut& GlobalShortcuts_insert( const char* name, const Shortcut& accelerator ){
 	return ( *g_shortcuts.insert( Shortcuts::value_type( name, ShortcutValue( accelerator ) ) ).first ).second.accelerator;
 }
 
@@ -61,7 +61,7 @@ void GlobalShortcuts_register( const char* name, int type ){
 
 void GlobalShortcuts_reportUnregistered(){
 	for ( const auto& [name, shortcut] : g_shortcuts )
-		if ( !shortcut.accelerator.isEmpty() && shortcut.type == 0 )
+		if ( shortcut.accelerator.isValid() && shortcut.type == 0 )
 			globalWarningStream() << "shortcut not registered: " << name << '\n';
 }
 
@@ -69,7 +69,7 @@ typedef std::map<CopiedString, Command> Commands;
 
 Commands g_commands;
 
-void GlobalCommands_insert( const char* name, const Callback<void()>& callback, const QKeySequence& accelerator ){
+void GlobalCommands_insert( const char* name, const Callback<void()>& callback, const Shortcut& accelerator ){
 	bool added = g_commands.insert( Commands::value_type( name, Command( callback, GlobalShortcuts_insert( name, accelerator ) ) ) ).second;
 	ASSERT_MESSAGE( added, "command already registered: " << Quoted( name ) );
 }
@@ -85,7 +85,7 @@ typedef std::map<CopiedString, Toggle> Toggles;
 
 Toggles g_toggles;
 
-void GlobalToggles_insert( const char* name, const Callback<void()>& callback, const BoolExportCallback& exportCallback, const QKeySequence& accelerator ){
+void GlobalToggles_insert( const char* name, const Callback<void()>& callback, const BoolExportCallback& exportCallback, const Shortcut& accelerator ){
 	bool added = g_toggles.insert( Toggles::value_type( name, Toggle( callback, GlobalShortcuts_insert( name, accelerator ), exportCallback ) ) ).second;
 	ASSERT_MESSAGE( added, "toggle already registered: " << Quoted( name ) );
 }
@@ -100,7 +100,7 @@ typedef std::map<CopiedString, KeyEvent> KeyEvents;
 
 KeyEvents g_keyEvents;
 
-void GlobalKeyEvents_insert( const char* name, const Callback<void()>& keyDown, const Callback<void()>& keyUp, const QKeySequence& accelerator ){
+void GlobalKeyEvents_insert( const char* name, const Callback<void()>& keyDown, const Callback<void()>& keyUp, const Shortcut& accelerator ){
 	bool added = g_keyEvents.insert( KeyEvents::value_type( name, KeyEvent( GlobalShortcuts_insert( name, accelerator ), keyDown, keyUp ) ) ).second;
 	ASSERT_MESSAGE( added, "command already registered: " << Quoted( name ) );
 }
@@ -164,6 +164,11 @@ void connect_accelerator( const char *name ){
 }
 
 
+// shortcut as shown in the editor list: Qt's native text (e.g. symbols on macOS)
+static QString shortcut_display( const Shortcut& shortcut ){
+	return shortcut_to_qt( shortcut ).toString( QKeySequence::NativeText );
+}
+
 inline void accelerator_item_set_icon( QTreeWidgetItem *item, const ShortcutValue& value ){
 	value.accelerator != value.accelerator_default
 	? item->setIcon( 1, QApplication::style()->standardIcon( QStyle::StandardPixmap::SP_DialogNoButton ) )
@@ -191,16 +196,16 @@ void accelerator_clear_button_clicked( QTreeWidgetItem *item ){
 class VerifyAcceleratorNotTaken
 {
 	const char *commandName;
-	const QKeySequence newAccel;
+	const Shortcut newAccel;
 	QTreeWidget *tree;
 public:
 	bool allow;
-	VerifyAcceleratorNotTaken( const char *name, const QKeySequence accelerator, QTreeWidget *tree ) :
+	VerifyAcceleratorNotTaken( const char *name, const Shortcut accelerator, QTreeWidget *tree ) :
 		commandName( name ), newAccel( accelerator ), tree( tree ), allow( true ){
 	}
-	void operator()( const char* name, QKeySequence& accelerator ){
+	void operator()( const char* name, Shortcut& accelerator ){
 		if ( !allow
-		  || !QKeySequence_valid( accelerator )
+		  || !accelerator.isValid()
 		  || !strcmp( name, commandName ) ) {
 			return;
 		}
@@ -235,7 +240,7 @@ public:
 	}
 };
 // multipurpose function: invalid accelerator = reset to default
-static void accelerator_alter( QTreeWidgetItem *item, const QKeySequence accelerator ){
+static void accelerator_alter( QTreeWidgetItem *item, const Shortcut accelerator ){
 	// 7. find the name of the accelerator
 	auto commandName = item->text( 0 ).toLatin1();
 
@@ -246,7 +251,7 @@ static void accelerator_alter( QTreeWidgetItem *item, const QKeySequence acceler
 	}
 
 	// 8. build an Accelerator
-	const QKeySequence newAccel( QKeySequence_valid( accelerator )? accelerator : thisShortcutIterator->second.accelerator_default );
+	const Shortcut newAccel( accelerator.isValid()? accelerator : thisShortcutIterator->second.accelerator_default );
 	// note: can skip the rest, if newAccel == current accel
 	// 8. verify the key is still free, show a dialog to ask what to do if not
 	VerifyAcceleratorNotTaken verify_visitor( commandName, newAccel, item->treeWidget() );
@@ -258,7 +263,7 @@ static void accelerator_alter( QTreeWidgetItem *item, const QKeySequence acceler
 		thisShortcutIterator->second.accelerator = newAccel;
 
 		// write into the cell
-		item->setText( 1, newAccel.toString() );
+		item->setText( 1, shortcut_display( newAccel ) );
 		accelerator_item_set_icon( item, thisShortcutIterator->second );
 
 		// set the ACTUAL accelerator too!
@@ -286,7 +291,7 @@ void accelerator_reset_all_button_clicked( QTreeWidget *tree ){
 		Shortcuts::const_iterator thisShortcutIterator = g_shortcuts.find( ( *it )->text( 0 ).toLatin1().constData() );
 		if ( thisShortcutIterator != g_shortcuts.end() ) {
 			// write into the cell
-			( *it )->setText( 1, thisShortcutIterator->second.accelerator.toString() );
+			( *it )->setText( 1, shortcut_display( thisShortcutIterator->second.accelerator ) );
 			accelerator_item_set_icon( ( *it ), thisShortcutIterator->second );
 		}
 	}
@@ -322,8 +327,13 @@ void accelerator_edit( QTreeWidgetItem *item ){
 		QObject::connect( edit, &QKeySequenceEdit::editingFinished, [item, edit](){
 			const QKeySequence accelerator = edit->keySequence();
 			item->treeWidget()->setItemWidget( item, 1, nullptr );
-			if( QKeySequence_valid( accelerator ) )
-				accelerator_alter( item, accelerator );
+			if( QKeySequence_valid( accelerator ) ){
+				const Shortcut shortcut = shortcut_from_qt( accelerator );
+				if( shortcut.isValid() )
+					accelerator_alter( item, shortcut );
+				else
+					globalWarningStream() << "Unsupported shortcut key: " << accelerator.toString().toLatin1().constData() << '\n';
+			}
 		} );
 		item->treeWidget()->setItemWidget( item, 1, edit );
 		edit->setFocus(); // track sanity gently via edit being focused property
@@ -362,7 +372,7 @@ void DoCommandListDlg(){
 
 		for( const auto&[ name, value ] : g_shortcuts )
 		{
-			auto *item = new QTreeWidgetItem( tree, { name.c_str(), value.accelerator.toString() } );
+			auto *item = new QTreeWidgetItem( tree, { name.c_str(), shortcut_display( value.accelerator ) } );
 			accelerator_item_set_icon( item, value );
 
 			if ( !commandList.failed() ) {
@@ -446,7 +456,7 @@ void SaveCommandMap( const char* path ){
 		file << '\n';
 		file << "[Commands]\n";
 
-		auto writeCommandMap = [&file]( const char* name, const QKeySequence& accelerator ){
+		auto writeCommandMap = [&file]( const char* name, const Shortcut& accelerator ){
 			file << name << '=';
 			file << accelerator;
 			file << '\n';
@@ -462,14 +472,14 @@ class ReadCommandMap
 public:
 	ReadCommandMap( const IniFile& ini ) : m_ini( ini ), m_count( 0 ){
 	}
-	void operator()( const char* name, QKeySequence& accelerator ){
+	void operator()( const char* name, Shortcut& accelerator ){
 		if ( auto value = m_ini.getValue( "Commands", name ) ) {
 			if ( string_empty( *value ) ) {
 				accelerator = {};
 			}
 			else{
-				accelerator = QKeySequence( *value );
-				if ( QKeySequence_valid( accelerator ) ) {
+				accelerator = Shortcut( *value );
+				if ( accelerator.isValid() ) {
 					++m_count;
 				}
 				else

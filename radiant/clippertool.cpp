@@ -191,9 +191,9 @@ void Clipper_registerPreferencesPage(){
 }
 
 void Clipper_registerCommands(){
-	GlobalCommands_insert( "ClipperClip", makeCallbackF( Clipper_doClip ), QKeySequence( "Return" ) );
-	GlobalCommands_insert( "ClipperSplit", makeCallbackF( Clipper_doSplit ), QKeySequence( "Shift+Return" ) );
-	GlobalCommands_insert( "ClipperFlip", makeCallbackF( Clipper_doFlip ), QKeySequence( "Ctrl+Return" ) );
+	GlobalCommands_insert( "ClipperClip", makeCallbackF( Clipper_doClip ), Shortcut( "Return" ) );
+	GlobalCommands_insert( "ClipperSplit", makeCallbackF( Clipper_doSplit ), Shortcut( "Shift+Return" ) );
+	GlobalCommands_insert( "ClipperFlip", makeCallbackF( Clipper_doFlip ), Shortcut( "Ctrl+Return" ) );
 }
 
 SignalHandlerId ClipperTool_boundsChanged;

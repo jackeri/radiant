@@ -24,6 +24,7 @@
 #include "iselection.h"
 
 #include <QVBoxLayout>
+#include <QTimer>
 #include <QHBoxLayout>
 #include <QTreeView>
 #include <QCheckBox>

@@ -23,6 +23,8 @@
 
 #include "selection_.h"
 
+#include <map>
+
 typedef std::multimap<SelectionIntersection, Selectable*> SelectableSortedSet;
 
 class SelectionPool : public Selector

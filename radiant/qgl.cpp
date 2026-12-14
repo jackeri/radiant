@@ -124,7 +124,7 @@ void QGL_sharedContextCreated( OpenGLBinding& table ){
 	table.minor_version = g_qglMinorVersion;
 
 
-	if ( QOpenGLContext::currentContext()->hasExtension( "GL_EXT_texture_filter_anisotropic" ) ) {
+	if ( gl().hasExtension( "GL_EXT_texture_filter_anisotropic" ) ) {
 		gl().glGetFloatv( GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &g_maxTextureAnisotropy );
 		globalOutputStream() << "Anisotropic filtering possible (max " << g_maxTextureAnisotropy << "x)\n";
 	}
@@ -134,8 +134,8 @@ void QGL_sharedContextCreated( OpenGLBinding& table ){
 		g_maxTextureAnisotropy = 0;
 	}
 
-	table.support_ARB_texture_compression = QOpenGLContext::currentContext()->hasExtension( "GL_ARB_texture_compression" );
-	table.support_EXT_texture_compression_s3tc = QOpenGLContext::currentContext()->hasExtension( "GL_EXT_texture_compression_s3tc" );
+	table.support_ARB_texture_compression = gl().hasExtension( "GL_ARB_texture_compression" );
+	table.support_EXT_texture_compression_s3tc = gl().hasExtension( "GL_EXT_texture_compression_s3tc" );
 }
 
 void QGL_sharedContextDestroyed( OpenGLBinding& table ){

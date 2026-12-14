@@ -2485,56 +2485,56 @@ void CameraSpeed_decrease(){
 
 /// \brief Initialisation for things that have the same lifespan as this module.
 void CamWnd_Construct(){
-	GlobalCommands_insert( "CenterView", makeCallbackF( GlobalCamera_ResetAngles ), QKeySequence( "End" ) );
-	GlobalCommands_insert( "CameraFocusOnSelected", makeCallbackF( GlobalCamera_FocusOnSelected ), QKeySequence( "Tab" ) );
+	GlobalCommands_insert( "CenterView", makeCallbackF( GlobalCamera_ResetAngles ), Shortcut( "End" ) );
+	GlobalCommands_insert( "CameraFocusOnSelected", makeCallbackF( GlobalCamera_FocusOnSelected ), Shortcut( "Tab" ) );
 
-	GlobalToggles_insert( "ToggleCubicClip", makeCallbackF( Camera_ToggleFarClip ), ToggleItem::AddCallbackCaller( g_getfarclip_item ), QKeySequence( "Ctrl+\\" ) );
-	GlobalCommands_insert( "CubicClipZoomIn", makeCallbackF( Camera_CubeIn ), QKeySequence( "Ctrl+[" ) );
-	GlobalCommands_insert( "CubicClipZoomOut", makeCallbackF( Camera_CubeOut ), QKeySequence( "Ctrl+]" ) );
+	GlobalToggles_insert( "ToggleCubicClip", makeCallbackF( Camera_ToggleFarClip ), ToggleItem::AddCallbackCaller( g_getfarclip_item ), Shortcut( "Ctrl+\\" ) );
+	GlobalCommands_insert( "CubicClipZoomIn", makeCallbackF( Camera_CubeIn ), Shortcut( "Ctrl+[" ) );
+	GlobalCommands_insert( "CubicClipZoomOut", makeCallbackF( Camera_CubeOut ), Shortcut( "Ctrl+]" ) );
 
-	GlobalCommands_insert( "UpFloor", makeCallbackF( Camera_ChangeFloorUp ), QKeySequence( "PgUp" ) );
-	GlobalCommands_insert( "DownFloor", makeCallbackF( Camera_ChangeFloorDown ), QKeySequence( "PgDown" ) );
+	GlobalCommands_insert( "UpFloor", makeCallbackF( Camera_ChangeFloorUp ), Shortcut( "PgUp" ) );
+	GlobalCommands_insert( "DownFloor", makeCallbackF( Camera_ChangeFloorDown ), Shortcut( "PgDown" ) );
 
-	GlobalToggles_insert( "ToggleCamera", ToggleShown::ToggleCaller( g_camera_shown ), ToggleItem::AddCallbackCaller( g_camera_shown.m_item ), QKeySequence( "Ctrl+Shift+C" ) );
+	GlobalToggles_insert( "ToggleCamera", ToggleShown::ToggleCaller( g_camera_shown ), ToggleItem::AddCallbackCaller( g_camera_shown.m_item ), Shortcut( "Ctrl+Shift+C" ) );
 //	GlobalCommands_insert( "LookThroughSelected", makeCallbackF( GlobalCamera_LookThroughSelected ) );
 //	GlobalCommands_insert( "LookThroughCamera", makeCallbackF( GlobalCamera_LookThroughCamera ) );
 
 	if ( g_pGameDescription->mGameType == "doom3" ) {
-		GlobalCommands_insert( "TogglePreview", makeCallbackF( CamWnd_TogglePreview ), QKeySequence( "F3" ) );
+		GlobalCommands_insert( "TogglePreview", makeCallbackF( CamWnd_TogglePreview ), Shortcut( "F3" ) );
 	}
 
-	GlobalCommands_insert( "CameraModeNext", makeCallbackF( CameraModeNext ), QKeySequence( "Shift+]" ) );
-	GlobalCommands_insert( "CameraModePrev", makeCallbackF( CameraModePrev ), QKeySequence( "Shift+[" ) );
+	GlobalCommands_insert( "CameraModeNext", makeCallbackF( CameraModeNext ), Shortcut( "Shift+]" ) );
+	GlobalCommands_insert( "CameraModePrev", makeCallbackF( CameraModePrev ), Shortcut( "Shift+[" ) );
 
-	GlobalCommands_insert( "CameraSpeedInc", makeCallbackF( CameraSpeed_increase ), QKeySequence( +Qt::SHIFT + Qt::Key_Plus + Qt::KeypadModifier ) );
-	GlobalCommands_insert( "CameraSpeedDec", makeCallbackF( CameraSpeed_decrease ), QKeySequence( +Qt::SHIFT + Qt::Key_Minus + Qt::KeypadModifier ) );
+	GlobalCommands_insert( "CameraSpeedInc", makeCallbackF( CameraSpeed_increase ), Shortcut( "Shift+Num++" ) );
+	GlobalCommands_insert( "CameraSpeedDec", makeCallbackF( CameraSpeed_decrease ), Shortcut( "Shift+Num+-" ) );
 
-	GlobalShortcuts_insert( "CameraForward", QKeySequence( "Up" ) );
-	GlobalShortcuts_insert( "CameraBack", QKeySequence( "Down" ) );
-	GlobalShortcuts_insert( "CameraLeft", QKeySequence( "Left" ) );
-	GlobalShortcuts_insert( "CameraRight", QKeySequence( "Right" ) );
-	GlobalShortcuts_insert( "CameraStrafeRight", QKeySequence( "D" ) );
-	GlobalShortcuts_insert( "CameraStrafeLeft", QKeySequence( "A" ) );
+	GlobalShortcuts_insert( "CameraForward", Shortcut( "Up" ) );
+	GlobalShortcuts_insert( "CameraBack", Shortcut( "Down" ) );
+	GlobalShortcuts_insert( "CameraLeft", Shortcut( "Left" ) );
+	GlobalShortcuts_insert( "CameraRight", Shortcut( "Right" ) );
+	GlobalShortcuts_insert( "CameraStrafeRight", Shortcut( "D" ) );
+	GlobalShortcuts_insert( "CameraStrafeLeft", Shortcut( "A" ) );
 
 	GlobalShortcuts_insert( "CameraUp" );
 	GlobalShortcuts_insert( "CameraDown" );
 	GlobalShortcuts_insert( "CameraAngleUp" );
 	GlobalShortcuts_insert( "CameraAngleDown" );
 
-	GlobalShortcuts_insert( "CameraFreeMoveForward", QKeySequence( "W" ) );
-	GlobalShortcuts_insert( "CameraFreeMoveBack", QKeySequence( "S" ) );
-	GlobalShortcuts_insert( "CameraFreeMoveLeft", QKeySequence( "A" ) );
-	GlobalShortcuts_insert( "CameraFreeMoveRight", QKeySequence( "D" ) );
+	GlobalShortcuts_insert( "CameraFreeMoveForward", Shortcut( "W" ) );
+	GlobalShortcuts_insert( "CameraFreeMoveBack", Shortcut( "S" ) );
+	GlobalShortcuts_insert( "CameraFreeMoveLeft", Shortcut( "A" ) );
+	GlobalShortcuts_insert( "CameraFreeMoveRight", Shortcut( "D" ) );
 
-	GlobalShortcuts_insert( "CameraFreeMoveForward2", QKeySequence( "Up" ) );
-	GlobalShortcuts_insert( "CameraFreeMoveBack2", QKeySequence( "Down" ) );
-	GlobalShortcuts_insert( "CameraFreeMoveLeft2", QKeySequence( "Left" ) );
-	GlobalShortcuts_insert( "CameraFreeMoveRight2", QKeySequence( "Right" ) );
+	GlobalShortcuts_insert( "CameraFreeMoveForward2", Shortcut( "Up" ) );
+	GlobalShortcuts_insert( "CameraFreeMoveBack2", Shortcut( "Down" ) );
+	GlobalShortcuts_insert( "CameraFreeMoveLeft2", Shortcut( "Left" ) );
+	GlobalShortcuts_insert( "CameraFreeMoveRight2", Shortcut( "Right" ) );
 
 	GlobalShortcuts_insert( "CameraFreeMoveUp" );
 	GlobalShortcuts_insert( "CameraFreeMoveDown" );
 
-	GlobalShortcuts_insert( "CameraFreeFocus", QKeySequence( "Tab" ) );
+	GlobalShortcuts_insert( "CameraFreeFocus", Shortcut( "Tab" ) );
 
 	GlobalToggles_insert( "ShowStats", makeCallbackF( ShowStatsToggle ), ToggleItem::AddCallbackCaller( g_show_stats ) );
 	GlobalToggles_insert( "ShowWorkzone3d", makeCallbackF( ShowWorkzone3dToggle ), ToggleItem::AddCallbackCaller( g_show_workzone3d ) );

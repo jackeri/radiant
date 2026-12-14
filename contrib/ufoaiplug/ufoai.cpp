@@ -57,10 +57,10 @@ public:
 
 namespace UFOAI
 {
-QWidget* g_mainwnd;
+void* g_mainwnd; // opaque main window handle (plugin API)
 
 const char* init( void* hApp, void* pMainWidget ){
-	g_mainwnd = static_cast<QWidget*>( pMainWidget );
+	g_mainwnd = pMainWidget;
 	return "Initializing GTKRadiant UFOAI plugin";
 }
 const char* getName(){

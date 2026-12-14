@@ -1,0 +1,244 @@
+cmake_minimum_required(VERSION 3.20)
+project(radiant-imgui LANGUAGES C CXX)
+
+# Editor, modules and plugins. The map compilers in tools/ are out of scope (q3map2 is ported in a separate project).
+#
+# Configure on macOS (Homebrew):
+#   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/opt/homebrew/opt/qt@5
+#   cmake --build build
+# The runnable tree is build/install/ (editor, modules/, plugins/, data files).
+
+set(RADIANT_VERSION_NUMBER 1.6.0)
+set(RADIANT_VERSION ${RADIANT_VERSION_NUMBER}n)
+set(RADIANT_MAJOR_VERSION 6)
+set(RADIANT_MINOR_VERSION 0)
+set(Q3MAP_VERSION 2.5.17n)
+set(RADIANT_ABOUTMSG "Custom build" CACHE STRING "Text shown in the About dialog")
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+	set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+
+set(RADIANT_OUT ${CMAKE_BINARY_DIR}/install)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${RADIANT_OUT})
+
+# ---- dependencies -----------------------------------------------------------
+
+find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets Svg)
+find_package(OpenGL REQUIRED)
+find_package(LibXml2 REQUIRED)
+find_package(ZLIB REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GLIB REQUIRED IMPORTED_TARGET glib-2.0)
+
+# assimp: the in-tree copy (libs/assimp, carries Radiant's fixes) built with ExternalProject_Add,
+# or the system one through pkg-config.
+option(RADIANT_SYSTEM_ASSIMP "Use the system assimp instead of building libs/assimp" OFF)
+if(RADIANT_SYSTEM_ASSIMP)
+	pkg_check_modules(ASSIMP REQUIRED IMPORTED_TARGET assimp)
+	add_library(radiant_assimp INTERFACE)
+	target_link_libraries(radiant_assimp INTERFACE PkgConfig::ASSIMP)
+else()
+	include(ExternalProject)
+	set(ASSIMP_PREFIX ${CMAKE_BINARY_DIR}/assimp)
+	set(ASSIMP_LIBRARY ${ASSIMP_PREFIX}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}assimp${CMAKE_STATIC_LIBRARY_SUFFIX})
+	ExternalProject_Add(assimp_external
+		SOURCE_DIR ${CMAKE_SOURCE_DIR}/libs/assimp
+		INSTALL_DIR ${ASSIMP_PREFIX}
+		BUILD_ALWAYS ON
+		CMAKE_ARGS
+			-DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>
+			-DCMAKE_BUILD_TYPE=Release
+			-DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
+			-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
+			-DCMAKE_OSX_ARCHITECTURES=${CMAKE_OSX_ARCHITECTURES}
+			-DCMAKE_POSITION_INDEPENDENT_CODE=ON
+			-DCMAKE_POLICY_VERSION_MINIMUM=3.5
+			-DBUILD_SHARED_LIBS=OFF
+			-DASSIMP_BUILD_ZLIB=OFF
+			-DASSIMP_BUILD_MINIZIP=ON
+			-DASSIMP_NO_EXPORT=ON
+			-DASSIMP_BUILD_ASSIMP_TOOLS=OFF
+			-DASSIMP_BUILD_SAMPLES=OFF
+			-DASSIMP_BUILD_TESTS=OFF
+			-DASSIMP_BUILD_DOCS=OFF
+			-DASSIMP_INSTALL_PDB=OFF
+			-DASSIMP_INJECT_DEBUG_POSTFIX=OFF
+			-DASSIMP_WARNINGS_AS_ERRORS=OFF
+			-DASSIMP_IGNORE_GIT_HASH=ON
+			-DASSIMP_BUILD_IFC_IMPORTER=OFF
+			-DASSIMP_BUILD_C4D_IMPORTER=OFF
+		BUILD_BYPRODUCTS ${ASSIMP_LIBRARY})
+	file(MAKE_DIRECTORY ${ASSIMP_PREFIX}/include)
+	add_library(radiant_assimp INTERFACE)
+	add_dependencies(radiant_assimp assimp_external)
+	target_include_directories(radiant_assimp INTERFACE ${ASSIMP_PREFIX}/include)
+	target_link_libraries(radiant_assimp INTERFACE ${ASSIMP_LIBRARY} ZLIB::ZLIB)
+endif()
+
+# ---- common compile settings ------------------------------------------------
+
+add_library(radiant_common INTERFACE)
+target_include_directories(radiant_common INTERFACE ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/libs)
+target_compile_definitions(radiant_common INTERFACE
+	$<$<CONFIG:Debug>:_DEBUG>
+	$<$<NOT:$<CONFIG:Debug>>:NDEBUG>
+	QT_NO_KEYWORDS
+	"RADIANT_VERSION=\"${RADIANT_VERSION}\""
+	"RADIANT_MAJOR_VERSION=\"${RADIANT_MAJOR_VERSION}\""
+	"RADIANT_MINOR_VERSION=\"${RADIANT_MINOR_VERSION}\""
+	"RADIANT_ABOUTMSG=\"${RADIANT_ABOUTMSG}\""
+	"Q3MAP_VERSION=\"${Q3MAP_VERSION}\""
+	"RADIANT_EXECUTABLE=\"${CMAKE_SYSTEM_PROCESSOR}\"")
+if(WIN32)
+	target_compile_definitions(radiant_common INTERFACE WIN32 _WIN32 _inline=inline)
+else()
+	target_compile_definitions(radiant_common INTERFACE POSIX XWINDOWS)
+endif()
+target_compile_options(radiant_common INTERFACE
+	-W -Wall -Wcast-align -Wcast-qual -Wno-unused-parameter -Wno-unused-function -fno-strict-aliasing
+	$<$<COMPILE_LANGUAGE:CXX>:-Wreorder -fno-exceptions -fno-rtti>)
+
+# Static helper library: name, extra link deps after the sources.
+function(radiant_static_lib name)
+	cmake_parse_arguments(A "" "" "SOURCES;LINK" ${ARGN})
+	add_library(${name} STATIC ${A_SOURCES})
+	target_link_libraries(${name} PUBLIC radiant_common ${A_LINK})
+endfunction()
+
+# Loadable module (modules/ or plugins/): no lib prefix, .dylib on macOS as the loader expects.
+function(radiant_module name dir)
+	cmake_parse_arguments(A "" "" "SOURCES;LINK" ${ARGN})
+	add_library(${name} MODULE ${A_SOURCES})
+	target_link_libraries(${name} PRIVATE radiant_common ${A_LINK})
+	set_target_properties(${name} PROPERTIES PREFIX ""
+		LIBRARY_OUTPUT_DIRECTORY ${RADIANT_OUT}/${dir})
+	if(APPLE)
+		set_target_properties(${name} PROPERTIES SUFFIX ".dylib")
+	endif()
+endfunction()
+
+set(QTW Qt5::Widgets)
+
+# ---- libs -------------------------------------------------------------------
+
+radiant_static_lib(commandlib SOURCES libs/commandlib.cpp)
+radiant_static_lib(filematch SOURCES libs/filematch.c)
+radiant_static_lib(quickhull SOURCES libs/quickhull/QuickHull.cpp)
+radiant_static_lib(l_net SOURCES libs/l_net/l_net.c libs/l_net/l_net_wins.c)
+radiant_static_lib(crnlib SOURCES libs/crnlib/crnlib.cpp)
+radiant_static_lib(ddslib SOURCES libs/ddslib/ddslib.c)
+radiant_static_lib(etclib SOURCES libs/etclib.c)
+radiant_static_lib(webplib SOURCES libs/webplib/webplib.cpp)
+radiant_static_lib(xmllib
+	SOURCES libs/xml/ixml.cpp libs/xml/xmlelement.cpp libs/xml/xmlparser.cpp libs/xml/xmltextags.cpp libs/xml/xmlwriter.cpp
+	LINK LibXml2::LibXml2 PkgConfig::GLIB)
+radiant_static_lib(gtkutil
+	SOURCES
+		libs/gtkutil/accelerator.cpp libs/gtkutil/clipboard.cpp libs/gtkutil/dialog.cpp libs/gtkutil/entry.cpp
+		libs/gtkutil/filechooser.cpp libs/gtkutil/glfont.cpp libs/gtkutil/glwidget.cpp libs/gtkutil/guisettings.cpp
+		libs/gtkutil/idledraw.cpp libs/gtkutil/image.cpp libs/gtkutil/menu.cpp libs/gtkutil/messagebox.cpp
+		libs/gtkutil/nonmodal.cpp libs/gtkutil/toolbar.cpp libs/gtkutil/widget.cpp libs/gtkutil/xorrectangle.cpp
+	LINK PkgConfig::GLIB ${QTW})
+# mathlib is only used by bobtoolz.
+file(GLOB MATHLIB_SOURCES ${CMAKE_SOURCE_DIR}/libs/mathlib/*.c)
+radiant_static_lib(mathlib SOURCES ${MATHLIB_SOURCES})
+
+# ---- editor -----------------------------------------------------------------
+
+set(RADIANT_SOURCES
+	autosave brushmanip brushmodule brushnode brush brush_primit brushtokens brushxml build camwindow
+	clippertool colors commands console csg dialog eclass_def eclass_doom3 eclass_fgd eclass eclass_xml
+	entityinspector entitylist entity environment error feedback filetypes filterbar filters
+	findtexturedialog glwidget grid groupdialog gtkdlgs gtkmisc help image layerswindow mainframe main map
+	modelwindow mru nullmodel parse patchdialog patchmanip patchmodule patch pluginapi pluginmanager
+	pluginmenu plugin plugintoolbar points preferencedictionary preferences qe3 qgl referencecache
+	renderer renderstate scenegraph selection selection_mtor_clip selection_mtor_drag
+	selection_mtor_rotate selection_mtor_scale selection_mtor_skew selection_mtor_translate
+	selection_mtor_uv select server sockets stacktrace surfacedialog texmanip textures texwindow theme
+	tools treemodel undo url view watchbsp winding windowobservers xmlstuff xywindow)
+list(TRANSFORM RADIANT_SOURCES PREPEND radiant/)
+list(TRANSFORM RADIANT_SOURCES APPEND .cpp)
+add_executable(radiant ${RADIANT_SOURCES})
+target_link_libraries(radiant PRIVATE radiant_common commandlib gtkutil l_net quickhull xmllib
+	OpenGL::GL LibXml2::LibXml2 PkgConfig::GLIB ${QTW} Qt5::Svg ZLIB::ZLIB ${CMAKE_DL_LIBS})
+
+# ---- modules ----------------------------------------------------------------
+
+radiant_module(archivezip modules
+	SOURCES plugins/archivezip/archive.cpp plugins/archivezip/pkzip.cpp plugins/archivezip/plugin.cpp plugins/archivezip/zlibstream.cpp
+	LINK ZLIB::ZLIB)
+radiant_module(archivewad modules SOURCES plugins/archivewad/archive.cpp plugins/archivewad/plugin.cpp plugins/archivewad/wad.cpp)
+radiant_module(archivepak modules SOURCES plugins/archivepak/archive.cpp plugins/archivepak/pak.cpp plugins/archivepak/plugin.cpp)
+radiant_module(entity modules
+	SOURCES
+		plugins/entity/angle.cpp plugins/entity/angles.cpp plugins/entity/colour.cpp plugins/entity/doom3group.cpp
+		plugins/entity/eclassmodel.cpp plugins/entity/entity.cpp plugins/entity/filters.cpp plugins/entity/generic.cpp
+		plugins/entity/group.cpp plugins/entity/light.cpp plugins/entity/miscmodel.cpp plugins/entity/model.cpp
+		plugins/entity/modelskinkey.cpp plugins/entity/namedentity.cpp plugins/entity/origin.cpp plugins/entity/plugin.cpp
+		plugins/entity/rotation.cpp plugins/entity/scale.cpp plugins/entity/skincache.cpp plugins/entity/targetable.cpp
+)
+radiant_module(image modules
+	SOURCES
+		plugins/image/bmp.cpp plugins/image/crn.cpp plugins/image/dds.cpp plugins/image/image.cpp plugins/image/jpeg.cpp
+		plugins/image/ktx.cpp plugins/image/pcx.cpp plugins/image/tga.cpp plugins/image/webp.cpp
+	LINK crnlib ddslib etclib webplib)
+radiant_module(imageq2 modules SOURCES plugins/imageq2/imageq2.cpp plugins/imageq2/wal32.cpp plugins/imageq2/wal.cpp)
+radiant_module(imagehl modules SOURCES plugins/imagehl/hlw.cpp plugins/imagehl/imagehl.cpp plugins/imagehl/mip.cpp plugins/imagehl/sprite.cpp)
+radiant_module(imagepng modules SOURCES plugins/imagepng/plugin.cpp)
+radiant_module(mapq3 modules SOURCES plugins/mapq3/parse.cpp plugins/mapq3/plugin.cpp plugins/mapq3/write.cpp)
+radiant_module(mapxml modules
+	SOURCES plugins/mapxml/plugin.cpp plugins/mapxml/xmlparse.cpp plugins/mapxml/xmlwrite.cpp
+	LINK LibXml2::LibXml2 PkgConfig::GLIB)
+radiant_module(assmodel modules
+	SOURCES plugins/assmodel/mdlimage.cpp plugins/assmodel/model.cpp plugins/assmodel/plugin.cpp
+	LINK radiant_assimp)
+radiant_module(shaders modules SOURCES plugins/shaders/plugin.cpp plugins/shaders/shaders.cpp LINK PkgConfig::GLIB commandlib)
+radiant_module(vfspk3 modules
+	SOURCES plugins/vfspk3/archive.cpp plugins/vfspk3/vfs.cpp plugins/vfspk3/vfspk3.cpp
+	LINK PkgConfig::GLIB filematch)
+
+# ---- plugins ----------------------------------------------------------------
+
+set(BOBTOOLZ_SOURCES bobToolz-GTK bsploader cportals DBobView DBrush DEntity DEPair dialogs/dialogs-gtk DMap DPatch
+	DPlane DPoint DShape DTrainDrawer DTreePlanter DVisDrawer DWinding funchandlers-GTK lists misc ScriptParser shapes visfind)
+list(TRANSFORM BOBTOOLZ_SOURCES PREPEND contrib/bobtoolz/)
+list(TRANSFORM BOBTOOLZ_SOURCES APPEND .cpp)
+radiant_module(bobtoolz plugins SOURCES ${BOBTOOLZ_SOURCES} LINK PkgConfig::GLIB ${QTW} commandlib mathlib)
+radiant_module(brushexport plugins
+	SOURCES contrib/brushexport/callbacks.cpp contrib/brushexport/export.cpp contrib/brushexport/interface.cpp contrib/brushexport/plugin.cpp
+	LINK PkgConfig::GLIB ${QTW})
+radiant_module(prtview plugins
+	SOURCES contrib/prtview/AboutDialog.cpp contrib/prtview/ConfigDialog.cpp contrib/prtview/LoadPortalFileDialog.cpp
+		contrib/prtview/portals.cpp contrib/prtview/prtview.cpp
+	LINK PkgConfig::GLIB ${QTW})
+radiant_module(shaderplug plugins SOURCES contrib/shaderplug/shaderplug.cpp LINK PkgConfig::GLIB xmllib)
+radiant_module(sunplug plugins SOURCES contrib/sunplug/sunplug.cpp LINK PkgConfig::GLIB ${QTW})
+radiant_module(ufoaiplug plugins
+	SOURCES contrib/ufoaiplug/ufoai_filters.cpp contrib/ufoaiplug/ufoai_gtk.cpp contrib/ufoaiplug/ufoai_level.cpp contrib/ufoaiplug/ufoai.cpp
+	LINK PkgConfig::GLIB)
+file(GLOB MESHTEX_SOURCES ${CMAKE_SOURCE_DIR}/contrib/meshtex/*.cpp)
+radiant_module(meshtex plugins SOURCES ${MESHTEX_SOURCES} LINK PkgConfig::GLIB ${QTW})
+radiant_module(terrain_generator plugins
+	SOURCES contrib/terrain_generator/terrain_generator.cpp contrib/terrain_generator/noise.cpp
+		contrib/terrain_generator/terrain_engine.cpp contrib/terrain_generator/brush_builder.cpp
+	LINK PkgConfig::GLIB ${QTW})
+
+# ---- runtime data -----------------------------------------------------------
+
+# Copy the editor's data files next to the binaries so build/install/ runs as is.
+add_custom_target(radiant_data ALL
+	COMMAND ${CMAKE_COMMAND} -E make_directory ${RADIANT_OUT}/gamepacks/games
+	COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/setup/data/tools ${RADIANT_OUT}
+	COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/docs ${RADIANT_OUT}/docs
+	# Game packs fetched into games/ (PACKFILTER=ETPack BATCH=1 sh download-gamepacks.sh).
+	COMMAND sh install-gamepacks.sh ${RADIANT_OUT}/gamepacks
+	WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+	VERBATIM)
+file(WRITE ${RADIANT_OUT}/RADIANT_MAJOR "${RADIANT_MAJOR_VERSION}\n")
+file(WRITE ${RADIANT_OUT}/RADIANT_MINOR "${RADIANT_MINOR_VERSION}\n")
