@@ -9,9 +9,11 @@
 #include "ui.h"
 #include "menutree.h"
 #include "viewwindow.h"
+#include "texturequickbar.h"
 
 #include "texwindow.h"
 #include "texturebrowser.h"
+#include "texturelib.h"
 #include "ishaders.h"
 #include "igl.h"
 #include "mainframe.h"
@@ -269,6 +271,10 @@ void drawContextMenu(){
 		ImGui::SetClipboardText( name.c_str() );
 	if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
 		ImGui::SetTooltip( "Copy the name" );
+	if ( const bool favourite = TextureQuickBar_isFavourite( name.c_str() ); ImGui::MenuItem( "Favourite", nullptr, favourite ) )
+		UI_postCall( [name, favourite](){ TextureQuickBar_setFavourite( name.c_str(), !favourite ); } );
+	if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
+		ImGui::SetTooltip( "Favourites are first in the bar over the textures" );
 	ImGui::Separator();
 	if ( ImGui::MenuItem( "Open Shader", nullptr, false, !isDefault ) )
 		UI_postCall( [name, file](){ DoShaderView( file.c_str(), name.c_str(), false ); } );
@@ -302,6 +308,8 @@ void drawLeftPane(){
 		ImGui::OpenPopup( "##view menu" );
 	if ( ImGui::BeginPopup( "##view menu" ) ) {
 		g_viewMenu.draw();
+		ImGui::Separator();
+		TextureQuickBar_menuItem();
 		ImGui::EndPopup();
 	}
 	ImGui::SameLine();
@@ -379,6 +387,22 @@ void drawTextures(){
 	const ImVec2 avail = ImGui::GetContentRegionAvail();
 	const float scrollWidth = g_scroll.shown ? ImGui::GetStyle().ScrollbarSize : 0;
 	g_texWindow.drawView( std::max( avail.x - scrollWidth, 1.f ), std::max( avail.y, 1.f ) );
+	// the texture under the pointer, at rest: its name, size and shader file (beyond Qt)
+	if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) && !g_texWindow.m_frozen && !ImGui::IsAnyMouseDown() ) {
+		const ImVec2 mouse = ImGui::GetIO().MousePos;
+		if ( IShader* shader = Texture_At( g_TexBro, int( ( mouse.x - g_texWindow.m_screenX ) * g_texWindow.m_scale ),
+		                                             int( ( mouse.y - g_texWindow.m_screenY ) * g_texWindow.m_scale ) ) ) {
+			ImGui::BeginTooltip();
+			ImGui::TextUnformatted( shader->getName() );
+			if ( const qtexture_t* q = shader->getTexture() )
+				ImGui::TextDisabled( "%zu x %zu", q->width, q->height );
+			if ( !shader->IsDefault() )
+				ImGui::TextDisabled( "shader: %s", shader->getShaderFileName() );
+			if ( TextureQuickBar_isFavourite( shader->getName() ) )
+				ImGui::TextDisabled( "favourite" );
+			ImGui::EndTooltip();
+		}
+	}
 	if ( g_scroll.shown ) {
 		ImGui::SameLine( 0, 0 );
 		const ImVec2 pos = ImGui::GetCursorScreenPos();
@@ -551,9 +575,11 @@ void TextureWindow_construct(){
 
 	TextureBrowser_attachWindow( &g_texWindow ); // opens the tag file
 	TagBuilder.GetAllTags( g_TexBro.m_all_tags );
+	TextureQuickBar_construct();
 }
 
 void TextureWindow_destroy(){
+	TextureQuickBar_destroy();
 	if ( g_contextShader != nullptr ) {
 		g_contextShader->DecRef();
 		g_contextShader = nullptr;
@@ -583,6 +609,7 @@ void drawContents(){
 	ImGui::SameLine( 0, 0 );
 	ImGui::BeginChild( "##textures", ImVec2( 0, 0 ), ImGuiChildFlags_None,
 	                   ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNavInputs );
+	TextureQuickBar_draw();
 	drawTextures();
 	drawContextMenu();
 	ImGui::EndChild();
@@ -596,6 +623,7 @@ void TextureWindow_draw(){
 		TextureBrowser_ShowStartupShaders();
 	}
 	TextureBrowser_exportTitle( makeCallbackF( +[]( const char* title ){ g_texWindow.m_title = title; } ) );
+	TextureQuickBar_update();
 
 	if ( !g_maximized )
 		g_texWindow.applyFocusRequest();

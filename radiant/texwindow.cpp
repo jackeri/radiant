@@ -553,12 +553,17 @@ IShader* Texture_At( TextureBrowser& textureBrowser, int mx, int my ){
 void SelectTexture( TextureBrowser& textureBrowser, int mx, int my, bool texturizeSelection ){
 	IShader* shader = Texture_At( textureBrowser, mx, my );
 	if ( shader != 0 ) {
-		TextureBrowser_SetSelectedShader( textureBrowser, shader->getName() );
-		TextureBrowser_textureSelected( shader->getName() );
+		TextureBrowser_selectShader( shader->getName(), !texturizeSelection );
+	}
+}
 
-		if ( !FindTextureDialog_isOpen() && !texturizeSelection ) {
-			Select_SetShader_Undo( shader->getName() );
-		}
+void TextureBrowser_selectShader( const char* shader, bool apply ){
+	const CopiedString name( shader ); // the shader may go while it is applied
+	TextureBrowser_SetSelectedShader( g_TexBro, name.c_str() );
+	TextureBrowser_textureSelected( name.c_str() );
+
+	if ( !FindTextureDialog_isOpen() && apply ) {
+		Select_SetShader_Undo( name.c_str() );
 	}
 }
 

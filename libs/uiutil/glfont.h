@@ -35,5 +35,6 @@ public:
 };
 
 /// \p fontFile: path to a TrueType/OpenType font file; empty or "Myriad Pro" selects the bundled font.
-GLFont *glfont_create( const char* fontFile, int fontSize, const char* appPath );
+/// \p scale: device pixels per logical pixel of the views it draws in (2 on a Retina display)
+GLFont *glfont_create( const char* fontFile, int fontSize, const char* appPath, float scale = 1 );
 // release with delete

@@ -881,6 +881,7 @@ void GridStatus_changed(){
 }
 
 CopiedString g_OpenGLFont( "Myriad Pro" );
+float g_OpenGLFontScale = 1; ///< device pixels per logical pixel (OpenGLFont_setScale)
 int g_OpenGLFontSize = 8;
 
 void OpenGLFont_select(){
@@ -892,12 +893,23 @@ void OpenGLFont_select(){
 			delete GlobalOpenGL().m_font;
 			g_OpenGLFont = newfont;
 			g_OpenGLFontSize = newsize;
-			GlobalOpenGL().m_font = glfont_create( g_OpenGLFont.c_str(), g_OpenGLFontSize, g_strAppPath.c_str() );
+			GlobalOpenGL().m_font = glfont_create( g_OpenGLFont.c_str(), g_OpenGLFontSize, g_strAppPath.c_str(), g_OpenGLFontScale );
 		}
 		UpdateAllWindows();
 	}
 }
 
+
+void OpenGLFont_setScale( float scale ){
+	if ( scale <= 0 || scale == g_OpenGLFontScale )
+		return;
+	g_OpenGLFontScale = scale;
+	if ( GlobalOpenGL().m_font != nullptr && GlobalOpenGL().contextValid ) { // made again at the new size
+		delete GlobalOpenGL().m_font;
+		GlobalOpenGL().m_font = glfont_create( g_OpenGLFont.c_str(), g_OpenGLFontSize, g_strAppPath.c_str(), g_OpenGLFontScale );
+		UpdateAllWindows();
+	}
+}
 
 void GlobalGL_sharedContextCreated(){
 	// report OpenGL information
@@ -913,7 +925,7 @@ void GlobalGL_sharedContextCreated(){
 	GlobalShaderCache().realise();
 	Textures_Realise();
 
-	GlobalOpenGL().m_font = glfont_create( g_OpenGLFont.c_str(), g_OpenGLFontSize, g_strAppPath.c_str() );
+	GlobalOpenGL().m_font = glfont_create( g_OpenGLFont.c_str(), g_OpenGLFontSize, g_strAppPath.c_str(), g_OpenGLFontScale );
 }
 
 void GlobalGL_sharedContextDestroyed(){

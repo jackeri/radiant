@@ -145,7 +145,7 @@ bool createWindow(){
 
 	Theme_apply();
 	if ( const auto font = StringStream( AppPath_get(), "bitmaps/MyriadPro-Regular.ttf" ); file_exists( font ) ) {
-		io.Fonts->AddFontFromFileTTF( font, 16.f );
+		io.Fonts->AddFontFromFileTTF( font, UI_fontSize );
 	}
 	g_monospaceFont = io.Fonts->AddFontDefaultVector(); // after the main font: that one stays the default
 
@@ -167,6 +167,13 @@ void destroyWindow(){
 void glContextCreated(){
 	GlobalOpenGL().funcs = &g_glFunctions;
 	GlobalOpenGL().contextValid = true;
+	{ // the views are drawn in framebuffer pixels: the font at the display's scale (updated in MainWindow_draw)
+		int width, height, framebufferWidth, framebufferHeight;
+		glfwGetWindowSize( g_window, &width, &height );
+		glfwGetFramebufferSize( g_window, &framebufferWidth, &framebufferHeight );
+		if ( width > 0 )
+			OpenGLFont_setScale( float( framebufferWidth ) / width * UI_glFontScale );
+	}
 	GlobalGL_sharedContextCreated();
 }
 

@@ -1246,6 +1246,7 @@ void WaitWindow_hide(){
 }
 
 void MainWindow_draw(){
+	OpenGLFont_setScale( ImGui::GetIO().DisplayFramebufferScale.x * UI_glFontScale ); // the window moved to a display of another scale
 	if ( !g_waiting )
 		Shortcuts_frame();
 	MainMenu_draw();

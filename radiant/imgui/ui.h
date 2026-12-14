@@ -45,6 +45,17 @@ std::string Shortcut_displayText( const class Shortcut& shortcut );
 
 /// the editor's name: the window title, the taskbar (Windows, Linux); on macOS the bundle's name (Info.plist)
 constexpr const char* UI_appName = "Radiant";
+/// the interface font's size, pixels
+constexpr float UI_fontSize = 16;
+/// The GL font (texture names, 2D view coordinates...) is sized in points as in the Qt editor, where it was
+/// small and hard to read (8 pt: 8 pixels on macOS, which counts 72 points per inch, 11 elsewhere). Here a
+/// point counts as at 96 per inch everywhere, then scales as the interface font did against Qt's (13
+/// pixels on macOS, 12 elsewhere): 8 pt is 13-14 pixels, a little under the interface's 16.
+#if defined( __APPLE__ )
+constexpr float UI_glFontScale = 96.f / 72 * UI_fontSize / 13;
+#else
+constexpr float UI_glFontScale = UI_fontSize / 12; // glfont_create counts 96 per inch here already
+#endif
 
 // appicon.cpp
 /// the application's icon (Dock icon on macOS, window icon elsewhere), from bitmaps/radiant.ico as Qt's

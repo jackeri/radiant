@@ -288,6 +288,9 @@ inline int TextureBrowser_fontHeight(){
 void TextureGroups_constructTreeView( TextureGroups& groups );
 IShader* Texture_At( TextureBrowser& textureBrowser, int mx, int my );
 void SelectTexture( TextureBrowser& textureBrowser, int mx, int my, bool texturizeSelection );
+/// as a click on the shader in the browser: selects it, and \p apply: applies it to the selection
+/// (not while Find / Replace is open, which takes the click)
+void TextureBrowser_selectShader( const char* shader, bool apply );
 void TextureBrowser_Tracking_MouseDown( TextureBrowser& textureBrowser );
 void TextureBrowser_Tracking_MouseUp( TextureBrowser& textureBrowser );
 /// opens the shader of the texture at the point in a text editor, \p external: in the external one

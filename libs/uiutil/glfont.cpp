@@ -205,11 +205,15 @@ class GLFontTrueType final : public GLFont
 			gl().glEndList();
 		}
 
-		// white luminance, glyph coverage in alpha
+		// white luminance, glyph coverage in alpha, raised: stb's coverage is linear and unhinted, which makes
+		// small text thin and pale (system text renderers correct for it); the curve thickens the edges
+		unsigned char raised[256];
+		for ( int i = 0; i < 256; ++i )
+			raised[i] = static_cast<unsigned char>( std::lround( 255 * std::pow( i / 255.f, 1 / 1.45f ) ) );
 		std::vector<unsigned char> data( atlasWidth * atlasHeight * 2 );
 		for ( std::size_t i = 0; i < alpha.size(); ++i ) {
 			data[i * 2] = 255;
-			data[i * 2 + 1] = alpha[i];
+			data[i * 2 + 1] = raised[alpha[i]];
 		}
 
 		GLint alignment;
@@ -359,7 +363,7 @@ public:
 
 } // namespace
 
-GLFont *glfont_create( const char* fontFile, int fontSize, const char* appPath ){
+GLFont *glfont_create( const char* fontFile, int fontSize, const char* appPath, float scale ){
 	const auto bundled = StringStream( appPath, "bitmaps/MyriadPro-Regular.ttf" );
 	const char* path = string_empty( fontFile ) || string_equal( fontFile, "Myriad Pro" ) ? bundled.c_str() : fontFile;
 
@@ -370,6 +374,9 @@ GLFont *glfont_create( const char* fontFile, int fontSize, const char* appPath )
 		const bool loaded = read_file( path, data );
 		ASSERT_MESSAGE( loaded, "missing bundled font " << path );
 	}
-	globalOutputStream() << "Using OpenGL font " << Quoted( path ) << ", " << fontSize << " pt\n";
-	return new GLFontTrueType( std::move( data ), points_to_pixels( fontSize ) );
+	globalOutputStream() << "Using OpenGL font " << Quoted( path ) << ", " << fontSize << " pt";
+	if ( scale != 1 )
+		globalOutputStream() << " at " << scale << " pixels per point";
+	globalOutputStream() << '\n';
+	return new GLFontTrueType( std::move( data ), points_to_pixels( fontSize ) * scale );
 }

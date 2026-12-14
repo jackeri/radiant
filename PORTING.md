@@ -190,6 +190,17 @@ Done:
   activation, a double click on macOS); the "Find" button opens Find / Replace (tool dialogs). The left
   pane width is kept in `imgui.ini` (ImGui saves resizable child windows). As Qt, the filter entry takes
   the keyboard while the pointer is over it (cursor at the end) and gives it back when the pointer leaves.
+  Beyond Qt: a quick bar over the textures (`radiant/imgui/texturequickbar.cpp`): the favourite textures
+  (starred with "Favourite" in the texture menu, in the order starred, a yellow corner) and then the
+  recently used ones (the browser's selected texture as it changes, newest first, at most 16, the one at
+  startup not counted). A click selects and applies the texture as a click in the browser does (core
+  `TextureBrowser_selectShader`, which `SelectTexture` now calls), a middle click only selects it, the
+  wheel scrolls the bar, the right click menu stars, removes from recent, clears recent, opens the
+  shader's folder. Preferences `ImGuiTextureFavourites`, `ImGuiTextureRecent` (names separated by ';'),
+  `ImGuiTextureQuickBar` (View menu of the browser: the bar shown; it is hidden while both lists are
+  empty). The bar holds a reference to each shader shown and lets them go when the shader system
+  unrealises (a shader system observer). A tooltip over a texture at rest gives its name, size, shader
+  file and whether it is a favourite.
 - Entity inspector (`radiant/imgui/entityinspector.cpp`): class list with a filter (double click sets the
   class), class description with highlighted "key :" names, spawnflags, key/value list (Delete removes the
   selected key), key and value entries (Return in the key goes to the value, Return there applies), select
@@ -307,7 +318,14 @@ Done:
   All and Clear as Qt's. Selection is by whole lines (Qt: by characters): click, Shift+click, drag;
   Cmd+C / Cmd+A while the console has the focus and lines are selected (else they stay the editor's
   shortcuts), Escape deselects.
-- OpenGL font: the ImGui file dialog (*.ttf *.otf *.ttc), then the size (4..72).
+- OpenGL font: the ImGui file dialog (*.ttf *.otf *.ttc), then the size (4..72). The size is in points
+  as in Qt, but the font is made for the views' pixels (`OpenGLFont_setScale`, the font made again when
+  it changes): the display's framebuffer scale (2 on Retina; the views are drawn in framebuffer pixels,
+  where the font was half size) times `UI_glFontScale`: points count at 96 per inch everywhere (Qt on
+  macOS: 72, which made 8 pt 8 pixels, hard to read), scaled as the interface font is against Qt's (16
+  px here, 13 px Qt on macOS, 12 elsewhere): 8 pt is 13-14 px, a little under the interface's 16.
+  The glyph coverage is raised by a curve (exponent 1/1.45) (stb_truetype's is linear and unhinted: small text came out
+  thin and pale). Both editors get the curve; the Qt editor keeps scale 1.
 - Fullscreen (F11): GLFW fullscreen on the monitor holding the window; again: back to the window.
 - Views and window layouts (`radiant/imgui/mainwindow.cpp`): the camera and three 2D views (the first
   starts as XY, the others as XZ and YZ: `MainFrame`'s XY/XZ/YZ views, as Qt's Floating and Split
