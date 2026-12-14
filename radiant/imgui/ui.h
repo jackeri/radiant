@@ -27,3 +27,5 @@ bool UI_runModal( const std::function<bool()>& done );
 // mainwindow.cpp
 /// draws the main window contents: dock space, status bar, console, modal dialogs
 void MainWindow_draw();
+/// the main window lost the input focus (releases frozen pointers)
+void MainWindow_focusLost();

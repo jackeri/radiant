@@ -115,6 +115,21 @@ public:
 			{ "glPopAttrib", reinterpret_cast<void**>( &p_glPopAttrib ) },
 			{ "glPopMatrix", reinterpret_cast<void**>( &p_glPopMatrix ) },
 			{ "glPushAttrib", reinterpret_cast<void**>( &p_glPushAttrib ) },
+			// framebuffer objects: OpenGL 3.0 / ARB_framebuffer_object, used by the views of the ImGui editor
+			{ "glPushClientAttrib", reinterpret_cast<void**>( &p_glPushClientAttrib ) },
+			{ "glPopClientAttrib", reinterpret_cast<void**>( &p_glPopClientAttrib ) },
+			{ "glGenFramebuffers", reinterpret_cast<void**>( &p_glGenFramebuffers ) },
+			{ "glDeleteFramebuffers", reinterpret_cast<void**>( &p_glDeleteFramebuffers ) },
+			{ "glBindFramebuffer", reinterpret_cast<void**>( &p_glBindFramebuffer ) },
+			{ "glFramebufferTexture2D", reinterpret_cast<void**>( &p_glFramebufferTexture2D ) },
+			{ "glFramebufferRenderbuffer", reinterpret_cast<void**>( &p_glFramebufferRenderbuffer ) },
+			{ "glCheckFramebufferStatus", reinterpret_cast<void**>( &p_glCheckFramebufferStatus ) },
+			{ "glGenRenderbuffers", reinterpret_cast<void**>( &p_glGenRenderbuffers ) },
+			{ "glDeleteRenderbuffers", reinterpret_cast<void**>( &p_glDeleteRenderbuffers ) },
+			{ "glBindRenderbuffer", reinterpret_cast<void**>( &p_glBindRenderbuffer ) },
+			{ "glRenderbufferStorage", reinterpret_cast<void**>( &p_glRenderbufferStorage ) },
+			{ "glRenderbufferStorageMultisample", reinterpret_cast<void**>( &p_glRenderbufferStorageMultisample ) },
+			{ "glBlitFramebuffer", reinterpret_cast<void**>( &p_glBlitFramebuffer ) },
 			{ "glPushMatrix", reinterpret_cast<void**>( &p_glPushMatrix ) },
 			{ "glRasterPos2f", reinterpret_cast<void**>( &p_glRasterPos2f ) },
 			{ "glRasterPos2i", reinterpret_cast<void**>( &p_glRasterPos2i ) },
@@ -267,6 +282,20 @@ public:
 	void glPopAttrib(){ p_glPopAttrib(); }
 	void glPopMatrix(){ p_glPopMatrix(); }
 	void glPushAttrib( GLbitfield mask ){ p_glPushAttrib( mask ); }
+	void glPushClientAttrib( GLbitfield mask ){ p_glPushClientAttrib( mask ); }
+	void glPopClientAttrib(){ p_glPopClientAttrib(); }
+	void glGenFramebuffers( GLsizei n, GLuint *framebuffers ){ p_glGenFramebuffers( n, framebuffers ); }
+	void glDeleteFramebuffers( GLsizei n, const GLuint *framebuffers ){ p_glDeleteFramebuffers( n, framebuffers ); }
+	void glBindFramebuffer( GLenum target, GLuint framebuffer ){ p_glBindFramebuffer( target, framebuffer ); }
+	void glFramebufferTexture2D( GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level ){ p_glFramebufferTexture2D( target, attachment, textarget, texture, level ); }
+	void glFramebufferRenderbuffer( GLenum target, GLenum attachment, GLenum renderbuffertarget, GLuint renderbuffer ){ p_glFramebufferRenderbuffer( target, attachment, renderbuffertarget, renderbuffer ); }
+	GLenum glCheckFramebufferStatus( GLenum target ){ return p_glCheckFramebufferStatus( target ); }
+	void glGenRenderbuffers( GLsizei n, GLuint *renderbuffers ){ p_glGenRenderbuffers( n, renderbuffers ); }
+	void glDeleteRenderbuffers( GLsizei n, const GLuint *renderbuffers ){ p_glDeleteRenderbuffers( n, renderbuffers ); }
+	void glBindRenderbuffer( GLenum target, GLuint renderbuffer ){ p_glBindRenderbuffer( target, renderbuffer ); }
+	void glRenderbufferStorage( GLenum target, GLenum internalformat, GLsizei width, GLsizei height ){ p_glRenderbufferStorage( target, internalformat, width, height ); }
+	void glRenderbufferStorageMultisample( GLenum target, GLsizei samples, GLenum internalformat, GLsizei width, GLsizei height ){ p_glRenderbufferStorageMultisample( target, samples, internalformat, width, height ); }
+	void glBlitFramebuffer( GLint srcX0, GLint srcY0, GLint srcX1, GLint srcY1, GLint dstX0, GLint dstY0, GLint dstX1, GLint dstY1, GLbitfield mask, GLenum filter ){ p_glBlitFramebuffer( srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter ); }
 	void glPushMatrix(){ p_glPushMatrix(); }
 	void glRasterPos2f( GLfloat x, GLfloat y ){ p_glRasterPos2f( x, y ); }
 	void glRasterPos2i( GLint x, GLint y ){ p_glRasterPos2i( x, y ); }
@@ -390,6 +419,20 @@ private:
 	void ( RADIANT_GLAPIENTRY *p_glPopAttrib )() = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glPopMatrix )() = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glPushAttrib )( GLbitfield mask ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glPushClientAttrib )( GLbitfield mask ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glPopClientAttrib )() = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glGenFramebuffers )( GLsizei n, GLuint *framebuffers ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glDeleteFramebuffers )( GLsizei n, const GLuint *framebuffers ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glBindFramebuffer )( GLenum target, GLuint framebuffer ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glFramebufferTexture2D )( GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glFramebufferRenderbuffer )( GLenum target, GLenum attachment, GLenum renderbuffertarget, GLuint renderbuffer ) = nullptr;
+	GLenum ( RADIANT_GLAPIENTRY *p_glCheckFramebufferStatus )( GLenum target ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glGenRenderbuffers )( GLsizei n, GLuint *renderbuffers ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glDeleteRenderbuffers )( GLsizei n, const GLuint *renderbuffers ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glBindRenderbuffer )( GLenum target, GLuint renderbuffer ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glRenderbufferStorage )( GLenum target, GLenum internalformat, GLsizei width, GLsizei height ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glRenderbufferStorageMultisample )( GLenum target, GLsizei samples, GLenum internalformat, GLsizei width, GLsizei height ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glBlitFramebuffer )( GLint srcX0, GLint srcY0, GLint srcX1, GLint srcY1, GLint dstX0, GLint dstY0, GLint dstX1, GLint dstY1, GLbitfield mask, GLenum filter ) = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glPushMatrix )() = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glRasterPos2f )( GLfloat x, GLfloat y ) = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glRasterPos2i )( GLint x, GLint y ) = nullptr;

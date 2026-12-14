@@ -12,6 +12,10 @@
 #include "camwindow.h"
 #include "xywindow.h"
 #include "grid.h"
+#include "map.h"
+#include "ientity.h"
+#include "texturebrowser.h"
+#include "texwindow.h"
 #include "console.h"
 #include "uidialogs.h"
 #include "string/string.h"
@@ -39,29 +43,279 @@ void ImGuiViewWindow::setFocus(){
 }
 
 void ImGuiViewWindow::activate(){
+	if ( UI_window() != nullptr )
+		glfwFocusWindow( UI_window() );
 	setFocus();
 }
 
 WindowVector ImGuiViewWindow::centre() const {
-	return WindowVector( m_width / 2, m_height / 2 );
+	return WindowVector( m_width / 2.f, m_height / 2.f );
 }
 
 void ImGuiViewWindow::freezePointer( std::function<void( int, int, const ViewMouseEvent& )> motionDelta, std::function<void()> focusOut ){
 	m_motionDelta = std::move( motionDelta );
 	m_focusOut = std::move( focusOut );
+	if ( !m_frozen ) {
+		m_frozen = true;
+		m_frozenThisFrame = true;
+		glfwSetInputMode( UI_window(), GLFW_CURSOR, GLFW_CURSOR_DISABLED );
+		if ( glfwRawMouseMotionSupported() )
+			glfwSetInputMode( UI_window(), GLFW_RAW_MOUSE_MOTION, GLFW_TRUE );
+	}
 }
 
 void ImGuiViewWindow::unfreezePointer( bool centerize ){
 	m_motionDelta = nullptr;
 	m_focusOut = nullptr;
+	if ( m_frozen ) {
+		m_frozen = false;
+		if ( glfwRawMouseMotionSupported() )
+			glfwSetInputMode( UI_window(), GLFW_RAW_MOUSE_MOTION, GLFW_FALSE );
+		glfwSetInputMode( UI_window(), GLFW_CURSOR, GLFW_CURSOR_NORMAL ); // GLFW puts the pointer back where it was
+		if ( centerize )
+			glfwSetCursorPos( UI_window(), m_screenX + m_width / m_scale / 2, m_screenY + m_height / m_scale / 2 );
+	}
 }
 
 void ImGuiViewWindow::setTitle( const char* title ){
 	m_title = title;
 }
 
+void ImGuiViewWindow::focusLost(){
+	if ( m_focusOut ) {
+		auto focusOut = m_focusOut;
+		UI_postCall( [focusOut](){ focusOut(); } );
+	}
+}
+
+namespace
+{
+ModifierFlags currentModifiers(){
+	const ImGuiIO& io = ImGui::GetIO();
+	ModifierFlags modifiers = c_modifierNone;
+	if ( io.KeyShift ) modifiers |= c_modifierShift;
+	if ( io.KeyCtrl ) modifiers |= c_modifierControl; // Cmd on macOS (ImGui swaps them), as in the Qt editor
+	if ( io.KeyAlt ) modifiers |= c_modifierAlt;
+	return modifiers;
+}
+
+unsigned heldViewButtons(){
+	return ( ImGui::IsMouseDown( ImGuiMouseButton_Left ) ? c_viewButtonLeft : 0 )
+	     | ( ImGui::IsMouseDown( ImGuiMouseButton_Middle ) ? c_viewButtonMiddle : 0 )
+	     | ( ImGui::IsMouseDown( ImGuiMouseButton_Right ) ? c_viewButtonRight : 0 );
+}
+
+struct MouseButtonMap
+{
+	ImGuiMouseButton imgui;
+	unsigned view;
+	ButtonIdentifier id;
+};
+const MouseButtonMap c_mouseButtons[] = {
+	{ ImGuiMouseButton_Left, c_viewButtonLeft, c_buttonLeft },
+	{ ImGuiMouseButton_Right, c_viewButtonRight, c_buttonRight },
+	{ ImGuiMouseButton_Middle, c_viewButtonMiddle, c_buttonMiddle },
+};
+}
+
+void ImGuiViewWindow::draw(){
+	const auto id = StringStream( m_title, "###", m_name );
+	if ( m_focusRequested ) {
+		ImGui::SetNextWindowFocus();
+		m_focusRequested = false;
+	}
+	ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 0, 0 ) );
+	const bool visible = ImGui::Begin( id, nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
+	ImGui::PopStyleVar();
+
+	const bool focused = ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows );
+	if ( focused && !m_focused && m_view.focusIn )
+		UI_postCall( m_view.focusIn );
+	m_focused = focused;
+
+	if ( visible ) {
+		const ImVec2 size = ImGui::GetContentRegionAvail();
+		const ImVec2 pos = ImGui::GetCursorScreenPos();
+		m_scale = ImGui::GetIO().DisplayFramebufferScale.x;
+		m_screenX = pos.x;
+		m_screenY = pos.y;
+		const int width = std::max( 1, int( size.x * m_scale ) );
+		const int height = std::max( 1, int( size.y * m_scale ) );
+		if ( width != m_width || height != m_height ) {
+			m_width = width;
+			m_height = height;
+			m_view.sizeChanged( width, height );
+			m_redraw = true;
+		}
+		if ( m_fbo.ensure( m_width, m_height, ViewFBO::supportedSamples( m_view.msaa() ), m_view.hasDepth ) )
+			m_redraw = true;
+
+		if ( m_redraw && Map_Valid( g_map ) && ScreenUpdates_Enabled() ) {
+			m_redraw = false;
+			GLFunctions& f = gl();
+			// the view code changes GL state freely; ImGui draws with the same context afterwards
+			f.glPushAttrib( GL_ALL_ATTRIB_BITS );
+			f.glPushClientAttrib( GL_CLIENT_ALL_ATTRIB_BITS );
+			f.glMatrixMode( GL_TEXTURE );
+			f.glPushMatrix();
+			f.glMatrixMode( GL_PROJECTION );
+			f.glPushMatrix();
+			f.glMatrixMode( GL_MODELVIEW );
+			f.glPushMatrix();
+
+			m_fbo.bindScene();
+			m_view.drawScene();
+			m_fbo.resolve();
+			if ( m_view.drawOverlay )
+				m_view.drawOverlay();
+			m_fbo.unbind();
+			f.glUseProgram( 0 );
+
+			f.glMatrixMode( GL_TEXTURE );
+			f.glPopMatrix();
+			f.glMatrixMode( GL_PROJECTION );
+			f.glPopMatrix();
+			f.glMatrixMode( GL_MODELVIEW );
+			f.glPopMatrix();
+			f.glPopClientAttrib();
+			f.glPopAttrib();
+			GlobalOpenGL_debugAssertNoErrors();
+		}
+
+		// the input area: an active item, so dragging in the view does not move the window
+		ImGui::InvisibleButton( "##view", ImVec2( std::max( size.x, 1.f ), std::max( size.y, 1.f ) ),
+		                        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle );
+		const bool hovered = ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByActiveItem );
+		ImGui::GetWindowDrawList()->AddImage( ImTextureRef( ImTextureID( m_fbo.texture() ) ), pos, ImVec2( pos.x + size.x, pos.y + size.y ),
+		                                      ImVec2( 0, 1 ), ImVec2( 1, 0 ) ); // GL textures are bottom up
+
+		const ImGuiIO& io = ImGui::GetIO();
+		ViewMouseEvent event;
+		event.x = ( io.MousePos.x - pos.x ) * m_scale;
+		event.y = ( io.MousePos.y - pos.y ) * m_scale;
+		event.modifiers = currentModifiers();
+
+		if ( m_frozen ) {
+			// pointer hidden and unbounded: report motion as deltas in logical pixels
+			const int dx = int( io.MouseDelta.x ), dy = int( io.MouseDelta.y );
+			if ( !m_frozenThisFrame && ( dx != 0 || dy != 0 ) && m_motionDelta ) {
+				event.x = m_width / 2.f;
+				event.y = m_height / 2.f;
+				event.buttons = heldViewButtons();
+				auto motionDelta = m_motionDelta;
+				UI_postCall( [motionDelta, dx, dy, event](){ motionDelta( dx, dy, event ); } );
+			}
+			m_frozenThisFrame = false;
+		}
+		else if ( m_view.mouseMotion && ( hovered || m_buttonsCaptured != 0 ) && ( io.MouseDelta.x != 0 || io.MouseDelta.y != 0 ) && io.MousePos.x != -FLT_MAX ) {
+			event.buttons = heldViewButtons();
+			UI_postCall( [f = m_view.mouseMotion, event](){ f( event ); } );
+		}
+
+		for ( const MouseButtonMap& b : c_mouseButtons ) {
+			if ( hovered && ImGui::IsMouseClicked( b.imgui ) ) {
+				m_buttonsCaptured |= b.view;
+				ViewMouseEvent press = event;
+				press.button = b.id;
+				press.buttons = heldViewButtons();
+				if ( m_view.doubleClick && ImGui::IsMouseDoubleClicked( b.imgui ) )
+					UI_postCall( [f = m_view.doubleClick, press](){ f( press ); } );
+				else if ( m_view.mousePress )
+					UI_postCall( [f = m_view.mousePress, press](){ f( press ); } );
+			}
+			if ( ( m_buttonsCaptured & b.view ) && ImGui::IsMouseReleased( b.imgui ) ) {
+				m_buttonsCaptured &= ~b.view;
+				ViewMouseEvent release = event;
+				release.button = b.id;
+				release.buttons = heldViewButtons();
+				if ( m_frozen ) {
+					release.x = m_width / 2.f;
+					release.y = m_height / 2.f;
+				}
+				if ( m_view.mouseRelease )
+					UI_postCall( [f = m_view.mouseRelease, release](){ f( release ); } );
+			}
+		}
+
+		if ( m_view.wheel && hovered && ( io.MouseWheel != 0 || io.MouseWheelH != 0 ) ) {
+			ViewWheelEvent wheel;
+			wheel.x = event.x;
+			wheel.y = event.y;
+			wheel.angleDeltaX = int( io.MouseWheelH * 120 );
+			wheel.angleDeltaY = int( io.MouseWheel * 120 );
+			wheel.modifiers = event.modifiers;
+			UI_postCall( [f = m_view.wheel, wheel](){ f( wheel ); } );
+		}
+	}
+	ImGui::End();
+}
+
 static ImGuiViewWindow g_camWindow( "Camera" );
 static ImGuiViewWindow g_xyWindow( "2D View" );
+static ImGuiViewWindow g_texWindow( "Textures" );
+
+// ---- texture browser -----------------------------------------------------------------------------------
+
+static void TextureWindow_construct(){
+	TextureBrowser& tb = g_TexBro;
+	ViewCallbacks& v = g_texWindow.m_view;
+	v.sizeChanged = [&tb]( int w, int h ){
+		tb.m_width = w;
+		tb.m_height = h;
+		tb.heightChanged();
+		tb.m_originInvalid = true;
+	};
+	v.msaa = [](){ return 0; };
+	v.hasDepth = false;
+	v.drawScene = [&tb](){ tb.draw(); };
+	v.mousePress = [&tb]( const ViewMouseEvent& e ){
+		if ( e.button == c_buttonRight )
+			TextureBrowser_Tracking_MouseDown( tb );
+		else if ( !e.modifier( c_modifierShift ) )
+			SelectTexture( tb, e.x, e.y, e.button == c_buttonMiddle );
+	};
+	v.mouseRelease = [&tb]( const ViewMouseEvent& e ){
+		if ( e.button == c_buttonRight ) {
+			TextureBrowser_Tracking_MouseUp( tb );
+			if ( tb.m_move_amount < 16 )
+				globalWarningStream() << "Texture browser menu: not in the ImGui editor yet\n";
+		}
+		else if ( e.button == c_buttonLeft && e.modifier( c_modifierShift ) ) {
+			TextureBrowser_ViewShader( tb, e.modifier( c_modifierControl ), e.x, e.y );
+		}
+	};
+	v.doubleClick = [&tb]( const ViewMouseEvent& e ){
+		/* load directory, containing active shader + focus on it */
+		if ( e.button == c_buttonLeft && !TextureBrowser::wads )
+			TextureBrowser_ShowDirectoryOfShader( tb, tb.m_shader.c_str() );
+	};
+	v.wheel = [&tb]( const ViewWheelEvent& e ){
+		tb.setOriginY( tb.getOriginY() + std::copysign( tb.m_mouseWheelScrollIncrement, e.angleDeltaY ) );
+	};
+	TextureBrowser_attachWindow( &g_texWindow );
+}
+
+static void TextureWindow_destroy(){
+	TextureBrowser_detachWindow();
+}
+
+static void TextureWindow_draw(){
+	static bool s_startupShaders = false;
+	if ( !s_startupShaders && GlobalOpenGL().contextValid ) {
+		s_startupShaders = true; // after the GL setup, as the Qt editor does in its widget's initializeGL()
+		TextureBrowser_ShowStartupShaders();
+	}
+	TextureBrowser_exportTitle( makeCallbackF( +[]( const char* title ){ g_texWindow.m_title = title; } ) );
+	g_texWindow.draw();
+}
+
+void TextureBrowser_toggleShow(){
+	g_texWindow.setFocus();
+}
+
+void TextureBrowser_show(){
+	g_texWindow.setFocus();
+}
 
 // ---- MainFrame -----------------------------------------------------------------------------------------
 
@@ -75,15 +329,47 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 
 	register_shortcuts();
 
+	// the entity module calls it on every key change; the entity inspector will redraw from it
+	GlobalEntityCreator().setKeyValueChangedFunc( [](){ UI_requestFrame(); } );
+
 	m_pCamWnd = CamWnd_new();
 	CamWnd_setWindow( *m_pCamWnd, &g_camWindow );
 	GlobalCamera_setCamWnd( *m_pCamWnd );
+	{
+		CamWnd& cam = *m_pCamWnd;
+		ViewCallbacks& v = g_camWindow.m_view;
+		v.sizeChanged = [&cam]( int w, int h ){ CamWnd_onSizeChanged( cam, w, h ); };
+		v.msaa = CamWnd_getMSAA;
+		v.hasDepth = true;
+		v.drawScene = [&cam](){ CamWnd_drawScene( cam ); };
+		v.drawOverlay = [&cam](){ CamWnd_drawOverlay( cam ); };
+		v.mousePress = [&cam]( const ViewMouseEvent& e ){ CamWnd_onMousePress( cam, e ); };
+		v.mouseMotion = [&cam]( const ViewMouseEvent& e ){ CamWnd_onMouseMotion( cam, e ); };
+		v.mouseRelease = [&cam]( const ViewMouseEvent& e ){ CamWnd_onMouseRelease( cam, e ); };
+		v.wheel = [&cam]( const ViewWheelEvent& e ){ CamWnd_onWheel( cam, e ); };
+	}
 
 	m_pXYWnd = new XYWnd();
 	XYWnd_setWindow( *m_pXYWnd, &g_xyWindow );
 	m_pXYWnd->SetViewType( XY );
+	{
+		XYWnd& xy = *m_pXYWnd;
+		ViewCallbacks& v = g_xyWindow.m_view;
+		v.sizeChanged = [&xy]( int w, int h ){ XYWnd_onSizeChanged( xy, w, h ); };
+		v.msaa = XYWnd_getMSAA;
+		v.hasDepth = false;
+		v.drawScene = [&xy](){ XYWnd_drawScene( xy ); };
+		v.drawOverlay = [&xy](){ xy.overlayDraw(); };
+		v.mousePress = [&xy]( const ViewMouseEvent& e ){ XYWnd_onMousePress( xy, e ); };
+		v.mouseMotion = [&xy]( const ViewMouseEvent& e ){ XYWnd_onMouseMotion( xy, e ); };
+		v.mouseRelease = [&xy]( const ViewMouseEvent& e ){ XYWnd_onMouseRelease( xy, e ); };
+		v.wheel = [&xy]( const ViewWheelEvent& e ){ XYWnd_onWheel( xy, e ); };
+		v.focusIn = [&xy](){ XYWnd_onFocusIn( xy ); };
+	}
 
 	SetActiveXY( m_pXYWnd );
+
+	TextureWindow_construct();
 
 	AddGridChangeCallback( SetGridStatusCaller( *this ) );
 	AddGridChangeCallback( FreeCaller<void(), XY_UpdateAllWindows>() );
@@ -94,6 +380,12 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 MainFrame::~MainFrame(){
 	AutoSaveTimer_enable( false );
 
+	TextureWindow_destroy();
+	for ( ImGuiViewWindow* window : { &g_camWindow, &g_xyWindow, &g_texWindow } ) {
+		window->unfreezePointer( false );
+		window->m_fbo.release();
+		window->m_view = ViewCallbacks();
+	}
 	delete std::exchange( m_pXYWnd, nullptr );
 	CamWnd_delete( std::exchange( m_pCamWnd, nullptr ) );
 }
@@ -140,11 +432,21 @@ void Console_write( int level, const char* buf, std::size_t length, bool newline
 	UI_requestFrame();
 }
 
+namespace
+{
+bool g_consoleFocusRequested = false;
+}
+
 void Console_ToggleShow(){
-	ImGui::SetWindowFocus( "Console" );
+	g_consoleFocusRequested = true;
+	UI_requestFrame();
 }
 
 static void Console_draw(){
+	if ( g_consoleFocusRequested ) {
+		ImGui::SetNextWindowFocus();
+		g_consoleFocusRequested = false;
+	}
 	if ( ImGui::Begin( "Console" ) ) {
 		if ( ImGui::BeginPopupContextWindow() ) {
 			if ( ImGui::MenuItem( "Clear" ) ) {
@@ -282,20 +584,10 @@ static void StatusBar_draw(){
 	ImGui::End();
 }
 
-static void View_draw( ImGuiViewWindow& window ){
-	const auto id = StringStream( window.m_title, "###", window.m_name );
-	if ( window.m_focusRequested ) {
-		ImGui::SetNextWindowFocus();
-		window.m_focusRequested = false;
-	}
-	if ( ImGui::Begin( id ) ) {
-		const ImVec2 size = ImGui::GetContentRegionAvail();
-		const float scale = ImGui::GetIO().DisplayFramebufferScale.x;
-		window.m_width = int( size.x * scale );
-		window.m_height = int( size.y * scale );
-		ImGui::TextDisabled( "The views are drawn here in the next step." );
-	}
-	ImGui::End();
+void MainWindow_focusLost(){
+	g_camWindow.focusLost();
+	g_xyWindow.focusLost();
+	g_texWindow.focusLost();
 }
 
 void MainWindow_draw(){
@@ -316,13 +608,19 @@ void MainWindow_draw(){
 			ImGui::DockBuilderSplitNode( left, ImGuiDir_Up, 0.5f, &leftTop, &leftBottom );
 			ImGui::DockBuilderDockWindow( "###Camera", leftTop );
 			ImGui::DockBuilderDockWindow( "###2D View", leftBottom );
-			ImGui::DockBuilderDockWindow( "Console", right );
+			ImGuiID rightTop, rightBottom;
+			ImGui::DockBuilderSplitNode( right, ImGuiDir_Up, 0.7f, &rightTop, &rightBottom );
+			ImGui::DockBuilderDockWindow( "###Textures", rightTop );
+			ImGui::DockBuilderDockWindow( "Console", rightBottom );
 			ImGui::DockBuilderFinish( dockspace );
 		}
 	}
 
-	View_draw( g_camWindow );
-	View_draw( g_xyWindow );
+	if ( g_pParentWnd != nullptr ) {
+		g_camWindow.draw();
+		g_xyWindow.draw();
+		TextureWindow_draw();
+	}
 	Console_draw();
 
 	Modal_draw();

@@ -1,5 +1,6 @@
 /*
-   A view (camera, 2D) shown in an ImGui window.
+   A view (camera, 2D) shown in an ImGui window: drawn into a ViewFBO, shown as an image; mouse input over
+   it goes to the view.
 
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
@@ -7,19 +8,46 @@
 #pragma once
 
 #include "viewinput.h"
+#include "viewfbo.h"
 #include "string/string.h"
 
 #include <functional>
+
+/// what the ImGui window calls in the core view it shows
+struct ViewCallbacks
+{
+	std::function<void( int, int )> sizeChanged; ///< device pixels
+	std::function<int()> msaa;
+	bool hasDepth = true;
+	std::function<void()> drawScene;
+	std::function<void()> drawOverlay;
+	std::function<void( const ViewMouseEvent& )> mousePress;
+	std::function<void( const ViewMouseEvent& )> mouseMotion;
+	std::function<void( const ViewMouseEvent& )> mouseRelease;
+	std::function<void( const ViewWheelEvent& )> wheel;
+	std::function<void( const ViewMouseEvent& )> doubleClick; ///< if set, a double click calls it instead of mousePress
+	std::function<void()> focusIn;
+	// unset functions are not called
+};
 
 class ImGuiViewWindow final : public ViewWindow
 {
 public:
 	const char* const m_name; ///< ImGui window id, stable while the title changes
 	CopiedString m_title;
-	int m_width = 1;  ///< size in device pixels
-	int m_height = 1;
+	ViewCallbacks m_view;
+	ViewFBO m_fbo;
+	int m_width = 0;  ///< size in device pixels
+	int m_height = 0;
+	float m_screenX = 0; ///< top left corner of the view in window coordinates (logical pixels)
+	float m_screenY = 0;
+	float m_scale = 1;   ///< device pixels per logical pixel
 	bool m_redraw = true;
 	bool m_focusRequested = false;
+	bool m_focused = false;
+	unsigned m_buttonsCaptured = 0; ///< buttons pressed over the view: their motion and release go to it
+	bool m_frozen = false;
+	bool m_frozenThisFrame = false; ///< ignore the motion of the frame the pointer was frozen in
 	std::function<void( int, int, const ViewMouseEvent& )> m_motionDelta; ///< set while the pointer is frozen
 	std::function<void()> m_focusOut;
 
@@ -33,4 +61,9 @@ public:
 	void freezePointer( std::function<void( int, int, const ViewMouseEvent& )> motionDelta, std::function<void()> focusOut ) override;
 	void unfreezePointer( bool centerize ) override;
 	void setTitle( const char* title ) override;
+
+	/// draws the ImGui window: renders the view if needed, shows it and passes the mouse input
+	void draw();
+	/// the main window lost focus
+	void focusLost();
 };

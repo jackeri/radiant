@@ -48,7 +48,11 @@ void onEvent(){
 // Installed before the ImGui backend, which chains to them: they only note that something happened.
 void cb_windowRefresh( GLFWwindow* ){ onEvent(); }
 void cb_windowSize( GLFWwindow*, int, int ){ onEvent(); }
-void cb_windowFocus( GLFWwindow*, int ){ onEvent(); }
+void cb_windowFocus( GLFWwindow*, int focused ){
+	onEvent();
+	if ( !focused )
+		MainWindow_focusLost();
+}
 void cb_cursorPos( GLFWwindow*, double, double ){ onEvent(); }
 void cb_cursorEnter( GLFWwindow*, int ){ onEvent(); }
 void cb_mouseButton( GLFWwindow*, int, int, int ){ onEvent(); }

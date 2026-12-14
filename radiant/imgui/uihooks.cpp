@@ -181,8 +181,6 @@ void SurfaceInspector_getFit( float& horizontal, float& vertical ){
 	horizontal = vertical = 1;
 }
 
-void TextureBrowser_show(){
-}
 bool TextureBrowser_tagsShown(){
 	return false;
 }
@@ -194,7 +192,6 @@ void TextureBrowser_constructTreeStore(){
 }
 void TextureBrowser_updateTitle(){
 }
-void TextureBrowser_toggleShow(){ notYet( "Texture browser" ); }
 void TextureBrowser_filterModeChanged(){
 }
 void TextureBrowser_constructUI(){

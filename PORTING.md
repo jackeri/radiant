@@ -141,8 +141,18 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
      returns the answer of a cancelled dialog. Plugins are not loaded (six of them use Qt).
    It starts, loads the map and shuts down cleanly with the same log as the Qt editor, minus the parts
    not built yet (shortcuts, Help menu links, texture browser tags).
-3. Views: camera, the 2D views and the texture browser render into framebuffers shown as ImGui windows;
-   mouse and keyboard go to the existing view code.
+3. Views (done): the camera, one 2D view (XY; its view type is switched by commands, step 4) and the
+   texture browser draw into framebuffers (`radiant/imgui/viewfbo.h`: multisampled, resolved into a
+   texture, samples limited to `GL_MAX_SAMPLES`) shown in ImGui windows (`ImGuiViewWindow`,
+   `viewwindow.h`). A view is drawn again only when it asks (`queueDraw`) or is resized; its GL state is
+   pushed and popped around the drawing, as ImGui draws with the same context. Mouse input over a view
+   goes to the core view after the frame (`UI_postCall`), so a view may open a modal dialog; buttons
+   pressed in a view keep sending it motion and release outside it. Free look and drag-scrolling hide
+   the pointer with GLFW's disabled cursor and pass the motion as deltas. The GL table gained the
+   framebuffer object functions. The editor sets the entity module's key-changed callback itself (the
+   Qt entity inspector set it; the entity module calls it unconditionally).
+   Not yet: keyboard input (step 4), the 2D view's entity menu and the texture browser's menu, tree,
+   tags, filter and scroll bar (phase 3), the clipper cursor.
 4. Menus and shortcuts from the command registry; docking layout saved by ImGui.
 
 ### Phase 3: panels, in priority order
