@@ -38,24 +38,10 @@
 #include "stream/stringstream.h"
 #include "generic/callback.h"
 
-#include "qtutil/glwidget.h"
-#include "qtutil/toolbar.h"
-#include "qtutil/cursor.h"
-#include "qtutil/fbo.h"
-#include "qtutil/mousepresses.h"
-#include "qtutil/guisettings.h"
-#include "qtutil/widget.h"
 
-#include <QWidget>
-#include <QToolBar>
-#include <QHBoxLayout>
-#include <QVBoxLayout>
-#include <QSplitter>
-#include <QTreeView>
-#include <QHeaderView>
-#include <QStandardItemModel>
-#include <QScrollBar>
-#include <QOpenGLWidget>
+#include "viewinput.h"
+#include "undo.h"
+#include "qe3.h"
 
 #include "mainframe.h"
 #include "camwindow.h"
@@ -453,29 +439,6 @@ void ModelGraph_clear(){
 
 
 
-class ModelFS
-{
-public:
-	const CopiedString m_folderName;
-	ModelFS() = default;
-	ModelFS( const StringRange range ) : m_folderName( range ){
-	}
-	bool operator<( const ModelFS& other ) const {
-		return string_less( m_folderName.c_str(), other.m_folderName.c_str() );
-	}
-	mutable std::set<ModelFS> m_folders;
-	mutable std::set<CopiedString> m_files;
-	void insert( const char* filepath ) const {
-		const char* slash = strchr( filepath, '/' );
-		if( slash == nullptr ){
-			m_files.emplace( filepath );
-		}
-		else{
-			m_folders.emplace( StringRange( filepath, slash ) ).first->insert( slash + 1 );
-		}
-	}
-};
-
 class CellPos
 {
 	const int m_cellSize; //half size of model square (radius)
@@ -531,26 +494,18 @@ class ModelBrowser final : public scene::Instantiable::Observer
 public:
 	ModelFS m_modelFS;
 	CopiedString m_prefFoldersToLoad = "*models/99*";
-	ModelBrowser() : m_scrollAdjustment( [this]( int value ){
-		//globalOutputStream() << "vertical scroll\n";
-		setOriginZ( -value );
-	} )
-	{}
+	ModelBrowser() = default;
 	~ModelBrowser() = default;
 
 	const int m_MSAA = 8;
 	Vector3 m_background_color = Vector3( .25f );
 
-	QWidget* m_parent = nullptr;
-	QOpenGLWidget* m_gl_widget = nullptr;
-	QScrollBar* m_gl_scroll = nullptr;
-	QTreeView* m_treeView = nullptr;
+	ViewWindow* m_window = nullptr; ///< the UI window showing the models
 
-	int m_width;
-	int m_height;
+	int m_width = 1;
+	int m_height = 1;
 
 	int m_originZ = 0; // <= 0
-	DeferredAdjustment m_scrollAdjustment;
 
 	int m_cellSize = 80;
 
@@ -571,11 +526,7 @@ private:
 		return constructCellPos().totalHeight( m_height, m_modelInstances.size() );
 	}
 	void updateScroll() const {
-		m_gl_scroll->setMinimum( 0 );
-		m_gl_scroll->setMaximum( totalHeight() - m_height );
-		m_gl_scroll->setValue( -m_originZ );
-		m_gl_scroll->setPageStep( m_height );
-		m_gl_scroll->setSingleStep( 20 );
+		ModelBrowser_updateScrollbar( totalHeight() - m_height, -m_originZ, m_height );
 	}
 public:
 	void setOriginZ( int origin ){
@@ -585,8 +536,8 @@ public:
 		queueDraw();
 	}
 	void queueDraw() const {
-		if ( m_gl_widget != nullptr )
-			widget_queue_draw( *m_gl_widget );
+		if ( m_window != nullptr )
+			m_window->queueDraw();
 	}
 	bool m_originInvalid = true;
 	void validate(){
@@ -599,13 +550,13 @@ public:
 	}
 
 private:
-	void trackingDelta( int x, int y, const QMouseEvent *event ){
+	void trackingDelta( int x, int y, const ViewMouseEvent& event ){
 		m_move_amount += std::abs( x ) + std::abs( y );
-		if ( event->buttons() & Qt::MouseButton::RightButton && y != 0 ) { // scroll view
-			const int scale = event->modifiers().testFlag( Qt::KeyboardModifier::ShiftModifier )? 4 : 1;
+		if ( event.held( c_viewButtonRight ) && y != 0 ) { // scroll view
+			const int scale = event.modifier( c_modifierShift )? 4 : 1;
 			setOriginZ( m_originZ + y * scale );
 		}
-		else if ( event->buttons() & Qt::MouseButton::LeftButton && ( x != 0 || y != 0 ) && m_currentModelId >= 0 ) { // rotate selected model
+		else if ( event.held( c_viewButtonLeft ) && ( x != 0 || y != 0 ) && m_currentModelId >= 0 ) { // rotate selected model
 			ASSERT_MESSAGE( m_currentModelId < static_cast<int>( m_modelInstances.size() ), "modelBrowser.m_currentModelId out of range" );
 			scene::Instance *instance = m_modelInstances[m_currentModelId];
 			if( TransformNode *transformNode = Node_getTransformNode( instance->path().parent() ) ){
@@ -618,22 +569,21 @@ private:
 			}
 		}
 	}
-	FreezePointer m_freezePointer;
 	bool m_move_started = false;
 public:
-	int m_move_amount;
+	int m_move_amount = 0;
 	void tracking_MouseUp(){
 		if( m_move_started ){
 			m_move_started = false;
-			m_freezePointer.unfreeze_pointer( false );
+			m_window->unfreezePointer( false );
 		}
 	}
 	void tracking_MouseDown(){
 		tracking_MouseUp();
 		m_move_started = true;
 		m_move_amount = 0;
-		m_freezePointer.freeze_pointer( m_gl_widget,
-			[this]( int x, int y, const QMouseEvent *event ){
+		m_window->freezePointer(
+			[this]( int x, int y, const ViewMouseEvent& event ){
 				trackingDelta( x, y, event );
 			},
 			[this](){
@@ -952,146 +902,104 @@ void ModelBrowser_render(){
 }
 
 
-class ModelBrowserGLWidget : public QOpenGLWidget
-{
-	ModelBrowser& m_modBro;
-	FBO *m_fbo{};
-	qreal m_scale;
-	MousePresses m_mouse;
-public:
-	ModelBrowserGLWidget( ModelBrowser& modelBrowser ) : QOpenGLWidget(), m_modBro( modelBrowser )
-	{
-	}
 
-	~ModelBrowserGLWidget() override {
-		delete m_fbo;
-		glwidget_context_destroyed();
-	}
-protected:
-	void initializeGL() override
-	{
-		glwidget_context_created( *this );
-	}
-	void resizeGL( int w, int h ) override
-	{
-		m_scale = devicePixelRatioF();
-		m_modBro.m_width = float_to_integer( w * m_scale );
-		m_modBro.m_height = float_to_integer( h * m_scale );
-		m_modBro.m_originInvalid = true;
-		m_modBro.forEachModelInstance( models_set_transforms() );
+void ModelBrowser_setWindow( ViewWindow* window ){
+	g_ModelBrowser.m_window = window;
+}
 
-		delete m_fbo;
-		m_fbo = new FBO( m_modBro.m_width, m_modBro.m_height, true, m_modBro.m_MSAA );
+int ModelBrowser_getMSAA(){
+	return g_ModelBrowser.m_MSAA;
+}
+
+void ModelBrowser_onSizeChanged( int width, int height ){
+	g_ModelBrowser.m_width = width;
+	g_ModelBrowser.m_height = height;
+	g_ModelBrowser.m_originInvalid = true;
+	g_ModelBrowser.forEachModelInstance( models_set_transforms() );
+}
+
+void ModelBrowser_onTrackingPress( bool left, int x, int y ){
+	g_ModelBrowser.tracking_MouseDown();
+	if ( left ) {
+		g_ModelBrowser.testSelect( x, y );
 	}
-	void paintGL() override
-	{
-		if( ScreenUpdates_Enabled() && m_fbo->bind() ){
-			GlobalOpenGL_debugAssertNoErrors();
-			ModelBrowser_render();
-			GlobalOpenGL_debugAssertNoErrors();
-			m_fbo->blit();
-			m_fbo->release();
+}
+
+void ModelBrowser_insertModel(){
+	/* create misc_model */
+	ModelBrowser& modBro = g_ModelBrowser;
+	if ( modBro.m_currentFolder != nullptr && modBro.m_currentModelId >= 0 ) {
+		UndoableCommand undo( "insertModel" );
+		// todo
+		// GlobalEntityClassManager() search for "misc_model"
+		// otherwise search for entityClass->miscmodel_is
+		// otherwise go with GlobalEntityClassManager().findOrInsert( "misc_model", false );
+		EntityClass* entityClass = GlobalEntityClassManager().findOrInsert( "misc_model", false );
+		NodeSmartReference node( GlobalEntityCreator().createEntity( entityClass ) );
+
+		Node_getTraversable( GlobalSceneGraph().root() )->insert( node );
+
+		scene::Path entitypath( makeReference( GlobalSceneGraph().root() ) );
+		entitypath.push( makeReference( node.get() ) );
+		scene::Instance& instance = findInstance( entitypath );
+
+		if ( Transformable* transform = Instance_getTransformable( instance ) ) { // might be cool to consider model aabb here
+			transform->setType( TRANSFORM_PRIMITIVE );
+			transform->setTranslation( vector3_snapped( Camera_getOrigin( *g_pParentWnd->GetCamWnd() ) - Camera_getViewVector( *g_pParentWnd->GetCamWnd() ) * 128.f, GetSnapGridSize() ) );
+			transform->freezeTransform();
 		}
-	}
 
-	void mousePressEvent( QMouseEvent *event ) override {
-		setFocus();
-		const auto press = m_mouse.press( event );
-		if( press == MousePresses::Left2x ){
-			mouseDoubleClick();
-		}
-		else if ( press == MousePresses::Left || press == MousePresses::Right ) {
-			m_modBro.tracking_MouseDown();
-			if ( press == MousePresses::Left ) {
-				m_modBro.testSelect( event->x() * m_scale, event->y() * m_scale );
+		GlobalSelectionSystem().setSelectedAll( false );
+		Instance_setSelected( instance, true );
+
+		const auto sstream = StringStream<128>( modBro.m_currentFolderPath, std::next( modBro.m_currentFolder->m_files.begin(), modBro.m_currentModelId )->c_str() );
+		Node_getEntity( node )->setKeyValue( entityClass->miscmodel_key(), sstream );
+	}
+}
+
+void ModelBrowser_onTrackingRelease( bool left ){
+	ModelBrowser& modBro = g_ModelBrowser;
+	modBro.tracking_MouseUp();
+	if ( left && modBro.m_move_amount < 16 && modBro.m_currentFolder != nullptr && modBro.m_currentModelId >= 0 ) { // assign model to selected entity nodes
+		const auto sstream = StringStream<128>( modBro.m_currentFolderPath, std::next( modBro.m_currentFolder->m_files.begin(), modBro.m_currentModelId )->c_str() );
+		class EntityVisitor : public SelectionSystem::Visitor
+		{
+			const char* m_filePath;
+		public:
+			EntityVisitor( const char* filePath ) : m_filePath( filePath ){
 			}
-		}
-	}
-	void mouseDoubleClick(){
-		/* create misc_model */
-		if ( m_modBro.m_currentFolder != nullptr && m_modBro.m_currentModelId >= 0 ) {
-			UndoableCommand undo( "insertModel" );
-			// todo
-			// GlobalEntityClassManager() search for "misc_model"
-			// otherwise search for entityClass->miscmodel_is
-			// otherwise go with GlobalEntityClassManager().findOrInsert( "misc_model", false );
-			EntityClass* entityClass = GlobalEntityClassManager().findOrInsert( "misc_model", false );
-			NodeSmartReference node( GlobalEntityCreator().createEntity( entityClass ) );
-
-			Node_getTraversable( GlobalSceneGraph().root() )->insert( node );
-
-			scene::Path entitypath( makeReference( GlobalSceneGraph().root() ) );
-			entitypath.push( makeReference( node.get() ) );
-			scene::Instance& instance = findInstance( entitypath );
-
-			if ( Transformable* transform = Instance_getTransformable( instance ) ) { // might be cool to consider model aabb here
-				transform->setType( TRANSFORM_PRIMITIVE );
-				transform->setTranslation( vector3_snapped( Camera_getOrigin( *g_pParentWnd->GetCamWnd() ) - Camera_getViewVector( *g_pParentWnd->GetCamWnd() ) * 128.f, GetSnapGridSize() ) );
-				transform->freezeTransform();
+			void visit( scene::Instance& instance ) const override {
+				if( Entity* entity = Node_getEntity( instance.path().top() ) ){
+					entity->setKeyValue( entity->getEntityClass().miscmodel_key(), m_filePath );
+				}
 			}
-
-			GlobalSelectionSystem().setSelectedAll( false );
-			Instance_setSelected( instance, true );
-
-			const auto sstream = StringStream<128>( m_modBro.m_currentFolderPath, std::next( m_modBro.m_currentFolder->m_files.begin(), m_modBro.m_currentModelId )->c_str() );
-			Node_getEntity( node )->setKeyValue( entityClass->miscmodel_key(), sstream );
-		}
+		} visitor( sstream );
+		UndoableCommand undo( "entityAssignModel" );
+		GlobalSelectionSystem().foreachSelected( visitor );
 	}
-	void mouseReleaseEvent( QMouseEvent *event ) override {
-		const auto release = m_mouse.release( event );
-		if ( release == MousePresses::Left || release == MousePresses::Right ) {
-			m_modBro.tracking_MouseUp();
-		}
-		if ( release == MousePresses::Left && m_modBro.m_move_amount < 16 && m_modBro.m_currentFolder != nullptr && m_modBro.m_currentModelId >= 0 ) { // assign model to selected entity nodes
-			const auto sstream = StringStream<128>( m_modBro.m_currentFolderPath, std::next( m_modBro.m_currentFolder->m_files.begin(), m_modBro.m_currentModelId )->c_str() );
-			class EntityVisitor : public SelectionSystem::Visitor
-			{
-				const char* m_filePath;
-			public:
-				EntityVisitor( const char* filePath ) : m_filePath( filePath ){
-				}
-				void visit( scene::Instance& instance ) const override {
-					if( Entity* entity = Node_getEntity( instance.path().top() ) ){
-						entity->setKeyValue( entity->getEntityClass().miscmodel_key(), m_filePath );
-					}
-				}
-			} visitor( sstream );
-			UndoableCommand undo( "entityAssignModel" );
-			GlobalSelectionSystem().foreachSelected( visitor );
-		}
-		else if( release == MousePresses::Right && m_modBro.m_move_amount < 16 && m_modBro.m_currentFolder != nullptr ){
-			m_modBro.forEachModelInstance( models_set_transforms() );
-			m_modBro.queueDraw();
-		}
+	else if( !left && modBro.m_move_amount < 16 && modBro.m_currentFolder != nullptr ){
+		modBro.forEachModelInstance( models_set_transforms() );
+		modBro.queueDraw();
 	}
-	void wheelEvent( QWheelEvent *event ) override {
-		setFocus();
-		if( !m_modBro.m_parent->isActiveWindow() ){
-			m_modBro.m_parent->activateWindow();
-			m_modBro.m_parent->raise();
-		}
+}
 
-		m_modBro.setOriginZ( m_modBro.m_originZ + std::copysign( 64, event->angleDelta().y() ) );
-	}
-};
+void ModelBrowser_onWheel( float angleDelta ){
+	g_ModelBrowser.setOriginZ( g_ModelBrowser.m_originZ + std::copysign( 64, angleDelta ) );
+}
 
+void ModelBrowser_setScroll( int value ){
+	//globalOutputStream() << "vertical scroll\n";
+	g_ModelBrowser.setOriginZ( -value );
+}
 
-
-static void TreeView_onRowActivated( const QModelIndex& index ){
-	StringOutputStream sstream( 64 );
+void ModelBrowser_showFolder( const std::vector<CopiedString>& folders ){
+	auto sstream = StringStream<64>();
 	const ModelFS *modelFS = &g_ModelBrowser.m_modelFS;
-	{
-		std::deque<QModelIndex> iters;
-		iters.push_front( index );
-		while( iters.front().parent().isValid() )
-			iters.push_front( iters.front().parent() );
-		for( const QModelIndex& i : iters ){
-			const auto dir = i.data( Qt::ItemDataRole::DisplayRole ).toByteArray();
-			const auto found = modelFS->m_folders.find( ModelFS( StringRange( dir.constData(), strlen( dir.constData() ) ) ) );
-			if( found != modelFS->m_folders.end() ){ // ok to not find, while loading root
-				modelFS = &( *found );
-				sstream << dir.constData() << '/';
-			}
+	for( const CopiedString& dir : folders ){
+		const auto found = modelFS->m_folders.find( ModelFS( StringRange( dir.c_str(), strlen( dir.c_str() ) ) ) );
+		if( found != modelFS->m_folders.end() ){ // ok to not find, while loading root
+			modelFS = &( *found );
+			sstream << dir.c_str() << '/';
 		}
 	}
 
@@ -1116,12 +1024,7 @@ static void TreeView_onRowActivated( const QModelIndex& index ){
 	}
 
 	g_ModelBrowser.queueDraw();
-
-	//deactivate, so SPACE and RETURN wont be broken for 2d
-	g_ModelBrowser.m_treeView->clearFocus();
 }
-
-
 
 #if 0
 void modelFS_traverse( const ModelFS& modelFS ){
@@ -1137,13 +1040,6 @@ void modelFS_traverse( const ModelFS& modelFS ){
 	--depth;
 }
 #endif
-void ModelBrowser_constructTreeModel( const ModelFS& modelFS, QStandardItemModel* model, QStandardItem* parent ){
-	auto *item = new QStandardItem( modelFS.m_folderName.c_str() );
-	parent->appendRow( item );
-	for( const ModelFS& m : modelFS.m_folders )
-		ModelBrowser_constructTreeModel( m, model, item ); //recursion
-}
-
 typedef std::map<CopiedString, std::size_t> ModelFoldersMap;
 
 class ModelFolders
@@ -1236,97 +1132,8 @@ void ModelBrowser_constructTree(){
 
 //%	modelFS_traverse( g_ModelBrowser.m_modelFS );
 
-
-	auto *model = new QStandardItemModel( g_ModelBrowser.m_treeView ); //. ? delete old or clear() & reuse
-
-	{
-		if( !g_ModelBrowser.m_modelFS.m_files.empty() ){ // models in the root: add blank item for access
-			model->invisibleRootItem()->appendRow( new QStandardItem( "" ) );
-		}
-
-		for( const ModelFS& m : g_ModelBrowser.m_modelFS.m_folders )
-			ModelBrowser_constructTreeModel( m, model, model->invisibleRootItem() );
-	}
-
-	g_ModelBrowser.m_treeView->setModel( model );
+	ModelBrowser_treeChanged( g_ModelBrowser.m_modelFS );
 }
-
-class TexBro_QTreeView : public QTreeView
-{
-protected:
-	bool event( QEvent *event ) override {
-		if( event->type() == QEvent::ShortcutOverride ){
-			event->accept();
-			return true;
-		}
-		return QTreeView::event( event );
-	}
-};
-
-QWidget* ModelBrowser_constructWindow( QWidget* toplevel ){
-	g_ModelBrowser.m_parent = toplevel;
-
-	auto *splitter = new QSplitter;
-	auto *containerWidgetLeft = new QWidget; // Adding a QLayout to a QSplitter is not supported, use proxy widget
-	auto *containerWidgetRight = new QWidget; // Adding a QLayout to a QSplitter is not supported, use proxy widget
-	splitter->addWidget( containerWidgetLeft );
-	splitter->addWidget( containerWidgetRight );
-	auto *vbox = new QVBoxLayout( containerWidgetLeft );
-	auto *hbox = new QHBoxLayout( containerWidgetRight );
-
-	hbox->setContentsMargins( 0, 0, 0, 0 );
-	vbox->setContentsMargins( 0, 0, 0, 0 );
-	hbox->setSpacing( 0 );
-	vbox->setSpacing( 0 );
-
-	{	// menu bar
-		auto *toolbar = new QToolBar;
-		vbox->addWidget( toolbar );
-		const int iconSize = toolbar->style()->pixelMetric( QStyle::PixelMetric::PM_SmallIconSize );
-		toolbar->setIconSize( QSize( iconSize, iconSize ) );
-
-		toolbar_append_button( toolbar, "Reload Model Folders Tree View", "refresh_modelstree.png", FreeCaller<void(), ModelBrowser_constructTree>() );
-	}
-	{	// TreeView
-		g_ModelBrowser.m_treeView = new TexBro_QTreeView;
-		g_ModelBrowser.m_treeView->setHeaderHidden( true );
-		g_ModelBrowser.m_treeView->setEditTriggers( QAbstractItemView::EditTrigger::NoEditTriggers );
-		g_ModelBrowser.m_treeView->setUniformRowHeights( true ); // optimization
-		g_ModelBrowser.m_treeView->setFocusPolicy( Qt::FocusPolicy::ClickFocus );
-		g_ModelBrowser.m_treeView->setExpandsOnDoubleClick( false );
-		g_ModelBrowser.m_treeView->header()->setStretchLastSection( false ); // non greedy column sizing; + QHeaderView::ResizeMode::ResizeToContents = no text elision 🤷‍♀️
-		g_ModelBrowser.m_treeView->header()->setSectionResizeMode( QHeaderView::ResizeMode::ResizeToContents );
-
-
-		QObject::connect( g_ModelBrowser.m_treeView, &QAbstractItemView::activated, TreeView_onRowActivated );
-
-		ModelBrowser_constructTree();
-
-		vbox->addWidget( g_ModelBrowser.m_treeView );
-	}
-	{	// gl_widget
-		g_ModelBrowser.m_gl_widget = new ModelBrowserGLWidget( g_ModelBrowser );
-		hbox->addWidget( g_ModelBrowser.m_gl_widget );
-	}
-	{	// gl_widget scrollbar
-		auto *scroll = g_ModelBrowser.m_gl_scroll = new QScrollBar;
-		hbox->addWidget( scroll );
-
-		QObject::connect( scroll, &QAbstractSlider::valueChanged, []( int value ){
-			g_ModelBrowser.m_scrollAdjustment.value_changed( value );
-		} );
-	}
-
-	splitter->setStretchFactor( 0, 0 ); // consistent treeview side sizing on resizes
-	splitter->setStretchFactor( 1, 1 );
-	g_guiSettings.addSplitter( splitter, "ModelBrowser/splitter", { 100, 500 } );
-	return splitter;
-}
-
-void ModelBrowser_destroyWindow(){
-	g_ModelBrowser.m_gl_widget = nullptr;
-}
-
 
 const Vector3& ModelBrowser_getBackgroundColour(){
 	return g_ModelBrowser.m_background_color;

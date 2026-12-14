@@ -25,14 +25,13 @@
 #include "signal/signalfwd.h"
 #include "math/vectorfwd.h"
 
-class QWidget;
-QWidget* TextureBrowser_constructWindow( QWidget* toplevel );
-void TextureBrowser_destroyWindow();
-
+class ViewWindow;
 
 const char* TextureBrowser_GetSelectedShader();
 void TextureBrowser_SetSelectedShader( const char* shader );
-void TextureBrowser_show();
+/// the UI window showing the textures was created: loads the tag file, starts following the active shaders
+void TextureBrowser_attachWindow( ViewWindow* window );
+void TextureBrowser_detachWindow();
 
 void TextureBrowser_Construct();
 void TextureBrowser_Destroy();
@@ -40,7 +39,6 @@ void TextureBrowser_Destroy();
 
 typedef Callback<void(const char*)> StringImportCallback;
 
-extern QWidget* g_page_textures;
 void TextureBrowser_exportTitle( const StringImportCallback& importer );
 typedef FreeCaller<void(const StringImportCallback&), TextureBrowser_exportTitle> TextureBrowserExportTitleCaller;
 
@@ -50,3 +48,12 @@ void TextureBrowser_setBackgroundColour( const Vector3& colour );
 
 void TextureBrowser_addActiveShadersChangedCallback( const SignalHandler& handler );
 void TextureBrowser_addShadersRealiseCallback( const SignalHandler& handler );
+
+// implemented by the UI
+void TextureBrowser_show();
+
+// Qt UI
+class QWidget;
+QWidget* TextureBrowser_constructWindow( QWidget* toplevel );
+void TextureBrowser_destroyWindow();
+extern QWidget* g_page_textures;

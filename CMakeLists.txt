@@ -153,22 +153,34 @@ radiant_static_lib(mathlib SOURCES ${MATHLIB_SOURCES})
 
 # ---- editor -----------------------------------------------------------------
 
+# Editor core: scene, brushes, patches, selection, renderer, map, commands, preferences... without a UI
+# toolkit. An OBJECT library, not STATIC: several sources register modules from static constructors, which
+# a linker would drop from an archive when nothing references them.
+set(RADIANTCORE_SOURCES
+	autosave brush brush_primit brushmanip brushmodule brushnode brushtokens brushxml build camwindow
+	clippertool colors commands console csg eclass eclass_def eclass_doom3 eclass_fgd eclass_xml editor entity
+	environment error feedback filetypes filters glwidget grid help image map modelwindow mru nullmodel parse
+	patch patchmanip patchmodule plugin pluginapi pluginmanager points preferencedictionary preferences qe3 qgl
+	referencecache renderer renderstate scenegraph select selection selection_mtor_clip selection_mtor_drag
+	selection_mtor_rotate selection_mtor_scale selection_mtor_skew selection_mtor_translate selection_mtor_uv
+	server sockets stacktrace surfaceinspector texmanip textures texwindow tools undo url view watchbsp winding
+	windowobservers xmlstuff xywindow)
+list(TRANSFORM RADIANTCORE_SOURCES PREPEND radiant/)
+list(TRANSFORM RADIANTCORE_SOURCES APPEND .cpp)
+add_library(radiantcore OBJECT ${RADIANTCORE_SOURCES})
+target_link_libraries(radiantcore PUBLIC radiant_common commandlib uiutil l_net quickhull xmllib
+	OpenGL::GL LibXml2::LibXml2 PkgConfig::GLIB ZLIB::ZLIB ${CMAKE_DL_LIBS})
+
+# Qt editor: the core plus the Qt UI (implements the core's "implemented by the UI" hooks).
 set(RADIANT_SOURCES
-	autosave brushmanip brushmodule brushnode brush brush_primit brushtokens brushxml build camwidget camwindow
-	clippertool colors commandlistdialog commands console consolewidget csg dialog eclass_def eclass_doom3 eclass_fgd eclass eclass_xml editor
-	entityinspector entitylist entity environment error feedback feedbackdialog filetypes filterbar filters
-	findtexturedialog glwidget grid groupdialog qtdialogs qtmisc help image layerswindow mainframe main map
-	modelwindow mru nullmodel parse patchdialog patchmanip patchmodule patch pluginapi pluginmanager
-	pluginmenu plugin plugintoolbar points preferencedictionary preferencedialog preferences qe3 qgl referencecache
-	renderer renderstate scenegraph selection selection_mtor_clip selection_mtor_drag
-	selection_mtor_rotate selection_mtor_scale selection_mtor_skew selection_mtor_translate
-	selection_mtor_uv select server sockets stacktrace surfacedialog surfaceinspector texmanip textures texwindow theme
-	tools treemodel undo url view watchbsp winding windowobservers windowobservers_qt xmlstuff xywidget xywindow)
+	builddialog camwidget commandlistdialog consolewidget dialog entityinspector entitylist feedbackdialog
+	filterbar findtexturedialog groupdialog qtdialogs qtmisc layerswindow mainframe main modelwidget patchdialog
+	pluginmenu plugintoolbar preferencedialog surfacedialog texwidget theme treemodel windowobservers_qt
+	xywidget)
 list(TRANSFORM RADIANT_SOURCES PREPEND radiant/)
 list(TRANSFORM RADIANT_SOURCES APPEND .cpp)
 add_executable(radiant ${RADIANT_SOURCES})
-target_link_libraries(radiant PRIVATE radiant_common commandlib qtutil uiutil l_net quickhull xmllib
-	OpenGL::GL LibXml2::LibXml2 PkgConfig::GLIB ${QTW} Qt5::Svg ZLIB::ZLIB ${CMAKE_DL_LIBS})
+target_link_libraries(radiant PRIVATE radiantcore qtutil ${QTW} Qt5::Svg)
 
 # ---- modules ----------------------------------------------------------------
 

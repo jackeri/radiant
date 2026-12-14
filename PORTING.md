@@ -62,7 +62,7 @@ GLFW and Qt cannot share one process on macOS (both own the Cocoa application), 
 second executable, `radiant-imgui`, without Qt. The Qt `radiant` keeps building and working until the
 ImGui one replaces it (phase 4). Both link the same Qt-free core.
 
-1. Core/Qt split. The Qt-free editor sources become a static library `radiantcore`; files mixing core logic
+1. Core/Qt split (done). The Qt-free editor sources become a library `radiantcore`; files mixing core logic
    and Qt UI are split. Measured at the start: 56 of 91 `radiant/*.cpp` include no Qt, but 20 of those
    still reach Qt through shared headers: `dialog.h` (via `preferences.h`), `gtkutil/accelerator.h`
    (via `commands.h`), `gtkutil/widget.h`, `gtkutil/menu.h`, `gtkmisc.h`, `gtkutil/filechooser.h`,
@@ -112,11 +112,20 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
      `viewinput_qt.h`. Deferred redraws and motion run on `MainLoopTimer`s instead of posted Qt events.
      `KeyEvent_connect` (camera movement keys) is a UI function. The modifier tracking of
      `windowobservers.cpp` is core; its Qt event filters are `windowobservers_qt.cpp`.
-   Remaining: 72 of 99 `radiant/*.cpp` compile without Qt headers. Core functions still defined in Qt
-   files: the texture browser (`texwindow`: selected shader, background colour, construct/destroy), the
-   model browser (`modelwindow`) and the build menu (`build`: variables, commands, running a build).
+   - Browsers: the texture browser core (`texwindow.cpp`, state in `texturebrowser.h`: layout, drawing,
+     filtering, tags, commands, preferences) and the model browser core (`modelwindow.cpp`: model folders
+     tree `ModelFS`, layout, drawing, inserting and assigning models) take input and show through a
+     `ViewWindow` like the views; the scroll bar, directory/folder tree, tags list, filter entry and
+     menus are the UI (Qt: `texwidget.cpp`, `modelwidget.cpp`). The build menu core (`build.cpp`,
+     `buildproject.h`: variables, commands, running a build) is split from its Qt editor dialog and menu
+     (`builddialog.cpp`).
+   - `radiantcore` is a CMake OBJECT library of the 76 Qt-free `radiant/*.cpp`, compiled without Qt include
+     paths, so a Qt include in the core fails the build. OBJECT, not STATIC: module registrations live in
+     static constructors that a static archive would drop. The Qt `radiant` is `radiantcore` plus 27 UI
+     files. The core calls only UI hooks in them; the ImGui editor must provide the same set (listed by
+     the link errors of an executable built from `radiantcore` alone).
    The `MainFrame` class (active 2D view, view pointers) is shared: its core methods are in `editor.cpp`.
-   The other functions the core calls from Qt files are the UI hooks above.
+   Step 1 is done.
 2. `radiant-imgui` skeleton: GLFW window, ImGui docking, GL functions through `glfwGetProcAddress`, the
    main loop timers driven by the GLFW loop, a console window; starts the core and loads a map.
 3. Views: camera, the 2D views and the texture browser render into framebuffers shown as ImGui windows;
