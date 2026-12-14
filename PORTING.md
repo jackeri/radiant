@@ -186,8 +186,8 @@ Done:
   A view can now be drawn inside another ImGui window (`ImGuiViewWindow::drawView`). Not yet
   confirmed by the user; the Qt texture browser stays. Differences: a directory opens on a single click (Qt:
   activation, a double click on macOS); the filter does not take the keyboard when the pointer is over it;
-  the left pane width is not saved; the Find/Replace button comes with that dialog. Shader info is a
-  message box.
+  the "Find" button opens Find / Replace (tool dialogs). Shader info is a message box. The left
+  pane width is kept in `imgui.ini` (ImGui saves resizable child windows).
 - Entity inspector (`radiant/imgui/entityinspector.cpp`): class list with a filter (double click sets the
   class), class description with highlighted "key :" names, spawnflags, key/value list (Delete removes the
   selected key), key and value entries (Return in the key goes to the value, Return there applies), select
@@ -196,12 +196,13 @@ Done:
   when an entry is left (Return, Tab, a click elsewhere); Escape cancels. The editing without UI moved to
   the core (`entityinspectorcore.cpp`: selected key values, undoable set/delete/clear/spawnflags, camera
   angles, sound browse, attribute types), used by the Qt inspector too. Shader and texture entries
-  complete names (see Name completion below). The sizes of the parts are not
-  saved. Shortcuts: a panel can keep a key from them (`Shortcuts_reserveKey`).
+  complete names (see Name completion below). The sizes of the parts are kept in `imgui.ini`.
+  Shortcuts: a panel can keep a key from them (`Shortcuts_reserveKey`).
 - Entity list (`radiant/imgui/entitylist.cpp`): the scene tree sorted by name (`radiant/graphtree.h`,
   moved out of the Qt `treemodel.cpp`), filter with match mode (preference `EntListSearchFromStart`),
   AutoFocus, long primitive lists clipped. A click selects that node alone (Qt: deselects only what the
-  list had selected), Cmd+click adds or removes it; no Shift range. Entities with selected primitives are
+  list had selected), Cmd+click adds or removes it, Shift+click selects the shown rows from the last
+  row clicked without Shift (Cmd+Shift adds them), as Qt's list. Entities with selected primitives are
   shown in the accent colour.
 - Compile windows (`radiant/imgui/build.cpp`). Build Messages (Qt: "Q3Map debug window") lists the
   compiler's messages and opens with the first one; a click highlights it (selects the brush, or draws
@@ -243,8 +244,9 @@ Done:
   label follows the modifiers held) and a visibility check box; right click menu (move selection, new,
   delete, rename, colour), New Layer / Show All / Hide All, Shift+Q "move to layer" menu at the mouse,
   Ctrl+Q expands the selection to its layers. The operations moved without UI to `layerops.h/.cpp`,
-  used by the Qt window too. Difference: drag and drop only re-parents (onto a layer: last sub layer;
-  below the list: last top layer), Qt also reorders among siblings. Layers can be collapsed.
+  used by the Qt window too. Drag and drop: onto the middle of a row, the last sub layer; onto its upper
+  or lower quarter, the sibling before or after it (a line shows where); below the list, the last top
+  layer. Layers can be collapsed.
 - Tool dialogs (`radiant/imgui/tooldialogs.cpp`): Find / Replace textures (window; "Find" button in the
   texture browser; a texture clicked in the browser goes to the entry clicked last), arbitrary rotation
   and scale (windows: Apply keeps them, OK closes them, Return/Escape while focused), and the modal Find

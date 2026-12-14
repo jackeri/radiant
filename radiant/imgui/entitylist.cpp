@@ -1,7 +1,8 @@
 /*
    Entity list window of the ImGui editor (Qt: entitylist.cpp, treemodel.cpp): the scene graph as a tree
    (map, entities, primitives) sorted by name, kept by the core's graph_tree_model_* hooks. A click selects
-   the node alone, Cmd+click adds or removes it; selected nodes are highlighted, entities with selected
+   the node alone, Cmd+click adds or removes it, Shift+click selects the rows from the last clicked one
+   (Cmd+Shift: adds them); selected nodes are highlighted, entities with selected
    primitives in the accent colour. The filter keeps the nodes whose name matches, and their parents.
 
    This file is part of radiant-imgui (GPL, see LICENSE).
@@ -18,7 +19,9 @@
 
 #include "imgui.h"
 
+#include <algorithm>
 #include <unordered_map>
+#include <vector>
 
 class GraphTreeModel
 {
@@ -81,10 +84,32 @@ bool isVisible( GraphTreeNode& node ){
 	return visible;
 }
 
-void select( scene::Instance& instance ){
+/// the rows of the tree in this frame, top to bottom (with the rows of clipped lists): for Shift ranges
+std::vector<GraphTreeNode*> g_rows;
+const GraphTreeNode* g_anchor = nullptr; ///< the row clicked last without Shift; only compared, it may be gone
+
+void select( GraphTreeNode& node ){
 	const bool add = ImGui::GetIO().KeyCtrl;
-	UI_postCall( [&instance, add](){
-		Selectable* selectable = Instance_getSelectable( instance );
+	const bool range = ImGui::GetIO().KeyShift;
+	if ( !range )
+		g_anchor = &node;
+	// after the frame: g_rows is complete then
+	UI_postCall( [node = &node, add, range](){
+		const auto clicked = std::find( g_rows.begin(), g_rows.end(), node );
+		const auto anchor = std::find( g_rows.begin(), g_rows.end(), g_anchor );
+		if ( clicked == g_rows.end() )
+			return;
+		if ( range && anchor != g_rows.end() ) {
+			if ( !add )
+				GlobalSelectionSystem().setSelectedAll( false );
+			for ( auto it = std::min( clicked, anchor ), end = std::max( clicked, anchor ) + 1; it != end; ++it )
+				if ( Selectable* selectable = Instance_getSelectable( ( *it )->m_instance.get() ) )
+					selectable->setSelected( true );
+			if ( g_autoFocus )
+				FocusAllViews();
+			return;
+		}
+		Selectable* selectable = Instance_getSelectable( node->m_instance.get() );
 		if ( selectable == nullptr )
 			return;
 		if ( add ) {
@@ -105,11 +130,15 @@ void drawChildren( GraphTreeNode& node, int depth ){
 	const bool filtering = g_filter[0] != '\0';
 	if ( !filtering && depth >= 2 && node.size() > 64 ) {
 		// the primitives of an entity: many, and without children
+		for ( GraphTreeNode* child : node ) // drawNode() adds only the drawn ones
+			g_rows.push_back( child );
+		const std::size_t rows = g_rows.size();
 		ImGuiListClipper clipper;
 		clipper.Begin( int( node.size() ) );
 		while ( clipper.Step() )
 			for ( int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row )
 				drawNode( *node.child( row ), depth + 1 );
+		g_rows.resize( rows );
 		return;
 	}
 	for ( GraphTreeNode* child : node )
@@ -119,6 +148,7 @@ void drawChildren( GraphTreeNode& node, int depth ){
 
 void drawNode( GraphTreeNode& node, int depth ){
 	scene::Instance& instance = node.m_instance.get();
+	g_rows.push_back( &node );
 	ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_SpanAvailWidth;
 	if ( node.empty() )
 		flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
@@ -136,7 +166,7 @@ void drawNode( GraphTreeNode& node, int depth ){
 	if ( childSelected )
 		ImGui::PopStyleColor();
 	if ( ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen() )
-		select( instance );
+		select( node );
 	if ( open && !node.empty() ) {
 		drawChildren( node, depth );
 		ImGui::TreePop();
@@ -214,6 +244,7 @@ void EntityList_draw(){
 			g_visible.clear();
 
 		ImGui::BeginChild( "##tree", ImVec2( 0, 0 ), ImGuiChildFlags_Borders );
+		g_rows.clear();
 		if ( g_model != nullptr )
 			drawChildren( g_model->m_root, 0 );
 		ImGui::EndChild();

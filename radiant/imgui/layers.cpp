@@ -3,7 +3,8 @@
    layer mark (in the layer's colour), the name in the layer tree, the select button and the visibility
    check box. Clicking select selects the layer's nodes; with Cmd it adds them, with Option it deselects
    them, with Shift it moves the selection into the layer. A layer dragged onto another becomes its sub
-   layer; dropped on the line below the list, a top layer. The right click menu moves the selection,
+   layer, onto the upper or lower edge of a row its sibling before or after it; dropped below the list,
+   the last top layer. The right click menu moves the selection,
    adds, deletes, renames and colours layers. Shift+Q opens the "move to layer" menu at the mouse.
 
    This file is part of radiant-imgui (GPL, see LICENSE).
@@ -38,7 +39,9 @@ bool g_moveToMenuRequested = false;
 
 /// a layer move by drag and drop, applied after the list is drawn
 Layer* g_dragged = nullptr;
-Layer* g_dropTarget = nullptr;   ///< the new parent; the layers root for the top
+Layer* g_dropTarget = nullptr;   ///< the layer dropped on; the layers root for the top
+enum class DropPlace { into, before, after };
+DropPlace g_dropPlace = DropPlace::into; ///< as the last sub layer of the target, or its sibling
 bool g_dropped = false;
 
 /// layer name dialog state
@@ -121,14 +124,23 @@ bool isAncestor( const Layer* ancestor, const Layer* layer ){
 	return false;
 }
 
-/// moves g_dragged to the end of g_dropTarget's sub layers
+/// moves g_dragged to the end of g_dropTarget's sub layers, or before or after g_dropTarget
 void applyDrop(){
-	if ( g_dragged == nullptr || g_dropTarget == nullptr || isAncestor( g_dragged, g_dropTarget ) )
+	if ( g_dragged == nullptr || g_dropTarget == nullptr || g_dragged == g_dropTarget )
+		return;
+	Layer* parent = g_dropPlace == DropPlace::into ? g_dropTarget : g_dropTarget->m_parent;
+	if ( parent == nullptr || isAncestor( g_dragged, parent ) )
 		return;
 	auto& source = g_dragged->m_parent->m_children;
 	const auto it = std::ranges::find_if( source, []( const Layer& l ){ return &l == g_dragged; } );
-	g_dropTarget->m_children.splice( g_dropTarget->m_children.end(), source, it );
-	g_dragged->m_parent = g_dropTarget;
+	auto position = parent->m_children.end();
+	if ( g_dropPlace != DropPlace::into ) {
+		position = std::ranges::find_if( parent->m_children, []( const Layer& l ){ return &l == g_dropTarget; } );
+		if ( g_dropPlace == DropPlace::after )
+			++position;
+	}
+	parent->m_children.splice( position, source, it );
+	g_dragged->m_parent = parent;
 }
 
 void dragDrop( Layer& layer ){
@@ -139,10 +151,24 @@ void dragDrop( Layer& layer ){
 		ImGui::EndDragDropSource();
 	}
 	if ( ImGui::BeginDragDropTarget() ) {
-		if ( const ImGuiPayload* payload = ImGui::AcceptDragDropPayload( "LAYER" ) ) {
-			g_dragged = *static_cast<Layer* const*>( payload->Data );
-			g_dropTarget = &layer;
-			g_dropped = true;
+		// the upper and lower quarters of the row: before or after it, as a sibling; else inside it
+		const ImVec2 min = ImGui::GetItemRectMin(), max = ImGui::GetItemRectMax();
+		const float y = ImGui::GetMousePos().y, quarter = ( max.y - min.y ) / 4;
+		const DropPlace place = y < min.y + quarter ? DropPlace::before : y > max.y - quarter ? DropPlace::after : DropPlace::into;
+		if ( const ImGuiPayload* payload = ImGui::AcceptDragDropPayload( "LAYER", ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect ) ) {
+			const ImU32 colour = ImGui::GetColorU32( ImGuiCol_DragDropTarget );
+			const float left = ImGui::GetWindowPos().x, right = left + ImGui::GetWindowWidth(); // the whole row
+			ImDrawList* draw = ImGui::GetForegroundDrawList();
+			if ( place == DropPlace::into )
+				draw->AddRect( ImVec2( min.x, min.y ), ImVec2( right, max.y ), colour, 0.f, ImDrawFlags_None, 2.f );
+			else
+				draw->AddLine( ImVec2( left, place == DropPlace::before ? min.y : max.y ), ImVec2( right, place == DropPlace::before ? min.y : max.y ), colour, 2.f );
+			if ( payload->IsDelivery() ) {
+				g_dragged = *static_cast<Layer* const*>( payload->Data );
+				g_dropTarget = &layer;
+				g_dropPlace = place;
+				g_dropped = true;
+			}
 		}
 		ImGui::EndDragDropTarget();
 	}
@@ -318,6 +344,7 @@ void LayersWindow_draw(){
 			if ( const ImGuiPayload* payload = ImGui::AcceptDragDropPayload( "LAYER" ) ) {
 				g_dragged = *static_cast<Layer* const*>( payload->Data );
 				g_dropTarget = layers();
+				g_dropPlace = DropPlace::into;
 				g_dropped = true;
 			}
 			ImGui::EndDragDropTarget();
