@@ -87,6 +87,10 @@ void LayersWindow_draw();
 /// the tool windows: find / replace textures, arbitrary rotation and scale
 void ToolDialogs_draw();
 
+// entitymenu.cpp
+/// the entity menu of the views, while open
+void EntityMenu_draw();
+
 // entitylist.cpp
 /// the entity list window, while shown (EntityList_toggleShown)
 void EntityList_draw();

@@ -247,6 +247,11 @@ Done:
   and scale (windows: Apply keeps them, OK closes them, Return/Escape while focused), and the modal Find
   Entity/Brush, Map Info (sortable entity breakdown) and light intensity dialogs. No texture name
   completion in Find / Replace.
+- CSG tool (`tooldialogs.cpp`, a window): thickness with "Grid->", the exclude modes, caulk and remove
+  inner, Shrink / Expand and the four hollows. Text buttons and checkboxes where Qt has pictures.
+- Entity menu of the views (`radiant/imgui/entitymenu.cpp`): right click in a 2D view (or the 3D view's
+  command) opens the classes, "prefix_" groups in submenus as in Qt. Click creates; Cmd+click creates and
+  keeps the menu open; right click converts the selected entities (Cmd held: the menu stays).
 - Shortcuts dialog (`radiant/imgui/commandlist.cpp`, Help > Shortcuts...): filter by name or keys, Edit or
   double click takes the next key pressed (any key, Escape too; Stop cancels), Clear, Reset, Reset All,
   conflict question as in Qt; changed keys are marked "*" (Qt: an icon). Writes commandlist.txt as Qt.

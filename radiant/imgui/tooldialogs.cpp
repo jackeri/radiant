@@ -1,6 +1,7 @@
 /*
    The small tool dialogs of the ImGui editor (Qt: findtexturedialog.cpp, qtdialogs.cpp): Find / Replace
-   textures, arbitrary rotation and scale (windows that stay open: Apply keeps them, OK closes them), and
+   textures, the CSG tool, arbitrary rotation and scale (windows that stay open: Apply keeps them, OK
+   closes them), and
    the modal Find Entity/Brush, Map Info and light intensity dialogs.
 
    This file is part of radiant-imgui (GPL, see LICENSE).
@@ -9,6 +10,8 @@
 #include "ui.h"
 
 #include "findtexturedialog.h"
+#include "csg.h"
+#include "grid.h"
 #include "commands.h"
 #include "map.h"
 #include "qe3.h"
@@ -176,7 +179,81 @@ TransformWindow g_scale{ "Arbitrary scale", { 1, 1, 1 }, 1, -32768, 32768, false
 
 bool g_dontDoLightIntensityDlg = false;
 
+// ---- CSG tool ------------------------------------------------------------------------------------------
+
+bool g_csgShown = false;
+bool g_csgFocus = false;
+CSGToolSettings g_csg;
+
+void drawCsgTool(){
+	if ( !g_csgShown )
+		return;
+	if ( std::exchange( g_csgFocus, false ) )
+		ImGui::SetNextWindowFocus();
+	if ( ImGui::Begin( "CSG Tool", &g_csgShown, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoDocking ) ) {
+		if ( ImGui::Button( "Grid->" ) )
+			g_csg.offset = GetGridSize();
+		if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
+			ImGui::SetTooltip( "Thickness of the grid size" );
+		ImGui::SameLine();
+		ImGui::SetNextItemWidth( ImGui::GetFontSize() * 8 );
+		if ( ImGui::InputFloat( "##thickness", &g_csg.offset, GetGridSize(), GetGridSize() * 4, "%.3g" ) )
+			g_csg.offset = std::clamp( g_csg.offset, 0.f, 9999.f );
+		if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
+			ImGui::SetTooltip( "Thickness" );
+
+		struct { const char* label; const char* tip; CSGToolSettings::Exclude value; } const excludes[] = {
+			{ "-faces", "Exclude selected faces", CSGToolSettings::Exclude::selectedFaces },
+			{ "+faces", "Only process selected faces", CSGToolSettings::Exclude::unselectedFaces },
+			{ "-proj", "Exclude faces, most orthogonal to active projection", CSGToolSettings::Exclude::projection },
+			{ "-cam", "Exclude faces, most orthogonal to camera view", CSGToolSettings::Exclude::camera },
+		};
+		for ( const auto& e : excludes ) {
+			ImGui::SameLine();
+			if ( ImGui::RadioButton( e.label, g_csg.exclude == e.value ) )
+				g_csg.exclude = e.value;
+			if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
+				ImGui::SetTooltip( "%s", e.tip );
+		}
+		ImGui::SameLine();
+		ImGui::Checkbox( "Caulk", &g_csg.caulk );
+		if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
+			ImGui::SetTooltip( "Caulk some faces" );
+		ImGui::SameLine();
+		ImGui::Checkbox( "Remove inner", &g_csg.removeInner );
+		if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
+			ImGui::SetTooltip( "Remove inner brush" );
+
+		ImGui::Separator();
+		struct { const char* label; const char* tip; void ( *run )( const CSGToolSettings& ); } const actions[] = {
+			{ "Shrink", "Shrink brush", CSGTool_shrink },
+			{ "Expand", "Expand brush", CSGTool_expand },
+			{ "Diagonal", "Hollow::diagonal joints", []( const CSGToolSettings& s ){ CSGTool_hollow( eDiag, "brushHollow::Diag", s ); } },
+			{ "Wrap", "Hollow::wrap", []( const CSGToolSettings& s ){ CSGTool_hollow( eWrap, "brushHollow::Wrap", s ); } },
+			{ "Extrude", "Hollow::extrude faces", []( const CSGToolSettings& s ){ CSGTool_hollow( eExtrude, "brushHollow::Extrude", s ); } },
+			{ "Pull", "Hollow::pull faces", []( const CSGToolSettings& s ){ CSGTool_hollow( ePull, "brushHollow::Pull", s ); } },
+		};
+		for ( int i = 0; i < int( std::size( actions ) ); ++i ) {
+			if ( i == 2 )
+				ImGui::SameLine( 0, ImGui::GetFontSize() * 2 ); // the hollows apart, as in Qt
+			else if ( i != 0 )
+				ImGui::SameLine();
+			if ( ImGui::Button( actions[i].label ) )
+				UI_postCall( [run = actions[i].run, settings = g_csg](){ run( settings ); } );
+			if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
+				ImGui::SetTooltip( "%s", actions[i].tip );
+		}
+	}
+	ImGui::End();
+}
+
 } // namespace
+
+void CSG_Tool(){
+	g_csgShown = true;
+	g_csgFocus = true;
+	UI_requestFrame();
+}
 
 // ---- the core's hooks ----------------------------------------------------------------------------------
 
@@ -306,6 +383,7 @@ bool DoLightIntensityDlg( int *intensity ){
 
 void ToolDialogs_draw(){
 	drawFindReplace();
+	drawCsgTool();
 	g_rotate.draw();
 	g_scale.draw();
 }

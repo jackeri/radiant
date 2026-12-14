@@ -80,13 +80,6 @@ void ClipperViews_setCursor( bool isClipper ){
 
 void CamWnd_constructUI(){
 }
-void XYWindow_constructUI(){
-}
-void XYWindow_destroyUI(){
-}
-void XYWnd::OnContextMenu(){
-	notYet( "2D view entity menu" );
-}
 
 // ---- commands and shortcuts (step 4) -------------------------------------------------------------------
 
@@ -113,7 +106,6 @@ bool OpenGLFont_dialog( const char* font, const int size, CopiedString &newfont,
 	notYet( "OpenGL font dialog" );
 	return false;
 }
-void CSG_Tool(){ notYet( "CSG tool" ); }
 CopiedString g_TextEditor_editorCommand;
 
 // ---- preferences ---------------------------------------------------------------------------------------
