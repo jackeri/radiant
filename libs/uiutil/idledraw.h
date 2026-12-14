@@ -46,5 +46,3 @@ public:
 	}
 };
 
-/// Lets Qt's event loop run the main loop timers; call once, after the QApplication exists.
-void MainLoop_connectQt();

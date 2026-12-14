@@ -138,13 +138,15 @@ radiant_static_lib(webplib SOURCES libs/webplib/webplib.cpp)
 radiant_static_lib(xmllib
 	SOURCES libs/xml/ixml.cpp libs/xml/xmlelement.cpp libs/xml/xmlparser.cpp libs/xml/xmltextags.cpp libs/xml/xmlwriter.cpp
 	LINK LibXml2::LibXml2 PkgConfig::GLIB)
-radiant_static_lib(gtkutil
+radiant_static_lib(qtutil
 	SOURCES
-		libs/gtkutil/accelerator.cpp libs/gtkutil/clipboard.cpp libs/gtkutil/dialog.cpp libs/gtkutil/entry.cpp
-		libs/gtkutil/filechooser.cpp libs/gtkutil/glfont.cpp libs/gtkutil/glwidget.cpp libs/gtkutil/guisettings.cpp
-		libs/gtkutil/idledraw.cpp libs/gtkutil/image.cpp libs/gtkutil/menu.cpp libs/gtkutil/messagebox.cpp
-		libs/gtkutil/nonmodal.cpp libs/gtkutil/toolbar.cpp libs/gtkutil/widget.cpp libs/gtkutil/xorrectangle.cpp
+		libs/qtutil/accelerator.cpp libs/qtutil/clipboard.cpp libs/qtutil/dialog.cpp libs/qtutil/entry.cpp
+		libs/qtutil/filechooser.cpp libs/qtutil/glwidget.cpp libs/qtutil/guisettings.cpp
+		libs/qtutil/mainloop_qt.cpp libs/qtutil/image.cpp libs/qtutil/menu.cpp libs/qtutil/messagebox.cpp
+		libs/qtutil/nonmodal.cpp libs/qtutil/toolbar.cpp libs/qtutil/widget.cpp
 	LINK PkgConfig::GLIB ${QTW})
+# UI helpers without a toolkit (GL text...), shared by the Qt and ImGui editors.
+radiant_static_lib(uiutil SOURCES libs/uiutil/glfont.cpp)
 # mathlib is only used by bobtoolz.
 file(GLOB MATHLIB_SOURCES ${CMAKE_SOURCE_DIR}/libs/mathlib/*.c)
 radiant_static_lib(mathlib SOURCES ${MATHLIB_SOURCES})
@@ -152,20 +154,20 @@ radiant_static_lib(mathlib SOURCES ${MATHLIB_SOURCES})
 # ---- editor -----------------------------------------------------------------
 
 set(RADIANT_SOURCES
-	autosave brushmanip brushmodule brushnode brush brush_primit brushtokens brushxml build camwindow
+	autosave brushmanip brushmodule brushnode brush brush_primit brushtokens brushxml build camwidget camwindow
 	clippertool colors commandlistdialog commands console consolewidget csg dialog eclass_def eclass_doom3 eclass_fgd eclass eclass_xml editor
 	entityinspector entitylist entity environment error feedback feedbackdialog filetypes filterbar filters
-	findtexturedialog glwidget grid groupdialog qtdialogs gtkmisc help image layerswindow mainframe main map
+	findtexturedialog glwidget grid groupdialog qtdialogs qtmisc help image layerswindow mainframe main map
 	modelwindow mru nullmodel parse patchdialog patchmanip patchmodule patch pluginapi pluginmanager
 	pluginmenu plugin plugintoolbar points preferencedictionary preferencedialog preferences qe3 qgl referencecache
 	renderer renderstate scenegraph selection selection_mtor_clip selection_mtor_drag
 	selection_mtor_rotate selection_mtor_scale selection_mtor_skew selection_mtor_translate
 	selection_mtor_uv select server sockets stacktrace surfacedialog surfaceinspector texmanip textures texwindow theme
-	tools treemodel undo url view watchbsp winding windowobservers xmlstuff xywindow)
+	tools treemodel undo url view watchbsp winding windowobservers windowobservers_qt xmlstuff xywidget xywindow)
 list(TRANSFORM RADIANT_SOURCES PREPEND radiant/)
 list(TRANSFORM RADIANT_SOURCES APPEND .cpp)
 add_executable(radiant ${RADIANT_SOURCES})
-target_link_libraries(radiant PRIVATE radiant_common commandlib gtkutil l_net quickhull xmllib
+target_link_libraries(radiant PRIVATE radiant_common commandlib qtutil uiutil l_net quickhull xmllib
 	OpenGL::GL LibXml2::LibXml2 PkgConfig::GLIB ${QTW} Qt5::Svg ZLIB::ZLIB ${CMAKE_DL_LIBS})
 
 # ---- modules ----------------------------------------------------------------

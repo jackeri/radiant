@@ -69,8 +69,8 @@
 #include "colors.h"
 #include "tools.h"
 #include "mainloop.h"
-#include "gtkutil/glfont.h"
-#include "gtkutil/idledraw.h"
+#include "uiutil/glfont.h"
+#include "uiutil/idledraw.h"
 #include "preferencesystem.h"
 #include "stringio.h"
 
@@ -816,6 +816,18 @@ void MainFrame::UpdateStatusText(){
 void MainFrame::SetStatusText( int status_n, const char* status ){
 	m_status[status_n] = status;
 	UpdateStatusText();
+}
+
+void MainFrame::SetActiveXY( XYWnd* p ){
+	if ( m_pActiveXY ) {
+		m_pActiveXY->SetActive( false );
+	}
+
+	m_pActiveXY = p;
+
+	if ( m_pActiveXY ) {
+		m_pActiveXY->SetActive( true );
+	}
 }
 
 void Sys_Status( const char* status ){

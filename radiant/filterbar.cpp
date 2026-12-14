@@ -1,12 +1,12 @@
 #include "filterbar.h"
-#include "gtkmisc.h"
+#include "qtmisc.h"
 #include "stream/stringstream.h"
 #include "select.h"
 #include "iundo.h"
 #include "preferences.h"
 
 #include "commands.h"
-#include "gtkutil/accelerator.h"
+#include "qtutil/accelerator.h"
 #include "generic/callback.h"
 #include "math/vector.h"
 

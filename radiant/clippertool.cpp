@@ -73,7 +73,7 @@ const ClipperPoints& Clipper_getPlanePoints(){
 	return g_clipper_points;
 }
 
-#include "gtkutil/idledraw.h"
+#include "uiutil/idledraw.h"
 void Clipper_BoundsChanged(){
 	if ( Clipper_ok_plane() )
 		Clipper_update();

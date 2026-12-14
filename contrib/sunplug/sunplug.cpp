@@ -36,7 +36,7 @@
 #include "qerplugin.h"   // declaration to use other interfaces as a plugin
 
 #include "generic/vector.h"
-#include "gtkutil/spinbox.h"
+#include "qtutil/spinbox.h"
 #include <QDialog>
 #include <QPushButton>
 #include <QDialogButtonBox>

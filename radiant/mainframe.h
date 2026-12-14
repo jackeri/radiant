@@ -21,7 +21,7 @@
 
 #pragma once
 
-#include "gtkutil/idledraw.h"
+#include "uiutil/idledraw.h"
 #include "string/string.h"
 
 #include "qerplugin.h"

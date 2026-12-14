@@ -34,7 +34,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QCheckBox>
-#include "gtkutil/combobox.h"
+#include "qtutil/combobox.h"
 
 
 static void OnColor( PackedColour& clr ){

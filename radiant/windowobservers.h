@@ -23,36 +23,14 @@
 
 #include "windowobserver.h"
 
-#include <Qt>
 
 void GlobalWindowObservers_add( class WindowObserver* observer );
+/// a modifier key was pressed or released
+void GlobalWindowObservers_modifierDown( ModifierFlags modifier );
+void GlobalWindowObservers_modifierUp( ModifierFlags modifier );
+/// modifiers held during a mouse event: sends the changes
+void GlobalWindowObservers_updateModifiers( ModifierFlags modifiers );
+
+// Qt UI
 void GlobalWindowObservers_connectWidget( class QWidget* widget );
 void GlobalWindowObservers_connectTopLevel( class QWidget* window );
-
-inline ButtonIdentifier button_for_button( Qt::MouseButton button ){
-	switch ( button )
-	{
-	case Qt::MouseButton::LeftButton:
-		return c_buttonLeft;
-	case Qt::MouseButton::MiddleButton:
-		return c_buttonMiddle;
-	case Qt::MouseButton::RightButton:
-		return c_buttonRight;
-	default:
-		return c_buttonInvalid;
-	}
-}
-
-inline ModifierFlags modifiers_for_state( Qt::KeyboardModifiers state ){
-	ModifierFlags modifiers = c_modifierNone;
-	if ( state & Qt::KeyboardModifier::ShiftModifier ) {
-		modifiers |= c_modifierShift;
-	}
-	if ( state & Qt::KeyboardModifier::ControlModifier ) {
-		modifiers |= c_modifierControl;
-	}
-	if ( state & Qt::KeyboardModifier::AltModifier ) {
-		modifiers |= c_modifierAlt;
-	}
-	return modifiers;
-}

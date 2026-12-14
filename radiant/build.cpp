@@ -935,7 +935,7 @@ protected:
 	}
 };
 
-#include "gtkutil/guisettings.h"
+#include "qtutil/guisettings.h"
 #include <QTableWidget>
 #include <QStyledItemDelegate>
 #include <QLineEdit>
@@ -943,7 +943,7 @@ protected:
 #include <QClipboard>
 #include <QToolTip>
 #include "stream/memstream.h"
-#include "gtkutil/image.h"
+#include "qtutil/image.h"
 
 class CustomDelegate0 : public QStyledItemDelegate
 {
@@ -1196,7 +1196,7 @@ void DoBuildMenu(){
 
 
 
-#include "gtkutil/menu.h"
+#include "qtutil/menu.h"
 #include "mainframe.h"
 #include "preferences.h"
 

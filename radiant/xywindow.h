@@ -24,7 +24,7 @@
 #include "math/matrix.h"
 #include "signal/signal.h"
 
-#include "gtkutil/xorrectangle.h"
+#include "uiutil/xorrectangle.h"
 #include "view.h"
 #include "map.h"
 
@@ -72,25 +72,29 @@ private:
 };
 
 #include "timer.h"
+#include "viewinput.h"
+#include "mainloop.h"
 class QWidget;
 
 class XYWnd
 {
-	QWidget* m_gl_widget;
+	void queueWindowDraw(){
+		if( m_window != nullptr )
+			m_window->queueDraw();
+	}
+	typedef MemberCaller<XYWnd, void(), &XYWnd::queueWindowDraw> QueueWindowDrawCaller;
 
 	DeferredDraw m_deferredDraw;
 
 public:
+	ViewWindow* m_window{}; ///< the UI window showing the view
+	DeferredMotion m_deferred_motion;
 
-	QWidget* m_parent;
 	XYWnd();
 	~XYWnd();
 
 	void queueDraw(){
 		m_deferredDraw.draw();
-	}
-	QWidget* GetWidget(){
-		return m_gl_widget;
 	}
 
 	SelectionSystemWindowObserver* m_window_observer;
@@ -154,7 +158,6 @@ public:
 	void SetViewType( VIEWTYPE n );
 	bool m_bActive;
 
-	static class QMenu* m_mnuDrop;
 
 	int m_chasemouse_current_x, m_chasemouse_current_y;
 	int m_chasemouse_delta_x, m_chasemouse_delta_y;
@@ -202,6 +205,7 @@ private:
 	Timer m_render_time;
 
 public:
+	/// the entity menu at the pointer (implemented by the UI)
 	void OnContextMenu();
 	void ButtonState_onMouseDown( unsigned int buttons ){
 		//m_buttonstate |= buttons;
@@ -246,6 +250,32 @@ inline void XYWnd_Update( XYWnd& xywnd ){
 
 void XY_Centralize();
 
+// the 2D view in a UI window: the window gives its input and paints
+void XYWnd_setWindow( XYWnd& xywnd, ViewWindow* window );
+ViewWindow* XYWnd_getWindow( XYWnd& xywnd );
+/// size in device pixels
+void XYWnd_onSizeChanged( XYWnd& xywnd, int width, int height );
+/// multisampling preference for the view's framebuffer
+int XYWnd_getMSAA();
+/// draws the scene into the bound framebuffer, if it changed since the last draw
+void XYWnd_drawScene( XYWnd& xywnd );
+void XYWnd_onMousePress( XYWnd& xywnd, const ViewMouseEvent& event );
+void XYWnd_onMouseMotion( XYWnd& xywnd, const ViewMouseEvent& event );
+void XYWnd_onMouseRelease( XYWnd& xywnd, const ViewMouseEvent& event );
+void XYWnd_onWheel( XYWnd& xywnd, const ViewWheelEvent& event );
+void XYWnd_onFocusIn( XYWnd& xywnd );
+
+/// resets where the entities created from the entity menu go (call when the menu opens)
+void EntityMenu_opened();
+/// creates an entity from the entity menu: in front of the camera, or where the 2D view's menu was opened
+void EntityMenu_create( const char* classname );
+
+// implemented by the UI
+XYWnd* NewXYWnd();
+/// registers the UI commands and preferences of the 2D view windows (showing them...)
+void XYWindow_constructUI();
+void XYWindow_destroyUI();
+
 struct xywindow_globals_t
 {
 	Vector3 color_gridback = { .225803f, .225803f, .225803f };
@@ -267,6 +297,10 @@ extern xywindow_globals_t g_xywindow_globals;
 
 VIEWTYPE GlobalXYWnd_getCurrentViewType();
 
+// Qt UI
+QWidget* XYWnd_getWidget( XYWnd& xywnd );
+/// own top level window of a floating view
+void XYWnd_setParent( XYWnd& xywnd, QWidget* parent );
 void XY_Top_Shown_Construct( QWidget* parent );
 void YZ_Side_Shown_Construct( QWidget* parent );
 void XZ_Front_Shown_Construct( QWidget* parent );

@@ -63,6 +63,9 @@ void command_connect_accelerator( const char* commandName );
 void command_disconnect_accelerator( const char* commandName );
 void toggle_add_accelerator( const char* commandName );
 void toggle_remove_accelerator( const char* name );
+/// key down and up handlers of a key event (GlobalKeyEvents_insert) on its shortcut
+void KeyEvent_connect( const char* name );
+void KeyEvent_disconnect( const char* name );
 
 
 /// Activates or removes the shortcut of a registered command or toggle.

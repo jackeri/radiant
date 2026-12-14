@@ -24,7 +24,7 @@
 #include "debugging/debugging.h"
 #include "igl.h"
 
-#include "gtkutil/messagebox.h"
+#include "qtutil/messagebox.h"
 #include "console.h"
 #include "preferences.h"
 

@@ -23,8 +23,8 @@
 
 
 #include "itoolbar.h"
-#include "gtkmisc.h"
-#include "gtkutil/image.h"
+#include "qtmisc.h"
+#include "qtutil/image.h"
 #include "modulesystem.h"
 
 #include "stream/stringstream.h"

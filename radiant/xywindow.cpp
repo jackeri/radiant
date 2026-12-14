@@ -37,11 +37,6 @@
 #include "ifilesystem.h"
 #include "os/path.h"
 #include "image.h"
-#include "gtkutil/messagebox.h"
-
-#include <QOpenGLWidget>
-#include <QMouseEvent>
-#include <QTimer>
 
 #include "generic/callback.h"
 #include "string/string.h"
@@ -51,12 +46,9 @@
 #include "renderer.h"
 #include "moduleobserver.h"
 
-#include "gtkutil/widget.h"
-#include "gtkutil/glwidget.h"
-#include "gtkutil/filechooser.h"
-#include "gtkutil/cursor.h"
-#include "gtkutil/fbo.h"
-#include "gtkmisc.h"
+#include "toggleitem.h"
+#include "viewinput.h"
+#include "mainloop.h"
 #include "select.h"
 #include "brushmanip.h"
 #include "selection.h"
@@ -163,59 +155,21 @@ inline unsigned int buttons_for_button_and_modifiers( ButtonIdentifier button, M
 	return buttons;
 }
 
-inline unsigned int buttons_for_event_button( QMouseEvent* event ){
-	unsigned int flags = 0;
-
-	switch ( event->button() )
-	{
-	case Qt::MouseButton::LeftButton: flags |= RAD_LBUTTON; break;
-	case Qt::MouseButton::MiddleButton: flags |= RAD_MBUTTON; break;
-	case Qt::MouseButton::RightButton: flags |= RAD_RBUTTON; break;
-	default : break;
-	}
-
-	if ( event->modifiers() & Qt::KeyboardModifier::ControlModifier ) {
-		flags |= RAD_CONTROL;
-	}
-
-	if ( event->modifiers() & Qt::KeyboardModifier::ShiftModifier ) {
-		flags |= RAD_SHIFT;
-	}
-
-	if ( event->modifiers() & Qt::KeyboardModifier::AltModifier ) {
-		flags |= RAD_ALT;
-	}
-
-	return flags;
+inline unsigned int buttons_for_event_button( const ViewMouseEvent& event ){
+	return buttons_for_button_and_modifiers( event.button, event.modifiers );
 }
 
-inline unsigned int buttons_for_state( const QMouseEvent& event ){
-	unsigned int flags = 0;
-
-	if ( event.buttons() & Qt::MouseButton::LeftButton ) {
+inline unsigned int buttons_for_state( const ViewMouseEvent& event ){
+	unsigned int flags = buttons_for_button_and_modifiers( c_buttonInvalid, event.modifiers );
+	if ( event.held( c_viewButtonLeft ) ) {
 		flags |= RAD_LBUTTON;
 	}
-
-	if ( event.buttons() & Qt::MouseButton::MiddleButton ) {
+	if ( event.held( c_viewButtonMiddle ) ) {
 		flags |= RAD_MBUTTON;
 	}
-
-	if ( event.buttons() & Qt::MouseButton::RightButton ) {
+	if ( event.held( c_viewButtonRight ) ) {
 		flags |= RAD_RBUTTON;
 	}
-
-	if ( event.modifiers() & Qt::KeyboardModifier::ControlModifier ) {
-		flags |= RAD_CONTROL;
-	}
-
-	if ( event.modifiers() & Qt::KeyboardModifier::ShiftModifier ) {
-		flags |= RAD_SHIFT;
-	}
-
-	if ( event.modifiers() & Qt::KeyboardModifier::AltModifier ) {
-		flags |= RAD_ALT;
-	}
-
 	return flags;
 }
 
@@ -284,12 +238,11 @@ VIEWTYPE GlobalXYWnd_getCurrentViewType(){
 
 bool g_bCrossHairs = false;
 
-QMenu* XYWnd::m_mnuDrop = 0;
 
 
 #include "timer.h"
 static Timer g_chasemouse_timer;
-static QTimer g_chasemouse_caller;
+static MainLoopTimer g_chasemouse_caller( Callback<void()>(), 4, true ); // with 0 consumes entire thread by spamming calls
 
 void XYWnd::ChaseMouse(){
 	const float multiplier = g_chasemouse_timer.elapsed_msec() / 10.0f;
@@ -328,9 +281,8 @@ bool XYWnd::chaseMouseMotion( const int x, const int y ){
 			if ( !g_chasemouse_caller.isActive() ) {
 				//globalOutputStream() << "chasemouse timer start... ";
 				g_chasemouse_timer.start();
-				g_chasemouse_caller.disconnect(); // disconnect everything
-				g_chasemouse_caller.callOnTimeout( [this](){ ChaseMouse(); } );
-				g_chasemouse_caller.start( 4 ); // with 0 consumes entire thread by spamming calls 🤷‍♀️
+				g_chasemouse_caller.setCallback( MemberCaller<XYWnd, void(), &XYWnd::ChaseMouse>( *this ) );
+				g_chasemouse_caller.start();
 			}
 			return true;
 		}
@@ -434,119 +386,89 @@ void xy_update_xor_rectangle( XYWnd& self, rect_t area ){
 }
 
 
-class XYGLWidget : public QOpenGLWidget
-{
-	XYWnd& m_xywnd;
-	DeferredMotion m_deferred_motion;
-	FBO *m_fbo{};
-	qreal m_scale;
-public:
-	XYGLWidget( XYWnd& xywnd ) : QOpenGLWidget(), m_xywnd( xywnd ),
-		m_deferred_motion( [this]( const QMouseEvent& event ){
-				if ( m_xywnd.chaseMouseMotion( event.x() * m_scale, event.y() * m_scale ) ) {
-					return;
-				}
-				m_xywnd.XY_MouseMoved( event.x() * m_scale, event.y() * m_scale, buttons_for_state( event ) );
-			} )
-	{
-		setMouseTracking( true );
+void XYWnd_setWindow( XYWnd& xywnd, ViewWindow* window ){
+	xywnd.m_window = window;
+}
+ViewWindow* XYWnd_getWindow( XYWnd& xywnd ){
+	return xywnd.m_window;
+}
+
+void XYWnd_onSizeChanged( XYWnd& xywnd, int width, int height ){
+	xywnd.m_nWidth = width;
+	xywnd.m_nHeight = height;
+	xywnd.updateProjection();
+	xywnd.m_window_observer->onSizeChanged( xywnd.Width(), xywnd.Height() );
+
+	xywnd.m_drawRequired = true;
+}
+
+int XYWnd_getMSAA(){
+	return g_xywindow_globals_private.m_MSAA;
+}
+
+void XYWnd_drawScene( XYWnd& xywnd ){
+	GlobalOpenGL_debugAssertNoErrors();
+	if( xywnd.m_drawRequired ){
+		xywnd.m_drawRequired = false;
+		xywnd.XY_Draw();
+		GlobalOpenGL_debugAssertNoErrors();
 	}
+}
 
-	~XYGLWidget() override {
-		delete m_fbo;
-		glwidget_context_destroyed();
+static void XYWnd_activate( XYWnd& xywnd ){
+	if( !xywnd.Active() ){
+		g_pParentWnd->SetActiveXY( &xywnd );
 	}
+}
 
-protected:
-	void initializeGL() override
-	{
-		glwidget_context_created( *this );
+void XYWnd_onMousePress( XYWnd& xywnd, const ViewMouseEvent& event ){
+	xywnd.m_window->setFocus();
+
+	XYWnd_activate( xywnd );
+
+	xywnd.ButtonState_onMouseDown( buttons_for_event_button( event ) );
+
+	xywnd.onMouseDown( event.pos(), event.button, event.modifiers );
+}
+
+void XYWnd_onMouseMotion( XYWnd& xywnd, const ViewMouseEvent& event ){
+	xywnd.m_deferred_motion.motion( event );
+}
+
+void XYWnd_onMouseRelease( XYWnd& xywnd, const ViewMouseEvent& event ){
+	xywnd.XY_MouseUp( event.x, event.y, buttons_for_event_button( event ) );
+
+	xywnd.ButtonState_onMouseUp( buttons_for_event_button( event ) );
+
+	xywnd.chaseMouseMotion( event.x, event.y ); /* stop chaseMouseMotion this way */
+}
+
+void XYWnd_onWheel( XYWnd& xywnd, const ViewWheelEvent& event ){
+	xywnd.m_window->setFocus();
+	xywnd.m_window->activate();
+
+	XYWnd_activate( xywnd );
+
+	if ( event.angleDeltaY > 0 ) {
+		xywnd.ZoomInWithMouse( event.x, event.y );
 	}
-	void resizeGL( int w, int h ) override
-	{
-		m_scale = devicePixelRatioF();
-		m_xywnd.m_nWidth = float_to_integer( w * m_scale );
-		m_xywnd.m_nHeight = float_to_integer( h * m_scale );
-		m_xywnd.updateProjection();
-		m_xywnd.m_window_observer->onSizeChanged( m_xywnd.Width(), m_xywnd.Height() );
-
-		m_xywnd.m_drawRequired = true;
-
-		delete m_fbo;
-		m_fbo = new FBO( m_xywnd.Width(), m_xywnd.Height(), false, g_xywindow_globals_private.m_MSAA );
+	else if ( event.angleDeltaY < 0 ) {
+		xywnd.ZoomOutWithMouse( event.x, event.y );
 	}
-	void paintGL() override
-	{
-		if( m_fbo->m_samples != g_xywindow_globals_private.m_MSAA ){
-			delete m_fbo;
-			m_fbo = new FBO( m_xywnd.Width(), m_xywnd.Height(), false, g_xywindow_globals_private.m_MSAA );
-		}
+}
 
-		if ( Map_Valid( g_map ) && ScreenUpdates_Enabled() && m_fbo->bind() ) {
-			GlobalOpenGL_debugAssertNoErrors();
-			if( m_xywnd.m_drawRequired ){
-				m_xywnd.m_drawRequired = false;
-				m_xywnd.XY_Draw();
-				GlobalOpenGL_debugAssertNoErrors();
-			}
-			m_fbo->blit();
-			m_fbo->release();
-			m_xywnd.overlayDraw();
-			GlobalOpenGL_debugAssertNoErrors();
-		}
-	}
-
-	void mousePressEvent( QMouseEvent *event ) override {
-		setFocus();
-
-		if( !m_xywnd.Active() ){
-			g_pParentWnd->SetActiveXY( &m_xywnd );
-		}
-
-		m_xywnd.ButtonState_onMouseDown( buttons_for_event_button( event ) );
-
-		m_xywnd.onMouseDown( WindowVector( event->x(), event->y() ) * m_scale, button_for_button( event->button() ), modifiers_for_state( event->modifiers() ) );
-	}
-	void mouseMoveEvent( QMouseEvent *event ) override {
-		m_deferred_motion.motion( event );
-	}
-	void mouseReleaseEvent( QMouseEvent *event ) override {
-		m_xywnd.XY_MouseUp( event->x() * m_scale, event->y() * m_scale, buttons_for_event_button( event ) );
-
-		m_xywnd.ButtonState_onMouseUp( buttons_for_event_button( event ) );
-
-		m_xywnd.chaseMouseMotion( event->x() * m_scale, event->y() * m_scale ); /* stop chaseMouseMotion this way */
-	}
-	void wheelEvent( QWheelEvent *event ) override {
-		setFocus();
-		QWidget* window = m_xywnd.m_parent != 0 ? m_xywnd.m_parent : MainFrame_getWindow();
-		if( !window->isActiveWindow() ){
-			window->activateWindow();
-			window->raise();
-		}
-
-		if( !m_xywnd.Active() ){
-			g_pParentWnd->SetActiveXY( &m_xywnd );
-		}
-		if ( event->angleDelta().y() > 0 ) {
-			m_xywnd.ZoomInWithMouse( event->position().x() * m_scale, event->position().y() * m_scale );
-		}
-		else if ( event->angleDelta().y() < 0 ) {
-			m_xywnd.ZoomOutWithMouse( event->position().x() * m_scale, event->position().y() * m_scale );
-		}
-	}
-
-	void focusInEvent( QFocusEvent *event ) override {
-		if( !m_xywnd.Active() ){
-			g_pParentWnd->SetActiveXY( &m_xywnd );
-		}
-	}
-};
+void XYWnd_onFocusIn( XYWnd& xywnd ){
+	XYWnd_activate( xywnd );
+}
 
 XYWnd::XYWnd() :
-	m_gl_widget( new XYGLWidget( *this ) ),
-	m_deferredDraw( WidgetQueueDrawCaller( *m_gl_widget ) ),
-	m_parent( 0 ),
+	m_deferredDraw( QueueWindowDrawCaller( *this ) ),
+	m_deferred_motion( [this]( const ViewMouseEvent& event ){
+		if ( chaseMouseMotion( event.x, event.y ) ) {
+			return;
+		}
+		XY_MouseMoved( event.x, event.y, buttons_for_state( event ) );
+	} ),
 	m_window_observer( NewWindowObserver() )
 {
 	m_bActive = false;
@@ -568,7 +490,6 @@ XYWnd::XYWnd() :
 	m_entityCreate = false;
 
 	GlobalWindowObservers_add( m_window_observer );
-	GlobalWindowObservers_connectWidget( m_gl_widget );
 
 	m_window_observer->setRectangleDrawCallback( ReferenceCaller<XYWnd, void(rect_t), xy_update_xor_rectangle>( *this ) );
 	m_window_observer->setView( m_view );
@@ -743,143 +664,24 @@ void XYWnd::NewBrushDrag( int x, int y, bool square, bool cube ){
 
 static int g_entityCreationOffset = 0;
 
-void entitycreate_activated( const QAction *action ){
+void EntityMenu_opened(){
+	g_entityCreationOffset = 0;
+	g_bCamEntityMenu = false;
+}
+
+void EntityMenu_create( const char* classname ){
 	if( g_bCamEntityMenu ){
 		const Vector3 viewvector = -Camera_getViewVector( *g_pParentWnd->GetCamWnd() );
 		const float offset_for_multiple = std::max( GetSnapGridSize(), 8.f ) * g_entityCreationOffset;
 		Vector3 point = viewvector * ( 64.f + offset_for_multiple ) + Camera_getOrigin( *g_pParentWnd->GetCamWnd() );
 		vector3_snap( point, GetSnapGridSize() );
-		Entity_createFromSelection( action->text().toLatin1().constData(), point );
+		Entity_createFromSelection( classname, point );
 	}
 	else{
-		g_pParentWnd->ActiveXY()->OnEntityCreate( action->text().toLatin1().constData() );
+		g_pParentWnd->ActiveXY()->OnEntityCreate( classname );
 	}
 	++g_entityCreationOffset;
 }
-
-class EntityMenu : public QMenu
-{
-	bool m_mouse_handled{};
-	bool m_hide_menu;
-public:
-	EntityMenu( const char* name ) : QMenu( name ){
-	}
-protected:
-	void mousePressEvent( QMouseEvent *event ) override {
-		/* create entities, don't close menu */
-		if( event->button() == Qt::MouseButton::LeftButton && event->modifiers() == Qt::KeyboardModifier::ControlModifier ){
-			if( QAction *action = actionAt( event->pos() ) ){
-				if( action->menu() == nullptr ){
-					m_mouse_handled = true;
-					m_hide_menu = false;
-					entitycreate_activated( action );
-					return;
-				}
-			}
-		}
-		/* convert entities */
-		else if( event->button() == Qt::MouseButton::RightButton ){
-			if( QAction *action = actionAt( event->pos() ) ){
-				if( action->menu() == nullptr ){
-					m_mouse_handled = true;
-					m_hide_menu = ( event->modifiers() != Qt::KeyboardModifier::ControlModifier );
-					Scene_EntitySetClassname_Selected( action->text().toLatin1().constData() );
-					return;
-				}
-			}
-		}
-		m_mouse_handled = false;
-		m_hide_menu = false;
-		QMenu::mousePressEvent( event );
-	}
-	void mouseReleaseEvent( QMouseEvent *event ) override {
-		if( m_mouse_handled ){
-			m_mouse_handled = false; // reset, so releases w/o press and clicks on non functional items take standard path
-			if( m_hide_menu ){
-				XYWnd::m_mnuDrop->hide();
-			}
-			return;
-		}
-		QMenu::mouseReleaseEvent( event );
-	}
-};
-
-class EntityClassMenuInserter : public EntityClassVisitor
-{
-	typedef std::pair<QMenu*, CopiedString> MenuPair;
-	typedef std::vector<MenuPair> MenuStack;
-	MenuStack m_stack;
-	CopiedString m_previous;
-public:
-	EntityClassMenuInserter( QMenu* menu ){
-		m_stack.reserve( 2 );
-		m_stack.push_back( MenuPair( menu, "" ) );
-	}
-	~EntityClassMenuInserter(){
-		if ( !m_previous.empty() ) {
-			addItem( m_previous.c_str(), "" );
-		}
-	}
-	void visit( EntityClass* e ) override {
-		ASSERT_MESSAGE( !string_empty( e->name() ), "entity-class has no name" );
-		if ( !m_previous.empty() ) {
-			addItem( m_previous.c_str(), e->name() );
-		}
-		m_previous = e->name();
-	}
-	void pushMenu( const CopiedString& name ){
-		QMenu *submenu = new EntityMenu( name.c_str() );
-		m_stack.back().first->addMenu( submenu );
-		m_stack.push_back( MenuPair( submenu, name ) );
-	}
-	void popMenu(){
-		m_stack.pop_back();
-	}
-	void addItem( const char* name, const char* next ){
-		const char* underscore = strchr( name, '_' );
-
-		if ( underscore != 0 && underscore != name ) {
-			bool nextEqual = string_equal_n( name, next, ( underscore + 1 ) - name );
-			const char* parent = m_stack.back().second.c_str();
-
-			if ( !string_empty( parent )
-			     && string_length( parent ) == std::size_t( underscore - name )
-			     && string_equal_n( name, parent, underscore - name ) ) { // this is a child
-			}
-			else if ( nextEqual ) {
-				if ( m_stack.size() == 2 ) {
-					popMenu();
-				}
-				pushMenu( CopiedString( StringRange( name, underscore ) ) );
-			}
-			else if ( m_stack.size() == 2 ) {
-				popMenu();
-			}
-		}
-		else if ( m_stack.size() == 2 ) {
-			popMenu();
-		}
-
-		m_stack.back().first->addAction( name );
-	}
-};
-
-void XYWnd::OnContextMenu(){
-	if ( m_mnuDrop == 0 ) { // first time, load it up
-		m_mnuDrop = new EntityMenu( "" );
-//		m_mnuDrop->setTearOffEnabled( true ); // problematic mouse events override in torn off menu
-		QObject::connect( m_mnuDrop, &QMenu::triggered, entitycreate_activated ); //will receive submenu actions too
-
-		EntityClassMenuInserter inserter( m_mnuDrop );
-		GlobalEntityClassManager().forEach( inserter );
-	}
-
-	g_entityCreationOffset = 0;
-	g_bCamEntityMenu = false;
-	m_mnuDrop->popup( QCursor::pos() );
-}
-
-static FreezePointer g_xywnd_freezePointer;
 
 unsigned int Move_buttons(){
 	return RAD_RBUTTON;
@@ -890,8 +692,8 @@ void XYWnd::Move_Begin(){
 		Move_End();
 	}
 	m_move_started = true;
-	g_xywnd_freezePointer.freeze_pointer( m_gl_widget,
-		[this]( int x, int y, const QMouseEvent *event ){
+	m_window->freezePointer(
+		[this]( int x, int y, const ViewMouseEvent& event ){
 			EntityCreate_MouseMove( x, y );
 			Scroll( -x, y );
 		},
@@ -902,7 +704,7 @@ void XYWnd::Move_Begin(){
 
 void XYWnd::Move_End(){
 	m_move_started = false;
-	g_xywnd_freezePointer.unfreeze_pointer( false );
+	m_window->unfreezePointer( false );
 }
 
 unsigned int Zoom_buttons(){
@@ -921,8 +723,8 @@ void XYWnd::Zoom_Begin( int x, int y ){
 	g_dragZoom = 0;
 	g_zoom2x = x;
 	g_zoom2y = y;
-	g_xywnd_freezePointer.freeze_pointer( m_gl_widget,
-		[this]( int x, int y, const QMouseEvent *event ){
+	m_window->freezePointer(
+		[this]( int x, int y, const ViewMouseEvent& event ){
 			if ( y != 0 ) {
 				g_dragZoom += y;
 				const int threshold = 16;
@@ -947,15 +749,15 @@ void XYWnd::Zoom_Begin( int x, int y ){
 
 void XYWnd::Zoom_End(){
 	m_zoom_started = false;
-	g_xywnd_freezePointer.unfreeze_pointer( false );
+	m_window->unfreezePointer( false );
 }
 
 void XYWnd::SetViewType( VIEWTYPE viewType ){
 	m_viewType = viewType;
 	updateModelview();
 
-	if ( m_parent != 0 ) {
-		m_parent->setWindowTitle( ViewType_getTitle( m_viewType ) );
+	if ( m_window != nullptr ) {
+		m_window->setTitle( ViewType_getTitle( m_viewType ) );
 	}
 }
 
@@ -2005,44 +1807,6 @@ void XY_ZoomOut(){
 
 
 
-ToggleShown g_xy_top_shown( true );
-
-void XY_Top_Shown_Construct( QWidget* parent ){
-	g_xy_top_shown.connect( parent );
-}
-
-ToggleShown g_yz_side_shown( false );
-
-void YZ_Side_Shown_Construct( QWidget* parent ){
-	g_yz_side_shown.connect( parent );
-}
-
-ToggleShown g_xz_front_shown( false );
-
-void XZ_Front_Shown_Construct( QWidget* parent ){
-	g_xz_front_shown.connect( parent );
-}
-
-
-class EntityClassMenu : public ModuleObserver
-{
-	std::size_t m_unrealised;
-public:
-	EntityClassMenu() : m_unrealised( 1 ){
-	}
-	void realise() override {
-		if ( --m_unrealised == 0 ) {
-		}
-	}
-	void unrealise() override {
-		if ( ++m_unrealised == 1 ) {
-			delete std::exchange( XYWnd::m_mnuDrop, nullptr );
-		}
-	}
-};
-
-EntityClassMenu g_EntityClassMenu;
-
 
 
 
@@ -2265,9 +2029,7 @@ void Orthographic_registerPreferencesPage(){
 
 
 void XYWindow_Construct(){
-	GlobalToggles_insert( "ToggleView", ToggleShown::ToggleCaller( g_xy_top_shown ), ToggleItem::AddCallbackCaller( g_xy_top_shown.m_item ) );
-	GlobalToggles_insert( "ToggleSideView", ToggleShown::ToggleCaller( g_yz_side_shown ), ToggleItem::AddCallbackCaller( g_yz_side_shown.m_item ) );
-	GlobalToggles_insert( "ToggleFrontView", ToggleShown::ToggleCaller( g_xz_front_shown ), ToggleItem::AddCallbackCaller( g_xz_front_shown.m_item ) );
+	XYWindow_constructUI();
 	GlobalCommands_insert( "NextView", makeCallbackF( XY_NextView ), Shortcut( "Ctrl+Tab" ) );
 	GlobalCommands_insert( "ZoomIn", makeCallbackF( XY_ZoomIn ) );
 	GlobalCommands_insert( "ZoomOut", makeCallbackF( XY_ZoomOut ), Shortcut( "Insert" ) );
@@ -2304,17 +2066,12 @@ void XYWindow_Construct(){
 	GlobalPreferenceSystem().registerPreference( "ColorCameraIcon", Vector3ImportStringCaller( g_xywindow_globals.color_camera ), Vector3ExportStringCaller( g_xywindow_globals.color_camera ) );
 
 
-	GlobalPreferenceSystem().registerPreference( "XYVIS", makeBoolStringImportCallback( ToggleShownImportBoolCaller( g_xy_top_shown ) ), makeBoolStringExportCallback( ToggleShownExportBoolCaller( g_xy_top_shown ) ) );
-	GlobalPreferenceSystem().registerPreference( "XZVIS", makeBoolStringImportCallback( ToggleShownImportBoolCaller( g_xz_front_shown ) ), makeBoolStringExportCallback( ToggleShownExportBoolCaller( g_xz_front_shown ) ) );
-	GlobalPreferenceSystem().registerPreference( "YZVIS", makeBoolStringImportCallback( ToggleShownImportBoolCaller( g_yz_side_shown ) ), makeBoolStringExportCallback( ToggleShownExportBoolCaller( g_yz_side_shown ) ) );
-
 	Orthographic_registerPreferencesPage();
 
 	XYWnd::captureStates();
-	GlobalEntityClassManager().attach( g_EntityClassMenu );
 }
 
 void XYWindow_Destroy(){
-	GlobalEntityClassManager().detach( g_EntityClassMenu );
+	XYWindow_destroyUI();
 	XYWnd::releaseStates();
 }

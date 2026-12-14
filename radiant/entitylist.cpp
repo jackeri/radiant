@@ -38,10 +38,10 @@
 #include "scenelib.h"
 #include "signal/isignal.h"
 
-#include "gtkutil/idledraw.h"
-#include "gtkutil/accelerator.h"
-#include "gtkutil/guisettings.h"
-#include "gtkutil/image.h"
+#include "uiutil/idledraw.h"
+#include "qtutil/accelerator.h"
+#include "qtutil/guisettings.h"
+#include "qtutil/image.h"
 
 #include "treemodel.h"
 

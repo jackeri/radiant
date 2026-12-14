@@ -61,6 +61,9 @@ public:
 		deactivate();
 	}
 
+	void setCallback( const Callback<void()>& callback ){
+		m_callback = callback;
+	}
 	void setInterval( int msec ){
 		m_intervalMsec = msec;
 	}

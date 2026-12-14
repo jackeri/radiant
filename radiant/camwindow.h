@@ -25,10 +25,37 @@
 #include "signal/signalfwd.h"
 
 class QWidget;
+class ViewWindow;
+struct ViewMouseEvent;
+struct ViewWheelEvent;
 
 class CamWnd;
+CamWnd* CamWnd_new();
+void CamWnd_delete( CamWnd* camwnd );
+
+// the camera view in a UI window: the window gives its input and paints
+void CamWnd_setWindow( CamWnd& camwnd, ViewWindow* window );
+ViewWindow* CamWnd_getWindow( CamWnd& camwnd );
+/// size in device pixels
+void CamWnd_onSizeChanged( CamWnd& camwnd, int width, int height );
+int CamWnd_getWidth( CamWnd& camwnd );
+int CamWnd_getHeight( CamWnd& camwnd );
+/// multisampling preference for the view's framebuffer
+int CamWnd_getMSAA();
+/// draws the scene into the bound framebuffer, if it changed since the last draw
+void CamWnd_drawScene( CamWnd& camwnd );
+/// draws the selection rectangle over the view
+void CamWnd_drawOverlay( CamWnd& camwnd );
+void CamWnd_onMousePress( CamWnd& camwnd, const ViewMouseEvent& event );
+void CamWnd_onMouseMotion( CamWnd& camwnd, const ViewMouseEvent& event );
+void CamWnd_onMouseRelease( CamWnd& camwnd, const ViewMouseEvent& event );
+void CamWnd_onWheel( CamWnd& camwnd, const ViewWheelEvent& event );
+
+// implemented by the UI
 CamWnd* NewCamWnd();
 void DeleteCamWnd( CamWnd* camwnd );
+/// registers the UI commands of the camera window (showing it...)
+void CamWnd_constructUI();
 
 void AddCameraMovedCallback( const SignalHandler& handler );
 

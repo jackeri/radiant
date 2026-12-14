@@ -32,7 +32,7 @@
 #include <map>
 #include <set>
 
-#include <gtkutil/guisettings.h>
+#include "qtutil/guisettings.h"
 #include <QSplitter>
 #include <QTreeWidget>
 #include <QHeaderView>
@@ -42,14 +42,14 @@
 #include <QGridLayout>
 #include <QScrollArea>
 #include <QCheckBox>
-#include "gtkutil/lineedit.h"
+#include "qtutil/lineedit.h"
 #include <QLabel>
 #include <QPushButton>
 #include <QToolButton>
 #include <QKeyEvent>
 #include <QButtonGroup>
 #include <QToolTip>
-#include "gtkutil/combobox.h"
+#include "qtutil/combobox.h"
 
 #include "os/path.h"
 #include "eclasslib.h"
@@ -60,15 +60,15 @@
 #include "moduleobserver.h"
 #include "stringio.h"
 
-#include "gtkutil/accelerator.h"
-#include "gtkutil/dialog.h"
-#include "gtkutil/filechooser.h"
-#include "gtkutil/nonmodal.h"
-#include "gtkutil/entry.h"
-#include "gtkutil/image.h"
+#include "qtutil/accelerator.h"
+#include "qtutil/dialog.h"
+#include "qtutil/filechooser.h"
+#include "qtutil/nonmodal.h"
+#include "qtutil/entry.h"
+#include "qtutil/image.h"
 
 #include "qe3.h"
-#include "gtkmisc.h"
+#include "qtmisc.h"
 #include "entity.h"
 #include "mainframe.h"
 #include "textureentry.h"

@@ -39,8 +39,8 @@
 #include <QRadioButton>
 #include <QFrame>
 #include <QTabWidget>
-#include "gtkutil/spinbox.h"
-#include "gtkutil/combobox.h"
+#include "qtutil/spinbox.h"
+#include "qtutil/combobox.h"
 
 
 /*--------------------------------

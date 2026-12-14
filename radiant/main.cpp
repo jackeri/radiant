@@ -74,8 +74,8 @@
 #include "stream/textfilestream.h"
 #include "character.h"
 
-#include "gtkutil/messagebox.h"
-#include "gtkutil/image.h"
+#include "qtutil/messagebox.h"
+#include "qtutil/image.h"
 #include "console.h"
 #include "texwindow.h"
 #include "map.h"
@@ -88,8 +88,9 @@
 #include "error.h"
 
 #include <QApplication>
-#include "gtkutil/glwidget.h"
-#include "gtkutil/idledraw.h"
+#include "qtutil/glwidget.h"
+#include "uiutil/idledraw.h"
+#include "qtutil/mainloop_qt.h"
 
 void show_splash();
 void hide_splash();

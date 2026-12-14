@@ -38,13 +38,13 @@
 #include "stream/stringstream.h"
 #include "generic/callback.h"
 
-#include "gtkutil/glwidget.h"
-#include "gtkutil/toolbar.h"
-#include "gtkutil/cursor.h"
-#include "gtkutil/fbo.h"
-#include "gtkutil/mousepresses.h"
-#include "gtkutil/guisettings.h"
-#include "gtkutil/widget.h"
+#include "qtutil/glwidget.h"
+#include "qtutil/toolbar.h"
+#include "qtutil/cursor.h"
+#include "qtutil/fbo.h"
+#include "qtutil/mousepresses.h"
+#include "qtutil/guisettings.h"
+#include "qtutil/widget.h"
 
 #include <QWidget>
 #include <QToolBar>

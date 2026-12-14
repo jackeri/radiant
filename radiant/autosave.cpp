@@ -26,7 +26,7 @@
 #include "os/path.h"
 #include "commandlib.h"
 #include "stream/stringstream.h"
-#include "gtkutil/messagebox.h"
+#include "qtutil/messagebox.h"
 #include "scenelib.h"
 #include "mapfile.h"
 

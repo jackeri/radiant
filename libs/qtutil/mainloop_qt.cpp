@@ -19,7 +19,8 @@
    Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
-#include "idledraw.h"
+#include "mainloop_qt.h"
+#include "mainloop.h"
 
 #include <QCoreApplication>
 #include <QTimer>

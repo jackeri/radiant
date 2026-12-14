@@ -28,7 +28,7 @@
 #include <QHBoxLayout>
 #include <QRadioButton>
 #include <QLineEdit>
-#include "gtkutil/image.h"
+#include "qtutil/image.h"
 
 
 RadioHBox RadioHBox_new( StringArrayRange names ){

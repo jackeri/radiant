@@ -31,14 +31,14 @@
 
 #include <QHBoxLayout>
 #include <QFormLayout>
-#include "gtkutil/lineedit.h"
+#include "qtutil/lineedit.h"
 #include <QLabel>
 #include <QCheckBox>
 #include <QEvent>
 #include <QDialogButtonBox>
 #include <QPushButton>
 
-#include "gtkutil/guisettings.h"
+#include "qtutil/guisettings.h"
 #include "stream/stringstream.h"
 #include "os/path.h"
 

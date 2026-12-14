@@ -19,14 +19,11 @@
    Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
+
 #include "windowobservers.h"
 
 #include <vector>
 #include "generic/bitfield.h"
-
-#include <QWidget>
-#include <QMouseEvent>
-#include <QKeyEvent>
 
 namespace
 {
@@ -53,51 +50,6 @@ inline void WindowObservers_OnModifierUp( WindowObservers& observers, ModifierFl
 }
 
 
-class : public QObject
-{
-protected:
-	bool eventFilter( QObject *obj, QEvent *event ) override {
-		if( event->type() == QEvent::KeyPress ) {
-			auto *keyEvent = static_cast<QKeyEvent *>( event );
-			switch ( keyEvent->key() )
-			{
-			case Qt::Key_Alt:
-				//globalOutputStream() << "Alt PRESSED\n";
-				WindowObservers_OnModifierDown( g_window_observers, c_modifierAlt );
-				break;
-			case Qt::Key_Shift:
-				//globalOutputStream() << "Shift PRESSED\n";
-				WindowObservers_OnModifierDown( g_window_observers, c_modifierShift );
-				break;
-			case Qt::Key_Control:
-				//globalOutputStream() << "Control PRESSED\n";
-				WindowObservers_OnModifierDown( g_window_observers, c_modifierControl );
-				break;
-			}
-		}
-		else if( event->type() == QEvent::KeyRelease ) {
-			auto *keyEvent = static_cast<QKeyEvent *>( event );
-			switch ( keyEvent->key() )
-			{
-			case Qt::Key_Alt:
-				//globalOutputStream() << "Alt RELEASED\n";
-				WindowObservers_OnModifierUp( g_window_observers, c_modifierAlt );
-				break;
-			case Qt::Key_Shift:
-				//globalOutputStream() << "Shift RELEASED\n";
-				WindowObservers_OnModifierUp( g_window_observers, c_modifierShift );
-				break;
-			case Qt::Key_Control:
-				//globalOutputStream() << "Control RELEASED\n";
-				WindowObservers_OnModifierUp( g_window_observers, c_modifierControl );
-				break;
-			}
-		}
-		return QObject::eventFilter( obj, event ); // standard event processing
-	}
-}
-g_keyboard_event_filter;
-
 void WindowObservers_UpdateModifier( WindowObservers& observers, ModifierFlags modifiers, ModifierFlags modifier ){
 	if ( !bitfield_enabled( g_modifier_state, modifier ) && bitfield_enabled( modifiers, modifier ) ) {
 		WindowObservers_OnModifierDown( observers, modifier );
@@ -114,29 +66,18 @@ void WindowObservers_UpdateModifiers( WindowObservers& observers, ModifierFlags 
 }
 
 
-class : public QObject
-{
-protected:
-	bool eventFilter( QObject *obj, QEvent *event ) override {
-		if( event->type() == QEvent::MouseButtonPress
-		 || event->type() == QEvent::MouseMove
-		 || event->type() == QEvent::MouseButtonRelease ) {
-			auto *mouseEvent = static_cast<QMouseEvent *>( event );
-			WindowObservers_UpdateModifiers( g_window_observers, modifiers_for_state( mouseEvent->modifiers() ) );
-		}
-		return QObject::eventFilter( obj, event ); // standard event processing
-	}
-}
-g_mouse_event_filter;
-
 void GlobalWindowObservers_add( WindowObserver* observer ){
 	g_window_observers.push_back( observer );
 }
 
-void GlobalWindowObservers_connectTopLevel( QWidget* window ){
-	window->installEventFilter( &g_keyboard_event_filter );
+void GlobalWindowObservers_modifierDown( ModifierFlags modifier ){
+	WindowObservers_OnModifierDown( g_window_observers, modifier );
 }
 
-void GlobalWindowObservers_connectWidget( QWidget* widget ){
-	widget->installEventFilter( &g_mouse_event_filter );
+void GlobalWindowObservers_modifierUp( ModifierFlags modifier ){
+	WindowObservers_OnModifierUp( g_window_observers, modifier );
+}
+
+void GlobalWindowObservers_updateModifiers( ModifierFlags modifiers ){
+	WindowObservers_UpdateModifiers( g_window_observers, modifiers );
 }

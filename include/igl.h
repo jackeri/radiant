@@ -26,7 +26,7 @@
 #include "generic/constant.h"
 
 #include "glfunctions.h"
-#include "gtkutil/glfont.h"
+#include "uiutil/glfont.h"
 
 /// \brief A module which wraps a runtime-binding of the standard OpenGL functions.
 /// Provides convenience functions for querying availability of extensions, rendering text and error-checking.

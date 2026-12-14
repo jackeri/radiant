@@ -27,12 +27,12 @@
 #include <QDir>
 
 #include "preferences.h"
-#include "gtkmisc.h"
+#include "qtmisc.h"
 #include "mainframe.h"
 #include "preferencesystem.h"
 #include "stringio.h"
 #include "stream/stringstream.h"
-#include "gtkutil/image.h"
+#include "qtutil/image.h"
 
 
 enum class ETheme{

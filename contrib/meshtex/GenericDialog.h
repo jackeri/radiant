@@ -44,7 +44,7 @@
 #include <QHBoxLayout>
 #include <QFrame>
 #include <QLabel>
-#include "gtkutil/spinbox.h"
+#include "qtutil/spinbox.h"
 
 
 /**

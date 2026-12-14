@@ -18,8 +18,8 @@
 #include <QCheckBox>
 #include <QLineEdit>
 #include <QPushButton>
-#include "gtkutil/spinbox.h"
-#include "gtkutil/combobox.h"
+#include "qtutil/spinbox.h"
+#include "qtutil/combobox.h"
 
 #include "scenelib.h"
 

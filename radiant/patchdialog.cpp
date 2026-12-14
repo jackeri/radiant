@@ -31,8 +31,8 @@
 
 #include <QGroupBox>
 #include <QHBoxLayout>
-#include "gtkutil/spinbox.h"
-#include "gtkutil/nonmodal.h"
+#include "qtutil/spinbox.h"
+#include "qtutil/nonmodal.h"
 #include "dialog.h"
 #include "uidialogs.h"
 #include "mainframe.h"

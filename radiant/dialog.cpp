@@ -36,14 +36,14 @@
 #include <cstdlib>
 
 #include "stream/stringstream.h"
-#include "gtkutil/dialog.h"
-#include "gtkutil/image.h"
-#include "gtkutil/spinbox.h"
+#include "qtutil/dialog.h"
+#include "qtutil/image.h"
+#include "qtutil/spinbox.h"
 
-#include "gtkmisc.h"
+#include "qtmisc.h"
 
 #include <QCheckBox>
-#include "gtkutil/combobox.h"
+#include "qtutil/combobox.h"
 #include <QSlider>
 #include <QRadioButton>
 #include <QButtonGroup>

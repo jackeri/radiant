@@ -68,11 +68,11 @@
 #include <glib.h>
 #include "moduleobservers.h"
 
-#include "gtkutil/glfont.h"
-#include "gtkutil/glwidget.h"
-#include "gtkutil/image.h"
-#include "gtkutil/menu.h"
-#include "gtkutil/guisettings.h"
+#include "uiutil/glfont.h"
+#include "qtutil/glwidget.h"
+#include "qtutil/image.h"
+#include "qtutil/menu.h"
+#include "qtutil/guisettings.h"
 
 #include "autosave.h"
 #include "build.h"
@@ -80,7 +80,7 @@
 #include "camwindow.h"
 #include "csg.h"
 #include "commands.h"
-#include "gtkutil/accelerator.h"
+#include "qtutil/accelerator.h"
 #include "console.h"
 #include "entity.h"
 #include "entityinspector.h"
@@ -90,7 +90,7 @@
 #include "grid.h"
 #include "groupdialog.h"
 #include "uidialogs.h"
-#include "gtkmisc.h"
+#include "qtmisc.h"
 #include "help.h"
 #include "map.h"
 #include "mru.h"
@@ -781,18 +781,6 @@ MainFrame::~MainFrame(){
 	delete m_window;
 }
 
-void MainFrame::SetActiveXY( XYWnd* p ){
-	if ( m_pActiveXY ) {
-		m_pActiveXY->SetActive( false );
-	}
-
-	m_pActiveXY = p;
-
-	if ( m_pActiveXY ) {
-		m_pActiveXY->SetActive( true );
-	}
-}
-
 #ifdef WIN32
 #include <QtPlatformHeaders/QWindowsWindowFunctions>
 #endif
@@ -988,9 +976,9 @@ void MainFrame::Create(){
 			m_vSplit->addWidget( Console_constructWindow() );
 
 			// xy
-			m_pXYWnd = new XYWnd();
+			m_pXYWnd = NewXYWnd();
 			m_pXYWnd->SetViewType( XY );
-			m_vSplit->insertWidget( 0, m_pXYWnd->GetWidget() );
+			m_vSplit->insertWidget( 0, XYWnd_getWidget( *m_pXYWnd ) );
 			{
 				// camera
 				m_pCamWnd = NewCamWnd();
@@ -1031,14 +1019,14 @@ void MainFrame::Create(){
 			auto *window = new QWidget( m_window, Qt::Dialog | Qt::WindowMinimizeButtonHint | Qt::WindowMaximizeButtonHint | Qt::WindowCloseButtonHint );
 			g_guiSettings.addWindow( window, "floating/xy", 400, 300, 500, 100 );
 
-			m_pXYWnd = new XYWnd();
-			m_pXYWnd->m_parent = window;
+			m_pXYWnd = NewXYWnd();
+			XYWnd_setParent( *m_pXYWnd, window );
 			m_pXYWnd->SetViewType( XY );
 
 			{
 				auto *box = new QHBoxLayout( window );
 				box->setContentsMargins( 1, 1, 1, 1 );
-				box->addWidget( m_pXYWnd->GetWidget() );
+				box->addWidget( XYWnd_getWidget( *m_pXYWnd ) );
 			}
 
 			GlobalWindowObservers_connectTopLevel( window );
@@ -1049,14 +1037,14 @@ void MainFrame::Create(){
 			auto *window = new QWidget( m_window, Qt::Dialog | Qt::WindowMinimizeButtonHint | Qt::WindowMaximizeButtonHint | Qt::WindowCloseButtonHint );
 			g_guiSettings.addWindow( window, "floating/xz", 400, 300, 500, 450 );
 
-			m_pXZWnd = new XYWnd();
-			m_pXZWnd->m_parent = window;
+			m_pXZWnd = NewXYWnd();
+			XYWnd_setParent( *m_pXZWnd, window );
 			m_pXZWnd->SetViewType( XZ );
 
 			{
 				auto *box = new QHBoxLayout( window );
 				box->setContentsMargins( 1, 1, 1, 1 );
-				box->addWidget( m_pXZWnd->GetWidget() );
+				box->addWidget( XYWnd_getWidget( *m_pXZWnd ) );
 			}
 
 			GlobalWindowObservers_connectTopLevel( window );
@@ -1067,14 +1055,14 @@ void MainFrame::Create(){
 			auto *window = new QWidget( m_window, Qt::Dialog | Qt::WindowMinimizeButtonHint | Qt::WindowMaximizeButtonHint | Qt::WindowCloseButtonHint );
 			g_guiSettings.addWindow( window, "floating/yz", 400, 300, 50, 450 );
 
-			m_pYZWnd = new XYWnd();
-			m_pYZWnd->m_parent = window;
+			m_pYZWnd = NewXYWnd();
+			XYWnd_setParent( *m_pYZWnd, window );
 			m_pYZWnd->SetViewType( YZ );
 
 			{
 				auto *box = new QHBoxLayout( window );
 				box->setContentsMargins( 1, 1, 1, 1 );
-				box->addWidget( m_pYZWnd->GetWidget() );
+				box->addWidget( XYWnd_getWidget( *m_pYZWnd ) );
 			}
 
 			GlobalWindowObservers_connectTopLevel( window );
@@ -1095,20 +1083,20 @@ void MainFrame::Create(){
 
 		m_vSplit->addWidget( CamWnd_getWidget( *m_pCamWnd ) );
 
-		m_pYZWnd = new XYWnd();
+		m_pYZWnd = NewXYWnd();
 		m_pYZWnd->SetViewType( YZ );
 
-		m_vSplit->addWidget( m_pYZWnd->GetWidget() );
+		m_vSplit->addWidget( XYWnd_getWidget( *m_pYZWnd ) );
 
-		m_pXYWnd = new XYWnd();
+		m_pXYWnd = NewXYWnd();
 		m_pXYWnd->SetViewType( XY );
 
-		m_vSplit2->addWidget( m_pXYWnd->GetWidget() );
+		m_vSplit2->addWidget( XYWnd_getWidget( *m_pXYWnd ) );
 
-		m_pXZWnd = new XYWnd();
+		m_pXZWnd = NewXYWnd();
 		m_pXZWnd->SetViewType( XZ );
 
-		m_vSplit2->addWidget( m_pXZWnd->GetWidget() );
+		m_vSplit2->addWidget( XYWnd_getWidget( *m_pXZWnd ) );
 	}
 
 	if( g_Layout_builtInGroupDialog.m_value && CurrentStyle() != eFloating ){
@@ -1315,7 +1303,7 @@ void MainFrame_constructUI(){
 void ClipperViews_setCursor( bool isClipper ){
 	if( g_pParentWnd ){
 		g_pParentWnd->forEachXYWnd( [isClipper]( XYWnd* xywnd ){
-			isClipper? xywnd->GetWidget()->setCursor( Qt::CursorShape::PointingHandCursor ) : xywnd->GetWidget()->unsetCursor();
+			isClipper? XYWnd_getWidget( *xywnd )->setCursor( Qt::CursorShape::PointingHandCursor ) : XYWnd_getWidget( *xywnd )->unsetCursor();
 		} );
 		if( g_pParentWnd->GetCamWnd() )
 			isClipper? CamWnd_getWidget( *g_pParentWnd->GetCamWnd() )->setCursor( Qt::CursorShape::PointingHandCursor ) : CamWnd_getWidget( *g_pParentWnd->GetCamWnd() )->unsetCursor();

@@ -10,7 +10,7 @@
 #include "preferencedialog.h"
 
 #include "uidialogs.h"
-#include "gtkutil/messagebox.h"
+#include "qtutil/messagebox.h"
 #include "stream/stringstream.h"
 #include "mainframe.h"
 

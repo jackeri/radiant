@@ -35,9 +35,9 @@
 #include "shaderlib.h"
 #include "scenelib.h"
 
-#include "gtkutil/idledraw.h"
+#include "uiutil/idledraw.h"
 #include "toggleitem.h"
-#include "gtkutil/clipboard.h"
+#include "uiutil/clipboard.h"
 #include "brushmanip.h"
 #include "brush.h"
 #include "patch.h"

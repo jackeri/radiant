@@ -62,18 +62,18 @@
 #include <QPushButton>
 #include <QGroupBox>
 #include <QApplication>
-#include "gtkutil/spinbox.h"
-#include "gtkutil/guisettings.h"
+#include "qtutil/spinbox.h"
+#include "qtutil/guisettings.h"
 #include <QPlainTextEdit>
 #include <QComboBox>
 
 #include "os/path.h"
 #include "generic/static.h"
 #include "stream/stringstream.h"
-#include "gtkutil/messagebox.h"
-#include "gtkutil/image.h"
+#include "qtutil/messagebox.h"
+#include "qtutil/image.h"
 
-#include "gtkmisc.h"
+#include "qtmisc.h"
 #include "brushmanip.h"
 #include "qe3.h"
 #include "texwindow.h"
@@ -2597,7 +2597,7 @@ void DoMapInfo(){
 #include <QFormLayout>
 #include <QDialogButtonBox>
 #include <QPushButton>
-#include "gtkutil/spinbox.h"
+#include "qtutil/spinbox.h"
 
 void DoFind(){
 	QDialog dialog( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
@@ -2641,7 +2641,7 @@ void DoFind(){
 #include <QGridLayout>
 #include <QDialogButtonBox>
 #include <QPushButton>
-#include "gtkutil/spinbox.h"
+#include "qtutil/spinbox.h"
 
 
 class RotateDialog : public QObject
@@ -2819,11 +2819,11 @@ void DoScaleDlg(){
 
 // Patch dialogs (from patchmanip.cpp)
 
-#include "gtkutil/dialog.h"
-#include "gtkutil/spinbox.h"
+#include "qtutil/dialog.h"
+#include "qtutil/spinbox.h"
 
 #include <QDialog>
-#include "gtkutil/combobox.h"
+#include "qtutil/combobox.h"
 #include <QCheckBox>
 #include <QFormLayout>
 #include <QDialogButtonBox>
@@ -3025,10 +3025,10 @@ void DoPatchThickenDlg(){
 // CSG tool (from csg.cpp)
 
 #include "csg.h"
-#include "gtkutil/dialog.h"
-#include "gtkutil/image.h"
-#include "gtkutil/spinbox.h"
-#include "gtkutil/guisettings.h"
+#include "qtutil/dialog.h"
+#include "qtutil/image.h"
+#include "qtutil/spinbox.h"
+#include "qtutil/guisettings.h"
 #include "xywindow.h"
 #include "camwindow.h"
 

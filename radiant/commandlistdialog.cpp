@@ -10,10 +10,10 @@
 #include "commands.h"
 
 #include "debugging/debugging.h"
-#include "gtkutil/accelerator.h"
-#include "gtkutil/messagebox.h"
-#include "gtkutil/image.h"
-#include "gtkmisc.h"
+#include "qtutil/accelerator.h"
+#include "qtutil/messagebox.h"
+#include "qtutil/image.h"
+#include "qtmisc.h"
 #include "mainframe.h"
 
 #include "stream/textfilestream.h"

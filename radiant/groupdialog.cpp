@@ -36,7 +36,7 @@
 #include <QTabWidget>
 #include <QVBoxLayout>
 
-#include "gtkutil/guisettings.h"
+#include "qtutil/guisettings.h"
 
 class GroupDlg
 {

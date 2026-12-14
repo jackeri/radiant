@@ -24,7 +24,7 @@
 #include <list>
 
 #include "generic/callback.h"
-#include "gtkutil/dialog.h"
+#include "qtutil/dialog.h"
 #include "string/string.h"
 #include "importexport.h"
 

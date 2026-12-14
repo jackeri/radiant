@@ -32,16 +32,16 @@
 // Small functions to help with GTK
 //
 
-#include "gtkmisc.h"
+#include "qtmisc.h"
 
 #include "generic/vector.h"
 #include "os/path.h"
 
-#include "gtkutil/dialog.h"
-#include "gtkutil/filechooser.h"
-#include "gtkutil/image.h"
+#include "qtutil/dialog.h"
+#include "qtutil/filechooser.h"
+#include "qtutil/image.h"
 #include "commands.h"
-#include "gtkutil/accelerator.h"
+#include "qtutil/accelerator.h"
 #include "stream/stringstream.h"
 #include "stream/textstream.h"
 
@@ -121,6 +121,18 @@ void toggle_remove_accelerator( const char* name ){
 	const Toggle& toggle = GlobalToggles_find( name );
 	if( toggle.m_command.getAction() != nullptr )
 		toggle.m_command.getAction()->setShortcut( {} );
+}
+
+void KeyEvent_connect( const char* name ){
+	const KeyEvent& keyEvent = GlobalKeyEvents_find( name );
+	keydown_accelerators_add( keyEvent.m_accelerator, keyEvent.m_keyDown );
+	keyup_accelerators_add( keyEvent.m_accelerator, keyEvent.m_keyUp );
+}
+
+void KeyEvent_disconnect( const char* name ){
+	const KeyEvent& keyEvent = GlobalKeyEvents_find( name );
+	keydown_accelerators_remove( keyEvent.m_accelerator );
+	keyup_accelerators_remove( keyEvent.m_accelerator );
 }
 
 
@@ -461,7 +473,7 @@ void button_clicked_entry_browse_directory( QLineEdit* entry ){
 // Qt implementation of uidialogs.h
 
 #include "uidialogs.h"
-#include "gtkutil/messagebox.h"
+#include "qtutil/messagebox.h"
 
 EMessageBoxReturn ui_messageBox( const char* text, const char* title, EMessageBoxType type, int buttons ){
 	return qt_MessageBox( MainFrame_getWindow(), text, title, type, buttons );

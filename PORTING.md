@@ -38,7 +38,7 @@ widgets), which phases 2 to 4 replace.
   `include/glplatform.h`) instead of `QOpenGLFunctions_2_0`: the 121 GL functions the code uses, with the
   same names and signatures, resolved at runtime through a GetProcAddress callback (Qt's for now, GLFW's
   later). Extension checks use `GLFunctions::hasExtension`. No call site changed; the modules do not link Qt.
-- GL text: `libs/gtkutil/glfont.cpp` rasterizes with stb_truetype (the copy in Dear ImGui,
+- GL text: `libs/uiutil/glfont.cpp` rasterizes with stb_truetype (the copy in Dear ImGui,
   `libs/imgui/imstb_truetype.h`). Same atlas and display lists for `drawString`, same three-variant label
   textures for `renderString`, same metrics. Points map to pixels as Qt did (72 dpi on macOS, 96 elsewhere).
   Not yet checked by eye.
@@ -46,7 +46,7 @@ widgets), which phases 2 to 4 replace.
   registry (`radiant/commands.*`) and the `Command`/`Toggle`/`KeyEvent` records (now `libs/command.h`).
   Its text form is Qt's portable text; all 173 shortcut strings in the code give exactly Qt's text and
   convert back to an equal QKeySequence (tested against Qt). The Qt UI converts with `shortcut_to_qt` /
-  `shortcut_from_qt` (`libs/gtkutil/accelerator.h`).
+  `shortcut_from_qt` (`libs/qtutil/accelerator.h`).
 - Timers: `MainLoopTimer` (`libs/mainloop.h`) replaces `QTimer` in `IdleDraw` (run once when idle) and the
   compile monitor in `watchbsp.cpp` (25 ms polling). The UI drives it: it installs a wakeup and calls
   `MainLoop_run()`; under Qt one single-shot QTimer does this (`MainLoop_connectQt`). Checked: idle
@@ -75,7 +75,7 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
      colour swatches, viewport themes) are rebuilt when a Qt menu is about to show.
    - Dialogs the core calls (`radiant/uidialogs.h`, formerly `gtkdlgs.h`): message box, file and colour
      dialogs without a parent argument, and the prompts (light intensity, sides, about...). Each UI
-     implements them; the Qt ones are in `qtdialogs.cpp` (formerly `gtkdlgs.cpp`) and `gtkmisc.cpp`.
+     implements them; the Qt ones are in `qtdialogs.cpp` (formerly `gtkdlgs.cpp`) and `qtmisc.cpp`.
    - Preferences: `PreferencesPage` forwards to a `PreferencesPageBuilder` interface and returns opaque
      `PreferenceItem*`; toggle dependencies are `page.connectToggleDependency()`. The page tree is built
      by `PreferencesDialog_constructTree()` through a `PreferenceTree` interface. `CGameDialog` and
@@ -97,14 +97,26 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
      the global commands. `surfaceinspector.cpp` holds the core of the surface inspector: selected texture
      values, the texture commands, copying and pasting textures. Patch tesselation and patch texture
      functions moved to `patchmanip.cpp`, the common shaders (`GetCommonShader`, caulk) to `select.cpp`.
+   - GTK-era names replaced: `libs/gtkutil/` is split into `libs/qtutil/` (Qt widgets and helpers) and
+     `libs/uiutil/` (no toolkit: GL font, idle redraw, XOR rectangle, clipboard interface); `gtkmisc.*` is
+     `qtmisc.*`, `gtkdlgs.*` became `qtdialogs.cpp` and `uidialogs.h`. The Qt main loop hookup is
+     `qtutil/mainloop_qt.*` (formerly `idledraw.cpp`). Names in the measurements above are as they were.
    - `OpenURL` starts `open`/`xdg-open` (`ShellExecute` on Windows) instead of going through Qt.
    - Text combos whose items are known only after the game loads (texture compression) use
      `appendDeferredCombo`.
-   Remaining: 70 of 97 `radiant/*.cpp` compile without Qt headers (all except `plugintoolbar.cpp` among
-   the files meant to be core). They still call core functions defined in the Qt views and browsers:
-   `camwindow` (camera position and angles, `g_camwindow_globals`), `xywindow` (current view type, origin,
-   `g_xywindow_globals`), `texwindow` (selected shader, background colour), `modelwindow`, `build` (build
-   menu variables and commands). The other functions they call from Qt files are the UI hooks above.
+   - Views: the camera and 2D views (`camwindow.cpp`, `xywindow.cpp`) no longer use Qt. Their input is
+     `ViewMouseEvent`/`ViewWheelEvent` (`radiant/viewinput.h`); each UI implements `ViewWindow` for the
+     window showing a view (redraw, focus, pointer freezing for free look and dragging, title) and calls
+     `CamWnd_on*`/`XYWnd_on*`, `CamWnd_drawScene`, `XYWnd_drawScene`. The Qt GL widgets are in
+     `camwidget.cpp` and `xywidget.cpp` (with the 2D views' entity menu); Qt events are converted by
+     `viewinput_qt.h`. Deferred redraws and motion run on `MainLoopTimer`s instead of posted Qt events.
+     `KeyEvent_connect` (camera movement keys) is a UI function. The modifier tracking of
+     `windowobservers.cpp` is core; its Qt event filters are `windowobservers_qt.cpp`.
+   Remaining: 72 of 99 `radiant/*.cpp` compile without Qt headers. Core functions still defined in Qt
+   files: the texture browser (`texwindow`: selected shader, background colour, construct/destroy), the
+   model browser (`modelwindow`) and the build menu (`build`: variables, commands, running a build).
+   The `MainFrame` class (active 2D view, view pointers) is shared: its core methods are in `editor.cpp`.
+   The other functions the core calls from Qt files are the UI hooks above.
 2. `radiant-imgui` skeleton: GLFW window, ImGui docking, GL functions through `glfwGetProcAddress`, the
    main loop timers driven by the GLFW loop, a console window; starts the core and loads a map.
 3. Views: camera, the 2D views and the texture browser render into framebuffers shown as ImGui windows;
@@ -130,7 +142,7 @@ Fetch a gamepack (`PACKFILTER=ETPack BATCH=1 sh download-gamepacks.sh`); the bui
 
 ## Qt footprint (start of phase 1)
 
-Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/`, 23 in plugins. Most: `qtdialogs.cpp`,
+Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil/`), 23 in plugins. Most: `qtdialogs.cpp`,
 `entityinspector.cpp`, `mainframe.cpp`, `build.cpp`, `texwindow.cpp`, `surfacedialog.cpp`, `dialog.cpp`,
 `layerswindow.cpp`, `select.cpp`, `camwindow.cpp`. Core files without Qt: `brush`, `patch`, `selection*`,
 `renderstate`, `undo`, `eclass*`, `referencecache`, `winding`.
