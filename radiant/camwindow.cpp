@@ -52,6 +52,7 @@
 #include "mainframe.h"
 #include "preferences.h"
 #include "commands.h"
+#include "gtkutil/accelerator.h"
 #include "xywindow.h"
 #include "windowobservers.h"
 #include "renderstate.h"

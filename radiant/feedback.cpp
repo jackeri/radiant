@@ -32,18 +32,13 @@
 #include "igl.h"
 #include "iselection.h"
 
-#include <QTreeWidget>
-#include <QHeaderView>
-#include <QVBoxLayout>
-
 #include "map.h"
-#include "mainframe.h"
 
 
-CDbgDlg g_DbgDlg;
+Feedback g_feedback;
 
 void Feedback_draw2D( VIEWTYPE viewType ){
-	g_DbgDlg.draw2D( viewType );
+	g_feedback.draw2D( viewType );
 }
 
 void CSelectMsg::saxStartElement( message_info_t *ctx, const xmlChar *name, const xmlChar **attrs ){
@@ -221,16 +216,7 @@ void CWindingMsg::Draw2D( VIEWTYPE vt ){
 	gl().glDisable( GL_BLEND );
 }
 
-// triggered when the user selects an entry in the feedback box
-void CDbgDlg::feedback_selection_changed( QTreeWidgetItem *current ){
-	DropHighlight();
-
-	if( current != nullptr ){
-		SetHighlight( m_clist->indexOfTopLevelItem( current ) );
-	}
-}
-
-void CDbgDlg::DropHighlight(){
+void Feedback::DropHighlight(){
 	if ( m_pHighlight != 0 ) {
 		m_pHighlight->DropHighlight();
 		m_pHighlight = 0;
@@ -238,14 +224,18 @@ void CDbgDlg::DropHighlight(){
 	}
 }
 
-void CDbgDlg::SetHighlight( std::size_t row ){
-	if ( ISAXHandler *h = m_feedbackElements.at( row ) ) {
-		m_pDraw2D = h->Highlight();
-		m_pHighlight = h;
+void Feedback::select( int row ){
+	DropHighlight();
+
+	if ( row >= 0 ) {
+		if ( ISAXHandler *h = m_feedbackElements.at( row ) ) {
+			m_pDraw2D = h->Highlight();
+			m_pHighlight = h;
+		}
 	}
 }
 
-void CDbgDlg::Init(){
+void Feedback::Init(){
 	DropHighlight();
 
 	// free all the ISAXHandler*, clean it
@@ -253,44 +243,10 @@ void CDbgDlg::Init(){
 		e->Release();
 	m_feedbackElements.clear();
 
-	if ( m_clist != nullptr ) {
-		m_clist->clear();
-	}
+	FeedbackWindow_update( false );
 }
 
-void CDbgDlg::Push( ISAXHandler *pHandler ){
-	// push in the list
+void Feedback::Push( ISAXHandler *pHandler ){
 	m_feedbackElements.push_back( pHandler );
-
-	if ( GetWidget() == 0 ) {
-		Create( MainFrame_getWindow() );
-	}
-
-	// put stuff in the list
-	m_clist->clear();
-	for ( auto *element : m_feedbackElements )
-	{
-		auto *item = new QTreeWidgetItem( m_clist );
-		item->setText( 0, element->getName() );
-	}
-
-	ShowDlg();
-}
-
-void CDbgDlg::BuildDialog(){
-	GetWidget()->setWindowTitle( "Q3Map debug window" );
-
-	auto *tree = m_clist = new QTreeWidget;
-	( new QVBoxLayout( GetWidget() ) )->addWidget( tree );
-	tree->setColumnCount( 1 );
-	tree->setUniformRowHeights( true ); // optimization
-	tree->setHorizontalScrollBarPolicy( Qt::ScrollBarPolicy::ScrollBarAlwaysOff );
-	tree->setSizeAdjustPolicy( QAbstractScrollArea::SizeAdjustPolicy::AdjustToContents ); // scroll area will inherit column size
-	tree->header()->setStretchLastSection( false ); // non greedy column sizing
-	tree->header()->setSectionResizeMode( QHeaderView::ResizeMode::ResizeToContents ); // no text elision
-	tree->setHeaderHidden( true );
-	tree->setRootIsDecorated( false );
-	tree->setEditTriggers( QAbstractItemView::EditTrigger::NoEditTriggers );
-
-	QObject::connect( tree, &QTreeWidget::currentItemChanged, [this]( QTreeWidgetItem *current ){ feedback_selection_changed( current ); } );
+	FeedbackWindow_update( true );
 }

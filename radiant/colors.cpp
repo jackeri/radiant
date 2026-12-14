@@ -20,6 +20,7 @@
  */
 
 #include "colors.h"
+#include "uidialogs.h"
 
 #include "ientity.h"
 #include "ieclass.h"
@@ -33,13 +34,14 @@
 #include "mainframe.h"
 #include "brushmodule.h"
 #include "preferences.h"
-#include "gtkmisc.h"
-#include "gtkutil/menu.h"
+#include "uimenu.h"
 #include "os/dir.h"
 #include "os/path.h"
 #include "stream/stringstream.h"
 #include "stream/textfilestream.h"
 #include "theme.h"
+
+#include <list>
 
 #define RAPIDJSON_PARSE_DEFAULT_FLAGS ( kParseCommentsFlag | kParseTrailingCommasFlag | kParseNanAndInfFlag )
 #include "rapidjson/document.h"
@@ -62,7 +64,6 @@ class ChooseColour
 {
 	GetColourCallback m_get;
 	SetColourCallback m_set;
-	QAction *m_action = nullptr;
 	const char *m_menuName;
 public:
 	const char *m_saveName;
@@ -72,29 +73,18 @@ public:
 		m_menuName ( mnemonic ),
 		m_saveName ( saveName )
 	{}
-	void create_menu_item( QMenu *menu ){
-		m_action = create_menu_item_with_mnemonic( menu, m_menuName, ConstMemberCaller<ChooseColour, void(), &ChooseColour::operator()>( *this ) );
-		updateIcon();
+	void create_menu_item( Menu& menu ) const {
+		menu.addColour( m_menuName, m_get, ConstMemberCaller<ChooseColour, void(), &ChooseColour::operator()>( *this ) );
 	}
 	void operator()() const {
 		Vector3 colour = m_get();
-		color_dialog( MainFrame_getWindow(), colour );
+		ui_colorDialog( colour );
 		setColour( colour );
 	}
 
 	void setColour( const Vector3& colour ) const {
 		m_set( colour );
 		SceneChangeNotify();
-		updateIcon( colour );
-	}
-private:
-	void updateIcon( const Vector3& colour ) const {
-		QPixmap pixmap( QSize( 64, 64 ) ); // using larger pixmap, it gets downscaled
-		pixmap.fill( QColor::fromRgbF( colour[0], colour[1], colour[2] ) );
-		m_action->setIcon( QIcon( pixmap ) );
-	}
-	void updateIcon() const {
-		updateIcon( m_get() );
 	}
 };
 
@@ -207,23 +197,25 @@ static void load_colors_theme( const char *filepath ){
 	}
 }
 
-void create_colours_menu( QMenu *menu ){
+void load_colors_theme_file( const CopiedString& path ){
+	load_colors_theme( path.c_str() );
+}
+
+void create_colours_menu( Menu* menu ){
 	menu = menu->addMenu( "Theming" );
 
-	menu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
-
 	{
-		QMenu* submenu = menu->addMenu( "Viewports Theme" );
-
-		submenu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
-
-		const auto path = StringStream( AppPath_get(), "themes/_colors/" );
-
-		Directory_forEach( path, matchFileExtension( "json", [&]( const char *name ){
-			submenu->addAction( StringStream<64>( PathExtensionless( name ) ).c_str(), [path = CopiedString( StringStream( path, name ) )](){
-				load_colors_theme( path.c_str() );
-			} );
-		}));
+		Menu* submenu = menu->addMenu( "Viewports Theme" );
+		submenu->addDynamic( makeCallbackF( +[]( Menu& menu ){
+			// the items refer to these paths: they stay until the section is rebuilt with its items
+			static std::list<CopiedString> s_paths;
+			s_paths.clear();
+			const auto path = StringStream( AppPath_get(), "themes/_colors/" );
+			Directory_forEach( path, matchFileExtension( "json", [&]( const char *name ){
+				s_paths.emplace_back( StringStream( path, name ) );
+				menu.addCallback( StringStream<64>( PathExtensionless( name ) ), ConstReferenceCaller<CopiedString, void(), load_colors_theme_file>( s_paths.back() ) );
+			} ) );
+		} ) );
 	}
 
 	theme_construct_menu( menu );
@@ -232,8 +224,10 @@ void create_colours_menu( QMenu *menu ){
 
 	menu->addSeparator();
 
-	for( auto& color : g_ColoursMenu )
-		color.create_menu_item( menu );
+	menu->addDynamic( makeCallbackF( +[]( Menu& menu ){ // swatches show the current colours
+		for( const auto& color : g_ColoursMenu )
+			color.create_menu_item( menu );
+	} ) );
 }
 
 void Colors_registerCommands(){

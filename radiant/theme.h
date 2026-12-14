@@ -21,6 +21,7 @@
 
 #pragma once
 
-void theme_construct_menu( class QMenu *menu );
+// implemented by the UI: its own look choices
+void theme_construct_menu( class Menu* menu );
 void theme_construct();
 void theme_registerGlobalPreference( class PreferenceSystem& preferences );

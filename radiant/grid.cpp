@@ -30,7 +30,8 @@
 #include "signal/signal.h"
 #include "stringio.h"
 
-#include "gtkmisc.h"
+#include "uimenu.h"
+#include "stream/stringstream.h"
 #include "commands.h"
 #include "preferences.h"
 
@@ -84,20 +85,12 @@ const char *const g_gridnames[] = {
 	"1024",
 };
 
-std::array<QAction *, std::size( g_gridnames )> g_gridActions{};
-
 inline GridPower GridPower_forGridDefault( int gridDefault ){
 	return static_cast<GridPower>( gridDefault - 3 );
 }
 
 inline int GridDefault_forGridPower( GridPower gridPower ){
 	return gridPower + 3;
-}
-
-inline void gridActions_setChecked( GridPower gridPower ){
-	auto *action = g_gridActions[GridDefault_forGridPower( gridPower )];
-	ASSERT_NOTNULL( action );
-	action->setChecked( true );
 }
 
 int g_grid_default = GridDefault_forGridPower( GRIDPOWER_16 );
@@ -141,7 +134,6 @@ void GridPrev(){
 	g_grid_snap = true;
 	if ( g_grid_power > GRIDPOWER_0125 ) {
 		setGridPower( static_cast<GridPower>( --g_grid_power ) );
-		gridActions_setChecked( static_cast<GridPower>( g_grid_power ) );
 	}
 }
 
@@ -149,7 +141,6 @@ void GridNext(){
 	g_grid_snap = true;
 	if ( g_grid_power < GRIDPOWER_1024 ) {
 		setGridPower( static_cast<GridPower>( ++g_grid_power ) );
-		gridActions_setChecked( static_cast<GridPower>( g_grid_power ) );
 	}
 }
 
@@ -203,31 +194,15 @@ void Grid_registerCommands(){
 }
 
 
-void Grid_constructMenu( QMenu* menu ){
-	g_gridActions = std::array{ // verify arrays size match this way
-		create_menu_item_with_mnemonic( menu, "Grid0.125", "SetGrid0.125" ),
-		create_menu_item_with_mnemonic( menu, "Grid0.25", "SetGrid0.25" ),
-		create_menu_item_with_mnemonic( menu, "Grid0.5", "SetGrid0.5" ),
-		create_menu_item_with_mnemonic( menu, "Grid1", "SetGrid1" ),
-		create_menu_item_with_mnemonic( menu, "Grid2", "SetGrid2" ),
-		create_menu_item_with_mnemonic( menu, "Grid4", "SetGrid4" ),
-		create_menu_item_with_mnemonic( menu, "Grid8", "SetGrid8" ),
-		create_menu_item_with_mnemonic( menu, "Grid16", "SetGrid16" ),
-		create_menu_item_with_mnemonic( menu, "Grid32", "SetGrid32" ),
-		create_menu_item_with_mnemonic( menu, "Grid64", "SetGrid64" ),
-		create_menu_item_with_mnemonic( menu, "Grid128", "SetGrid128" ),
-		create_menu_item_with_mnemonic( menu, "Grid256", "SetGrid256" ),
-		create_menu_item_with_mnemonic( menu, "Grid512", "SetGrid512" ),
-		create_menu_item_with_mnemonic( menu, "Grid1024", "SetGrid1024" )
-	};
-	// make them radio
-	auto *group = new QActionGroup( menu );
-	for( auto *action : g_gridActions ){
-		action->setCheckable( true );
-		action->setActionGroup( group );
-	}
-	// activate current
-	gridActions_setChecked( static_cast<GridPower>( g_grid_power ) );
+void Grid_constructMenu( Menu* menu ){
+	// grid sizes as radio items, the current one checked
+	menu->addDynamic( makeCallbackF( +[]( Menu& menu ){
+		for ( std::size_t i = 0; i != std::size( g_gridnames ); ++i ) {
+			const auto label = StringStream<32>( "Grid", g_gridnames[i] );
+			const auto command = StringStream<32>( "SetGrid", g_gridnames[i] );
+			menu.addCommand( label, command, int( i ) == GridDefault_forGridPower( static_cast<GridPower>( g_grid_power ) ) ? Menu::Check::on : Menu::Check::off );
+		}
+	} ) );
 }
 
 void Grid_registerShortcuts(){

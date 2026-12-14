@@ -34,15 +34,39 @@
 #include <QToolBar>
 #include "math/vectorfwd.h"
 #include "string/stringfwd.h"
+#include "uimenu.h"
+#include <memory>
+#include <vector>
+
+/// Menu that adds to a QMenu.
+class QtMenu final : public Menu
+{
+	QMenu* m_menu;
+	QAction* m_before;                          // insert before this action; null appends
+	std::vector<QAction*>* m_inserted;          // records the actions of a dynamic section
+	std::vector<std::unique_ptr<QtMenu>> m_submenus;
+	void insert( QAction* action );
+public:
+	explicit QtMenu( QMenu* menu, QAction* before = nullptr, std::vector<QAction*>* inserted = nullptr )
+		: m_menu( menu ), m_before( before ), m_inserted( inserted ){
+	}
+	QMenu* qmenu() const {
+		return m_menu;
+	}
+	void addCommand( const char* mnemonic, const char* commandName, Check check ) override;
+	void addToggle( const char* mnemonic, const char* toggleName ) override;
+	void addCallback( const char* mnemonic, const Callback<void()>& callback ) override;
+	void addLabel( const char* text ) override;
+	void addColour( const char* mnemonic, const Callback<Vector3()>& getColour, const Callback<void()>& callback ) override;
+	Menu* addMenu( const char* mnemonic ) override;
+	void addSeparator() override;
+	void addDynamic( const Callback<void(Menu&)>& build ) override;
+};
 
 void process_gui();
 
 void GlobalShortcuts_setWidget( QWidget *widget );
 
-void command_connect_accelerator( const char* commandName );
-void command_disconnect_accelerator( const char* commandName );
-void toggle_add_accelerator( const char* commandName );
-void toggle_remove_accelerator( const char* name );
 
 // this also sets up the shortcut using command_connect_accelerator
 QAction* create_menu_item_with_mnemonic( QMenu *menu, const char *mnemonic, const char* commandName );

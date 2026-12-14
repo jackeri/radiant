@@ -26,6 +26,7 @@
 //
 
 #include "mainframe.h"
+#include "preferencedialog.h"
 
 #include "debugging/debugging.h"
 #include "version.h"
@@ -79,6 +80,7 @@
 #include "camwindow.h"
 #include "csg.h"
 #include "commands.h"
+#include "gtkutil/accelerator.h"
 #include "console.h"
 #include "entity.h"
 #include "entityinspector.h"
@@ -87,7 +89,7 @@
 #include "findtexturedialog.h"
 #include "grid.h"
 #include "groupdialog.h"
-#include "gtkdlgs.h"
+#include "uidialogs.h"
 #include "gtkmisc.h"
 #include "help.h"
 #include "map.h"
@@ -448,7 +450,7 @@ public:
 				grid->addWidget( new QLabel( text.c_str() ), 0, 0, 1, 2 );
 			}
 			{
-				PreferencesPage preferencesPage( *this, grid );
+				PreferencesPage preferencesPage( DialogPage( *this, grid ) );
 				Paths_constructPreferences( preferencesPage );
 			}
 		}
@@ -888,7 +890,10 @@ void create_file_menu( QMenuBar *menubar ){
 	menu->addSeparator();
 	create_menu_item_with_mnemonic( menu, "&Pointfile", "TogglePointfile" );
 	menu->addSeparator();
-	MRU_constructMenu( menu );
+	{
+		QtMenu qtmenu( menu );
+		MRU_constructMenu( &qtmenu );
+	}
 	menu->addSeparator();
 	create_menu_item_with_mnemonic( menu, "E&xit", "Exit" );
 }
@@ -1034,7 +1039,10 @@ void create_view_menu( QMenuBar *menubar, MainFrame::EViewStyle style ){
 
 		submenu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
 
-		Filters_constructMenu( submenu );
+		{
+			QtMenu qtmenu( submenu );
+			Filters_constructMenu( &qtmenu );
+		}
 	}
 	menu->addSeparator();
 	{
@@ -1161,7 +1169,10 @@ void create_grid_menu( QMenuBar *menubar ){
 
 	menu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
 
-	Grid_constructMenu( menu );
+	{
+		QtMenu qtmenu( menu );
+		Grid_constructMenu( &qtmenu );
+	}
 }
 
 void create_misc_menu( QMenuBar *menubar ){
@@ -1172,7 +1183,10 @@ void create_misc_menu( QMenuBar *menubar ){
 #if 0
 	create_menu_item_with_mnemonic( menu, "&Benchmark", makeCallbackF( GlobalCamera_Benchmark ) );
 #endif
-	create_colours_menu( menu );
+	{
+		QtMenu qtmenu( menu );
+		create_colours_menu( &qtmenu );
+	}
 
 	create_menu_item_with_mnemonic( menu, "Find Entity/Brush...", "FindBrush" );
 	create_menu_item_with_mnemonic( menu, "Map Info...", "MapInfo" );
@@ -1188,7 +1202,10 @@ void create_entity_menu( QMenuBar *menubar ){
 
 	menu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
 
-	Entity_constructMenu( menu );
+	{
+		QtMenu qtmenu( menu );
+		Entity_constructMenu( &qtmenu );
+	}
 }
 
 void create_brush_menu( QMenuBar *menubar ){
@@ -1197,7 +1214,10 @@ void create_brush_menu( QMenuBar *menubar ){
 
 	menu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
 
-	Brush_constructMenu( menu );
+	{
+		QtMenu qtmenu( menu );
+		Brush_constructMenu( &qtmenu );
+	}
 }
 
 void create_patch_menu( QMenuBar *menubar ){
@@ -1206,7 +1226,10 @@ void create_patch_menu( QMenuBar *menubar ){
 
 	menu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
 
-	Patch_constructMenu( menu );
+	{
+		QtMenu qtmenu( menu );
+		Patch_constructMenu( &qtmenu );
+	}
 }
 
 void create_help_menu( QMenuBar *menubar ){
@@ -1219,7 +1242,10 @@ void create_help_menu( QMenuBar *menubar ){
 
 	// this creates all the per-game drop downs for the game pack helps
 	// it will take care of hooking the Sys_OpenURL calls etc.
-	create_game_help_menu( menu );
+	{
+		QtMenu qtmenu( menu );
+		create_game_help_menu( &qtmenu );
+	}
 
 	create_menu_item_with_mnemonic( menu, "Bug report", makeCallbackF( OpenBugReportURL ) );
 	create_menu_item_with_mnemonic( menu, "Check for NetRadiant update", "CheckForUpdate" ); // FIXME
@@ -1924,7 +1950,7 @@ void MainFrame::Shutdown(){
 	SurfaceInspector_destroyWindow();
 	FindTextureDialog_destroyWindow();
 
-	g_DbgDlg.destroyWindow();
+	FeedbackWindow_destroy();
 
 	// destroying group-dialog last because it may contain texture-browser
 	GroupDialog_destroyWindow();

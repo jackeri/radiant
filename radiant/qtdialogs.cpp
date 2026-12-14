@@ -34,7 +34,8 @@
 // Leonardo Zide (leo@lokigames.com)
 //
 
-#include "gtkdlgs.h"
+#include "preferencedialog.h"
+#include "uidialogs.h"
 
 #include "debugging/debugging.h"
 #include "version.h"
@@ -226,24 +227,24 @@ typedef FreeCaller<void(const IntImportCallback&), GameExport> GameExportCaller;
 
 void Game_constructPreferences( PreferencesPage& page ){
 	{
-		s_gameCombo.game_select = page.appendCombo(
+		s_gameCombo.game_select = PreferenceItem_widget<QComboBox>( page.appendCombo(
 			"Select mod",
 			StringArrayRange(),
 			IntImportCallback( GameImportCaller() ),
 			IntExportCallback( GameExportCaller() )
-		);
+		) );
 		s_gameCombo.game_select->addItem( globalGameComboConfiguration().basegame );
 		if ( !string_empty( globalGameComboConfiguration().known ) )
 			s_gameCombo.game_select->addItem( globalGameComboConfiguration().known );
 		s_gameCombo.game_select->addItem( globalGameComboConfiguration().custom );
 	}
 	{
-		s_gameCombo.fsgame_entry = page.appendCombo(
+		s_gameCombo.fsgame_entry = PreferenceItem_widget<QComboBox>( page.appendCombo(
 			"fs_game",
 			StringArrayRange(),
 			IntImportCallback( FSGameImportCaller() ),
 			IntExportCallback( FSGameExportCaller() )
-		);
+		) );
 		s_gameCombo.fsgame_entry->setEditable( true );
 		std::error_code err; // use func version with error handling, since other throws error on non-existing directory
 		for( const auto& entry : std::filesystem::directory_iterator( EnginePath_get(), std::filesystem::directory_options::skip_permission_denied, err ) )
@@ -449,7 +450,7 @@ void DoShaderInfoDlg( const char* name, const char* filename, const char* title 
 		"&nbsp;&nbsp;is located in file<br>"
 		"<b>", filename, "</b>"
 	);
-	qt_MessageBox( MainFrame_getWindow(), text, title );
+	ui_messageBox( text, title );
 }
 
 // =============================================================================

@@ -41,6 +41,7 @@
 #include "gtkutil/filechooser.h"
 #include "gtkutil/image.h"
 #include "commands.h"
+#include "gtkutil/accelerator.h"
 #include "stream/stringstream.h"
 #include "stream/textstream.h"
 
@@ -49,6 +50,11 @@
 #include <QFileDialog>
 #include <QInputDialog>
 #include <QMouseEvent>
+#include <QMenu>
+#include <QPixmap>
+#include <QIcon>
+#include "mainframe.h"
+#include "preferences.h"
 
 
 void process_gui(){
@@ -117,6 +123,86 @@ void toggle_remove_accelerator( const char* name ){
 		toggle.m_command.getAction()->setShortcut( {} );
 }
 
+
+void QtMenu::insert( QAction* action ){
+	m_menu->insertAction( m_before, action );
+	if ( m_inserted != nullptr )
+		m_inserted->push_back( action );
+}
+
+void QtMenu::addCommand( const char* mnemonic, const char* commandName, Check check ){
+	auto *action = command_connect_accelerator_( commandName );
+	action->setText( mnemonic );
+	if ( check != Check::none ) {
+		action->setCheckable( true );
+		action->setChecked( check == Check::on );
+	}
+	insert( action );
+}
+
+void QtMenu::addToggle( const char* mnemonic, const char* toggleName ){
+	auto *action = toggle_add_accelerator_( toggleName );
+	action->setText( mnemonic );
+	insert( action );
+}
+
+void QtMenu::addCallback( const char* mnemonic, const Callback<void()>& callback ){
+	auto *action = new QAction( mnemonic, m_menu );
+	QObject::connect( action, &QAction::triggered, callback );
+	insert( action );
+}
+
+void QtMenu::addLabel( const char* text ){
+	auto *action = new QAction( text, m_menu );
+	action->setEnabled( false );
+	insert( action );
+}
+
+void QtMenu::addColour( const char* mnemonic, const Callback<Vector3()>& getColour, const Callback<void()>& callback ){
+	auto *action = new QAction( mnemonic, m_menu );
+	const Vector3 colour = getColour();
+	QPixmap pixmap( QSize( 64, 64 ) ); // using larger pixmap, it gets downscaled
+	pixmap.fill( QColor::fromRgbF( colour[0], colour[1], colour[2] ) );
+	action->setIcon( QIcon( pixmap ) );
+	QObject::connect( action, &QAction::triggered, callback );
+	insert( action );
+}
+
+Menu* QtMenu::addMenu( const char* mnemonic ){
+	auto *submenu = new QMenu( mnemonic, m_menu );
+	submenu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
+	insert( submenu->menuAction() );
+	return m_submenus.emplace_back( std::make_unique<QtMenu>( submenu ) ).get();
+}
+
+void QtMenu::addSeparator(){
+	auto *action = new QAction( m_menu );
+	action->setSeparator( true );
+	insert( action );
+}
+
+void QtMenu::addDynamic( const Callback<void(Menu&)>& build ){
+	// the section sits before an invisible marker; it is rebuilt each time the menu is about to show
+	auto *marker = new QAction( m_menu );
+	marker->setVisible( false );
+	insert( marker );
+	auto inserted = std::make_shared<std::vector<QAction*>>();
+	auto rebuild = [menu = m_menu, marker, inserted, build](){
+		for ( QAction* action : *inserted ) {
+			menu->removeAction( action );
+			// delete what this section made; command actions are shared
+			if ( QMenu *submenu = action->menu(); submenu != nullptr && submenu->parent() == menu )
+				delete submenu;
+			else if ( action->parent() == menu )
+				delete action;
+		}
+		inserted->clear();
+		QtMenu section( menu, marker, inserted.get() );
+		build( section );
+	};
+	rebuild(); // now too: commands in the section get their shortcuts at startup
+	QObject::connect( m_menu, &QMenu::aboutToShow, rebuild );
+}
 
 QAction* create_check_menu_item_with_mnemonic( QMenu* menu, const char* mnemonic, const char* commandName ){
 	auto *action = toggle_add_accelerator_( commandName );
@@ -368,4 +454,22 @@ void button_clicked_entry_browse_directory( QLineEdit* entry ){
 
 	if ( !dir.isEmpty() )
 		entry->setText( dir );
+}
+
+
+// Qt implementation of uidialogs.h
+
+#include "uidialogs.h"
+#include "gtkutil/messagebox.h"
+
+EMessageBoxReturn ui_messageBox( const char* text, const char* title, EMessageBoxType type, int buttons ){
+	return qt_MessageBox( MainFrame_getWindow(), text, title, type, buttons );
+}
+
+const char* ui_fileDialog( bool open, const char* title, const char* path, const char* pattern, bool want_load, bool want_import, bool want_save ){
+	return file_dialog( MainFrame_getWindow(), open, title, path, pattern, want_load, want_import, want_save );
+}
+
+bool ui_colorDialog( Vector3& color, const char* title ){
+	return color_dialog( MainFrame_getWindow(), color, title );
 }

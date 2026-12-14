@@ -20,6 +20,7 @@
  */
 
 #include "map.h"
+#include "uidialogs.h"
 
 #include "debugging/debugging.h"
 
@@ -53,7 +54,6 @@
 #include "select.h"
 #include "plugin.h"
 #include "filetypes.h"
-#include "gtkdlgs.h"
 #include "points.h"
 #include "qe3.h"
 #include "camwindow.h"
@@ -1825,17 +1825,17 @@ const char* getMapsPath(){
 
 const char* map_open( const char* title ){
 	const char* path = Map_Unnamed( g_map )? getMapsPath() : g_map.m_name.c_str();
-	return file_dialog( MainFrame_getWindow(), true, title, path, MapFormat::Name, true, false, false );
+	return ui_fileDialog( true, title, path, MapFormat::Name, true, false, false );
 }
 
 const char* map_import( const char* title ){
 	const char* path = Map_Unnamed( g_map )? getMapsPath() : g_map.m_name.c_str();
-	return file_dialog( MainFrame_getWindow(), true, title, path, MapFormat::Name, false, true, false );
+	return ui_fileDialog( true, title, path, MapFormat::Name, false, true, false );
 }
 
 const char* map_save( const char* title ){
 	const char* path = Map_Unnamed( g_map )? getMapsPath() : g_map.m_name.c_str();
-	return file_dialog( MainFrame_getWindow(), false, title, path, MapFormat::Name, false, false, true );
+	return ui_fileDialog( false, title, path, MapFormat::Name, false, false, true );
 }
 
 void OpenMap(){

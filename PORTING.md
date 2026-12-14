@@ -56,17 +56,50 @@ widgets), which phases 2 to 4 replace.
   `const char*` instead of `QString`; the unused `m_pfnNewIcon` (returned a QIcon) is removed.
   shaderplug and ufoaiplug no longer use Qt.
 
-### Phase 2: GLFW + ImGui shell
+### Phase 2: GLFW + ImGui shell (in progress)
 
-New main loop (GLFW window, ImGui docking). Render the camera, 2D (XY/XZ/YZ) and texture views into
-framebuffers shown as ImGui windows. Mouse and keyboard go to the existing view code
-(`camwindow.cpp`, `xywindow.cpp`, `texwindow.cpp`). Menus and shortcuts from the existing command list
-(`commands.cpp`). Map open/save, console. Layouts saved with ImGui's ini.
+GLFW and Qt cannot share one process on macOS (both own the Cocoa application), so the ImGui editor is a
+second executable, `radiant-imgui`, without Qt. The Qt `radiant` keeps building and working until the
+ImGui one replaces it (phase 4). Both link the same Qt-free core.
+
+1. Core/Qt split. The Qt-free editor sources become a static library `radiantcore`; files mixing core logic
+   and Qt UI are split. Measured at the start: 56 of 91 `radiant/*.cpp` include no Qt, but 20 of those
+   still reach Qt through shared headers: `dialog.h` (via `preferences.h`), `gtkutil/accelerator.h`
+   (via `commands.h`), `gtkutil/widget.h`, `gtkutil/menu.h`, `gtkmisc.h`, `gtkutil/filechooser.h`,
+   `treemodel.h`.
+   - `PreferencesPage` becomes an interface (about 80 `append*` calls stay as they are): the Qt dialog
+     builds widgets from it; the ImGui one records the items and draws them each frame.
+   Done so far (the Qt editor builds and starts after each):
+   - `Menu` (`radiant/uimenu.h`): menus are defined once, without Qt. `QtMenu` builds QMenus; the ImGui
+     menu will run the same code every frame. Dynamic sections (`addDynamic`: recent files, grid sizes,
+     colour swatches, viewport themes) are rebuilt when a Qt menu is about to show.
+   - Dialogs the core calls (`radiant/uidialogs.h`, formerly `gtkdlgs.h`): message box, file and colour
+     dialogs without a parent argument, and the prompts (light intensity, sides, about...). Each UI
+     implements them; the Qt ones are in `qtdialogs.cpp` (formerly `gtkdlgs.cpp`) and `gtkmisc.cpp`.
+   - Preferences: `PreferencesPage` forwards to a `PreferencesPageBuilder` interface and returns opaque
+     `PreferenceItem*`; toggle dependencies are `page.connectToggleDependency()`. The page tree is built
+     by `PreferencesDialog_constructTree()` through a `PreferenceTree` interface. `CGameDialog` and
+     `PrefsDlg` hold only state; the Qt dialogs moved to `preferencedialog.cpp`.
+   - Compile feedback: `Feedback` (`g_feedback`, formerly `CDbgDlg`) holds the messages and highlight;
+     the Qt list window is `feedbackdialog.cpp`.
+   - `ToggleItem` (`libs/toggleitem.h`), the import/export callers (`radiant/importexport.h`) and
+     `commands.h` no longer pull in Qt.
+   Remaining: 58 of 93 `radiant/*.cpp` compile without Qt headers (all except `plugintoolbar.cpp`, which is
+   Qt UI). They still call about 100 functions defined in Qt files. Core logic to split out of: `mainframe`
+   (paths, status bar text), `map`, `qe3`, `select`, `patchmanip`, `clippertool`, `commands`, `console`
+   (logging), `textures`, `plugin`, and the core parts of the views (`camwindow`, `xywindow`,
+   `texwindow`, `modelwindow`, `surfacedialog`, `filterbar`). The rest are UI functions the ImGui shell
+   implements.
+2. `radiant-imgui` skeleton: GLFW window, ImGui docking, GL functions through `glfwGetProcAddress`, the
+   main loop timers driven by the GLFW loop, a console window; starts the core and loads a map.
+3. Views: camera, the 2D views and the texture browser render into framebuffers shown as ImGui windows;
+   mouse and keyboard go to the existing view code.
+4. Menus and shortcuts from the command registry; docking layout saved by ImGui.
 
 ### Phase 3: panels, in priority order
 
 Texture browser, entity inspector and entity list, compile menu and output (leaks, errors), surface
-inspector, patch inspector, preferences, layers, find/replace and the remaining dialogs (`gtkdlgs.cpp`).
+inspector, patch inspector, preferences, layers, find/replace and the remaining dialogs (`qtdialogs.cpp`, formerly `gtkdlgs.cpp`).
 Each one is replaced, then its Qt code is deleted.
 
 ### Phase 4: plugins and removing Qt
@@ -82,7 +115,7 @@ Fetch a gamepack (`PACKFILTER=ETPack BATCH=1 sh download-gamepacks.sh`); the bui
 
 ## Qt footprint (start of phase 1)
 
-Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/`, 23 in plugins. Most: `gtkdlgs.cpp`,
+Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/`, 23 in plugins. Most: `qtdialogs.cpp`,
 `entityinspector.cpp`, `mainframe.cpp`, `build.cpp`, `texwindow.cpp`, `surfacedialog.cpp`, `dialog.cpp`,
 `layerswindow.cpp`, `select.cpp`, `camwindow.cpp`. Core files without Qt: `brush`, `patch`, `selection*`,
 `renderstate`, `undo`, `eclass*`, `referencecache`, `winding`.
@@ -100,6 +133,8 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/`, 23 in plugins. M
 - The OpenGL font preference (`OpenGLFont`) is a font file path, not a family name (there is no font
   database without Qt); empty or "Myriad Pro" is the bundled `bitmaps/MyriadPro-Regular.ttf`. The menu
   command asks for a file and a size.
+- Qt UI: the model browser dialog of the entity inspector opens over the main window instead of the
+  inspector window.
 - `shortcuts.ini` is always written in Qt's portable text ("Ctrl+Z"). Upstream wrote Qt's native text, which
   on macOS is symbols ("⌘Z") that its own reader does not parse.
 - A key the `Shortcut` type cannot represent (media keys etc.) is refused in the shortcut editor with a

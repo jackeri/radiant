@@ -26,59 +26,7 @@
 #include "generic/callback.h"
 #include "gtkutil/dialog.h"
 #include "string/string.h"
-
-inline void BoolImport( bool& self, bool value ){
-	self = value;
-}
-typedef ReferenceCaller<bool, void(bool), BoolImport> BoolImportCaller;
-
-inline void BoolExport( bool& self, const BoolImportCallback& importCallback ){
-	importCallback( self );
-}
-typedef ReferenceCaller<bool, void(const BoolImportCallback&), BoolExport> BoolExportCaller;
-
-
-inline void IntImport( int& self, int value ){
-	self = value;
-}
-typedef ReferenceCaller<int, void(int), IntImport> IntImportCaller;
-
-inline void IntExport( int& self, const IntImportCallback& importCallback ){
-	importCallback( self );
-}
-typedef ReferenceCaller<int, void(const IntImportCallback&), IntExport> IntExportCaller;
-
-
-inline void SizeImport( std::size_t& self, std::size_t value ){
-	self = value;
-}
-typedef ReferenceCaller<std::size_t, void(std::size_t), SizeImport> SizeImportCaller;
-
-inline void SizeExport( std::size_t& self, const SizeImportCallback& importCallback ){
-	importCallback( self );
-}
-typedef ReferenceCaller<std::size_t, void(const SizeImportCallback&), SizeExport> SizeExportCaller;
-
-
-inline void FloatImport( float& self, float value ){
-	self = value;
-}
-typedef ReferenceCaller<float, void(float), FloatImport> FloatImportCaller;
-
-inline void FloatExport( float& self, const FloatImportCallback& importCallback ){
-	importCallback( self );
-}
-typedef ReferenceCaller<float, void(const FloatImportCallback&), FloatExport> FloatExportCaller;
-
-
-inline void StringImport( CopiedString& self, const char* value ){
-	self = value;
-}
-typedef ReferenceCaller<CopiedString, void(const char*), StringImport> StringImportCaller;
-inline void StringExport( CopiedString& self, const StringImportCallback& importCallback ){
-	importCallback( self.c_str() );
-}
-typedef ReferenceCaller<CopiedString, void(const StringImportCallback&), StringExport> StringExportCaller;
+#include "importexport.h"
 
 
 struct DLG_DATA
@@ -138,6 +86,8 @@ public:
 	QComboBox* addCombo   ( QGridLayout *grid, const char* name, int& data, StringArrayRange values );
 	void addSlider        ( QGridLayout *grid, const char* name, int& data, int lower, int upper, int step_increment, int page_increment );
 	void addSlider        ( QGridLayout *grid, const char* name, float& data, double lower, double upper, double step_increment, double page_increment );
+	void addSlider        ( QGridLayout *grid, const char* name, int lower, int upper, int step_increment, int page_increment, const IntImportCallback& importCallback, const IntExportCallback& exportCallback );
+	void addSlider        ( QGridLayout *grid, const char* name, double lower, double upper, double step_increment, double page_increment, const FloatImportCallback& importCallback, const FloatExportCallback& exportCallback );
 	void addRadio         ( QGridLayout *grid, const char* name, StringArrayRange names, const IntImportCallback& importCallback, const IntExportCallback& exportCallback );
 	void addRadio         ( QGridLayout *grid, const char* name, int& data, StringArrayRange names );
 	void addRadioIcons    ( QGridLayout *grid, const char* name, StringArrayRange icons, const IntImportCallback& importCallback, const IntExportCallback& exportCallback );

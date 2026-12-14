@@ -22,15 +22,15 @@
 #include "brushmanip.h"
 
 
-#include "gtkutil/widget.h"
-#include "gtkmisc.h"
+#include "toggleitem.h"
+#include "uimenu.h"
 #include "brushnode.h"
 #include "map.h"
 #include "texwindow.h"
-#include "gtkdlgs.h"
+#include "uidialogs.h"
 #include "commands.h"
 #include "mainframe.h"
-#include "dialog.h"
+#include "importexport.h"
 #include "xywindow.h"
 #include "preferences.h"
 
@@ -1494,7 +1494,7 @@ void Brush_registerCommands(){
 	GlobalCommands_insert( "MakeStructural", makeCallbackF( Select_MakeStructural ), Shortcut( "Alt+S" ) );
 }
 
-void Brush_constructMenu( QMenu* menu ){
+void Brush_constructMenu( Menu* menu ){
 	create_menu_item_with_mnemonic( menu, "Prism...", "BrushPrism" );
 	create_menu_item_with_mnemonic( menu, "Cone...", "BrushCone" );
 	create_menu_item_with_mnemonic( menu, "Sphere...", "BrushSphere" );
@@ -1502,9 +1502,7 @@ void Brush_constructMenu( QMenu* menu ){
 	create_menu_item_with_mnemonic( menu, "Icosahedron...", "BrushIcosahedron" );
 	menu->addSeparator();
 	{
-		QMenu* submenu = menu->addMenu( "CSG" );
-
-		submenu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
+		Menu* submenu = menu->addMenu( "CSG" );
 
 		create_menu_item_with_mnemonic( submenu, "CSG &Subtract", "CSGSubtract" );
 		create_menu_item_with_mnemonic( submenu, "CSG &Merge", "CSGMerge" );
@@ -1515,9 +1513,7 @@ void Brush_constructMenu( QMenu* menu ){
 	}
 	menu->addSeparator();
 	{
-		QMenu* submenu = menu->addMenu( "Clipper" );
-
-		submenu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
+		Menu* submenu = menu->addMenu( "Clipper" );
 
 		create_menu_item_with_mnemonic( submenu, "Clip selection", "ClipperClip" );
 		create_menu_item_with_mnemonic( submenu, "Split selection", "ClipperSplit" );

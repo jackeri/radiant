@@ -26,7 +26,7 @@
 
 void Patch_registerCommands();
 void Patch_constructToolbar( class QToolBar* toolbar );
-void Patch_constructMenu( class QMenu* menu );
+void Patch_constructMenu( class Menu* menu );
 
 namespace scene
 {

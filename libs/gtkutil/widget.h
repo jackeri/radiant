@@ -21,35 +21,12 @@
 
 #pragma once
 
-#include <list>
 #include "generic/callback.h"
 #include "debugging/debugging.h"
+#include "toggleitem.h"
 
 #include <QWidget>
 #include <QEvent>
-
-class ToggleItem
-{
-	BoolExportCallback m_exportCallback;
-	typedef std::list<BoolImportCallback> ImportCallbacks;
-	ImportCallbacks m_importCallbacks;
-public:
-	ToggleItem( const BoolExportCallback& exportCallback ) : m_exportCallback( exportCallback ){
-	}
-
-	void update(){
-		for ( const auto& cb : m_importCallbacks )
-		{
-			m_exportCallback( cb );
-		}
-	}
-
-	void addCallback( const BoolImportCallback& callback ){
-		m_importCallbacks.push_back( callback );
-		m_exportCallback( callback );
-	}
-	typedef MemberCaller<ToggleItem, void(const BoolImportCallback&), &ToggleItem::addCallback> AddCallbackCaller;
-};
 
 class ToggleShown : public QObject
 {

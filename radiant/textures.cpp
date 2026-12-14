@@ -756,6 +756,7 @@ void TextureModeExport( ETexturesMode& self, const IntImportCallback& importer )
 typedef ReferenceCaller<ETexturesMode, void(const IntImportCallback&), TextureModeExport> TextureModeExportCaller;
 
 #include <QComboBox>
+#include "preferencedialog.h"
 #include <QEvent>
 
 void Textures_constructPreferences( PreferencesPage& page ){
@@ -815,12 +816,12 @@ void Textures_constructPreferences( PreferencesPage& page ){
 			}
 		};
 
-		QComboBox *combo = page.appendCombo(
+		QComboBox *combo = PreferenceItem_widget<QComboBox>( page.appendCombo(
 		    "Hardware Texture Compression",
 		    StringArrayRange(),
 		    TextureCompressionImportCaller( g_texture_globals.m_nTextureCompressionFormat ),
 		    IntExportCaller( reinterpret_cast<int&>( g_texture_globals.m_nTextureCompressionFormat ) )
-		);
+		) );
 		combo->installEventFilter( new Filter( combo ) );
 	}
 	page.appendCheckBox( "", "Anisotropy",

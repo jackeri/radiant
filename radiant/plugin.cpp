@@ -78,6 +78,7 @@
 #include "modulesystem/singletonmodule.h"
 
 #include "generic/callback.h"
+#include "uidialogs.h"
 
 #include <string>
 #include <QString>

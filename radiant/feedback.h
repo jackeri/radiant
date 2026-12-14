@@ -30,7 +30,7 @@
 #include "generic/vector.h"
 #include "stream/stringstream.h"
 #include "xmlstuff.h"
-#include "dialog.h"
+#include <vector>
 #include "qerplugin.h"
 
 // we use these classes to let plugins draw inside the Radiant windows
@@ -162,38 +162,39 @@ public:
 	void Draw2D( VIEWTYPE vt ) override;
 };
 
-class CDbgDlg : public Dialog
+/// The messages (leak points, errors with their brushes) of the last compile; selecting one highlights
+/// it in the 2D views.
+class Feedback
 {
 	std::vector<ISAXHandler*> m_feedbackElements;
-// the list widget we use in the dialog
-	class QTreeWidget *m_clist{};
 	ISAXHandler *m_pHighlight{};
 	IGL2DWindow* m_pDraw2D{};
-public:
-// refresh items
-	void Push( ISAXHandler * );
-// clean the debug window, release all ISAXHanlders we have
-	void Init();
-private:
-	void feedback_selection_changed( class QTreeWidgetItem *current );
-	void SetHighlight( std::size_t row );
 	void DropHighlight();
 public:
+	/// Adds a message and shows the feedback window.
+	void Push( ISAXHandler * );
+	/// Removes all messages, releasing them.
+	void Init();
+	std::size_t size() const {
+		return m_feedbackElements.size();
+	}
+	const char* name( std::size_t row ) const {
+		return m_feedbackElements[row]->getName();
+	}
+	/// Highlights message \p row; -1 for none.
+	void select( int row );
 	void draw2D( VIEWTYPE viewType ){
 		if ( m_pDraw2D != 0 ) {
 			m_pDraw2D->Draw2D( viewType );
 		}
 	}
-	void destroyWindow(){
-		if ( GetWidget() != 0 ) {
-			Destroy();
-		}
-	}
-//  void HideDlg();
-protected:
-	void BuildDialog() override;
 };
 
-extern CDbgDlg g_DbgDlg;
+extern Feedback g_feedback;
+
+// implemented by the UI
+/// The messages changed: refresh the list in the feedback window, showing it if \p show.
+void FeedbackWindow_update( bool show );
+void FeedbackWindow_destroy();
 
 void Feedback_draw2D( VIEWTYPE viewType );

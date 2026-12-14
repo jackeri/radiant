@@ -31,9 +31,8 @@ class Instance;
 void graph_tree_model_insert( GraphTreeModel* model, const scene::Instance& instance );
 void graph_tree_model_erase( GraphTreeModel* model, const scene::Instance& instance );
 
-
-#include <qnamespace.h>
-constexpr int c_ItemDataRole_Instance = Qt::ItemDataRole::UserRole + 1;
-constexpr int c_ItemDataRole_Node = Qt::ItemDataRole::UserRole + 2;
+// Qt item data roles of the model
+#define c_ItemDataRole_Instance ( Qt::ItemDataRole::UserRole + 1 )
+#define c_ItemDataRole_Node ( Qt::ItemDataRole::UserRole + 2 )
 
 

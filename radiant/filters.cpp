@@ -30,8 +30,8 @@
 #include <list>
 #include <set>
 
-#include "gtkutil/widget.h"
-#include "gtkmisc.h"
+#include "toggleitem.h"
+#include "uimenu.h"
 #include "commands.h"
 #include "preferences.h"
 
@@ -157,7 +157,7 @@ void ResetFilters(){
 	}
 }
 
-void Filters_constructMenu( QMenu* menu ){
+void Filters_constructMenu( Menu* menu ){
 	create_check_menu_item_with_mnemonic( menu, "World", "FilterWorldBrushes" );
 	create_check_menu_item_with_mnemonic( menu, "Entities", "FilterEntities" );
 	if ( g_pGameDescription->mGameType == "doom3" ) {

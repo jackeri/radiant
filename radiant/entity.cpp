@@ -20,6 +20,7 @@
  */
 
 #include "entity.h"
+#include "uidialogs.h"
 
 #include "ientity.h"
 #include "iselection.h"
@@ -34,13 +35,11 @@
 #include "stream/stringstream.h"
 #include "stringio.h"
 
-#include "gtkutil/filechooser.h"
-#include "gtkutil/widget.h"
-#include "gtkmisc.h"
+#include "toggleitem.h"
+#include "uimenu.h"
 #include "select.h"
 #include "map.h"
 #include "preferences.h"
-#include "gtkdlgs.h"
 #include "mainframe.h"
 #include "qe3.h"
 #include "commands.h"
@@ -379,7 +378,7 @@ int g_iLastLightIntensity = 300;
 void Entity_createFromSelection( const char* name, const Vector3& origin ){
 #if 0
 	if ( string_equal_nocase( name, "worldspawn" ) ) {
-		qt_MessageBox( MainFrame_getWindow(), "Can't create an entity with worldspawn.", "info" );
+		ui_messageBox( "Can't create an entity with worldspawn.", "info" );
 		return;
 	}
 #else
@@ -490,7 +489,7 @@ void Entity_createFromSelection( const char* name, const Vector3& origin ){
 	}
 
 	if ( isModel && string_empty( EntityClass_valueForKey( *entityClass, entityClass->miscmodel_key() ) ) ) { // handle set default model key value : no dialog needed
-		const char* model = misc_model_dialog( MainFrame_getWindow() );
+		const char* model = misc_model_dialog();
 		if ( model != 0 ) {
 			entity->setKeyValue( entityClass->miscmodel_key(), model );
 		}
@@ -559,7 +558,7 @@ void Entity_setColour(){
 					g_entity_globals.color_entity = rgb;
 				}
 			}
-			if ( color_dialog( MainFrame_getWindow(), g_entity_globals.color_entity ) ) {
+			if ( ui_colorDialog( g_entity_globals.color_entity ) ) {
 				char buffer[128];
 				sprintf( buffer, "%g %g %g", g_entity_globals.color_entity[0],
 				                             g_entity_globals.color_entity[1],
@@ -573,7 +572,7 @@ void Entity_setColour(){
 	}
 }
 
-const char* misc_model_dialog( QWidget* parent, const char* filepath ){
+const char* misc_model_dialog( const char* filepath ){
 	StringOutputStream buffer( 256 );
 
 	if( !string_empty( filepath ) ){
@@ -590,7 +589,7 @@ const char* misc_model_dialog( QWidget* parent, const char* filepath ){
 		}
 	}
 
-	const char *filename = file_dialog( parent, true, "Choose Model", buffer, ModelLoader::Name );
+	const char *filename = ui_fileDialog( true, "Choose Model", buffer, ModelLoader::Name );
 	if ( filename != 0 ) {
 		// use VFS to get the correct relative path
 		const char* relative = path_make_relative( filename, GlobalFileSystem().findRoot( filename ) );
@@ -705,7 +704,7 @@ inline bool game_has_killConnect(){
 	    || g_pGameDescription->mGameType == "q1";
 }
 
-void Entity_constructMenu( QMenu* menu ){
+void Entity_constructMenu( Menu* menu ){
 	create_menu_item_with_mnemonic( menu, "&Connect Entities", "EntitiesConnect" );
 	if ( game_has_killConnect() ) {
 		create_menu_item_with_mnemonic( menu, "&KillConnect Entities", "EntitiesKillConnect" );

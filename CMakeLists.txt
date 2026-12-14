@@ -154,10 +154,10 @@ radiant_static_lib(mathlib SOURCES ${MATHLIB_SOURCES})
 set(RADIANT_SOURCES
 	autosave brushmanip brushmodule brushnode brush brush_primit brushtokens brushxml build camwindow
 	clippertool colors commands console csg dialog eclass_def eclass_doom3 eclass_fgd eclass eclass_xml
-	entityinspector entitylist entity environment error feedback filetypes filterbar filters
-	findtexturedialog glwidget grid groupdialog gtkdlgs gtkmisc help image layerswindow mainframe main map
+	entityinspector entitylist entity environment error feedback feedbackdialog filetypes filterbar filters
+	findtexturedialog glwidget grid groupdialog qtdialogs gtkmisc help image layerswindow mainframe main map
 	modelwindow mru nullmodel parse patchdialog patchmanip patchmodule patch pluginapi pluginmanager
-	pluginmenu plugin plugintoolbar points preferencedictionary preferences qe3 qgl referencecache
+	pluginmenu plugin plugintoolbar points preferencedictionary preferencedialog preferences qe3 qgl referencecache
 	renderer renderstate scenegraph selection selection_mtor_clip selection_mtor_drag
 	selection_mtor_rotate selection_mtor_scale selection_mtor_skew selection_mtor_translate
 	selection_mtor_uv select server sockets stacktrace surfacedialog texmanip textures texwindow theme

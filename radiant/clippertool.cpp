@@ -168,9 +168,9 @@ void Clipper_tryDoubleclickedCut(){	//onMouseUp
 #include "signal/isignal.h"
 void Clipper_constructPreferences( PreferencesPage& page ){
 	page.appendCheckBox( "", "Caulk Clipper Cuts", g_clipper_caulk );
-	QCheckBox* resetFlip = page.appendCheckBox( "", "Reset Flipped State", g_clipper_resetFlip );
-	QCheckBox* resetPoints = page.appendCheckBox( "", "Reset Points on Split", g_clipper_resetPoints );
-	Widget_connectToggleDependency( resetFlip, resetPoints );
+	PreferenceItem* resetFlip = page.appendCheckBox( "", "Reset Flipped State", g_clipper_resetFlip );
+	PreferenceItem* resetPoints = page.appendCheckBox( "", "Reset Points on Split", g_clipper_resetPoints );
+	page.connectToggleDependency( resetFlip, resetPoints );
 	page.appendCheckBox( "", "2 Points in 2D Views", g_clipper_2pointsIn2d );
 	{
 		const char* dowhat[] = { "Clip    ", "Split", };

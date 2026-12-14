@@ -37,7 +37,7 @@
 #include "mainframe.h"
 #include "commands.h"
 #include "gtkmisc.h"
-#include "gtkdlgs.h"
+#include "uidialogs.h"
 #include "texwindow.h"
 #include "xywindow.h"
 #include "select.h"
@@ -735,7 +735,7 @@ void Patch_constructToolbar( QToolBar* toolbar ){
 	toolbar_append_button( toolbar, "Put caps on the current patch", "curve_cap.png", "CapCurrentCurve" );
 }
 
-void Patch_constructMenu( QMenu* menu ){
+void Patch_constructMenu( Menu* menu ){
 	create_menu_item_with_mnemonic( menu, "Simple Patch Mesh...", "SimplePatchMesh" );
 	create_menu_item_with_mnemonic( menu, "Bevel", "PatchBevel" );
 	create_menu_item_with_mnemonic( menu, "End cap", "PatchEndCap" );
@@ -747,9 +747,8 @@ void Patch_constructMenu( QMenu* menu ){
 	create_menu_item_with_mnemonic( menu, "Sphere (9x5)", "PatchSphere" );
 	create_menu_item_with_mnemonic( menu, "Exact Sphere...", "PatchXactSphere" );
 //	{
-//		QMenu* submenu = menu->addMenu( "More Cylinders" );
+//		Menu* submenu = menu->addMenu( "More Cylinders" );
 
-//		submenu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
 
 //		create_menu_item_with_mnemonic( submenu, "Dense Cylinder", "PatchDenseCylinder" );
 //		create_menu_item_with_mnemonic( submenu, "Very Dense Cylinder", "PatchVeryDenseCylinder" );
@@ -764,9 +763,7 @@ void Patch_constructMenu( QMenu* menu ){
 	create_menu_item_with_mnemonic( menu, "Cap Selection", "CapCurrentCurve" );
 	menu->addSeparator();
 	{
-		QMenu* submenu = menu->addMenu( "Insert/Delete" );
-
-		submenu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
+		Menu* submenu = menu->addMenu( "Insert/Delete" );
 
 		create_menu_item_with_mnemonic( submenu, "Insert (2) First Columns", "PatchInsertFirstColumn" );
 		create_menu_item_with_mnemonic( submenu, "Insert (2) Last Columns", "PatchInsertLastColumn" );
@@ -782,9 +779,7 @@ void Patch_constructMenu( QMenu* menu ){
 	}
 	menu->addSeparator();
 	{
-		QMenu* submenu = menu->addMenu( "Matrix" );
-
-		submenu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
+		Menu* submenu = menu->addMenu( "Matrix" );
 
 		create_menu_item_with_mnemonic( submenu, "Invert", "InvertCurve" );
 		create_menu_item_with_mnemonic( submenu, "Transpose", "MatrixTranspose" );
@@ -799,9 +794,7 @@ void Patch_constructMenu( QMenu* menu ){
 	}
 	menu->addSeparator();
 	{
-		QMenu* submenu = menu->addMenu( "Texture" );
-
-		submenu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
+		Menu* submenu = menu->addMenu( "Texture" );
 
 		create_menu_item_with_mnemonic( submenu, "Reset Texture", "TextureReset/Cap" );
 		create_menu_item_with_mnemonic( submenu, "Naturalize", "NaturalizePatch" );
@@ -810,9 +803,8 @@ void Patch_constructMenu( QMenu* menu ){
 	}
 //	menu->addSeparator();
 //	{ //unfinished
-//		QMenu* submenu = menu->addMenu( "Overlay" );
+//		Menu* submenu = menu->addMenu( "Overlay" );
 
-//		submenu->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
 
 //		create_menu_item_with_mnemonic( submenu, "Set", "MakeOverlayPatch" );
 //		create_menu_item_with_mnemonic( submenu, "Clear", "ClearPatchOverlays" );

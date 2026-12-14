@@ -78,7 +78,7 @@
 #include "qgl.h"
 #include "select.h"
 #include "plugin.h"
-#include "gtkdlgs.h"
+#include "uidialogs.h"
 #include "gtkmisc.h"
 #include "mainframe.h"
 #include "findtexturedialog.h"

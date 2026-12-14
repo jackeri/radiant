@@ -21,7 +21,8 @@
 
 #pragma once
 
-#include "gtkutil/accelerator.h"
+#include "command.h"
+#include "generic/callback.h"
 
 
 const Shortcut& GlobalShortcuts_insert( const char* name, const Shortcut& accelerator = {} );
@@ -36,6 +37,12 @@ const Toggle& GlobalToggles_find( const char* name );
 
 void GlobalKeyEvents_insert( const char* name, const Callback<void()>& keyDown, const Callback<void()>& keyUp, const Shortcut& accelerator = {} );
 const KeyEvent& GlobalKeyEvents_find( const char* name );
+
+// implemented by the UI: make the shortcut of a command or toggle active (also done by adding it to a menu)
+void command_connect_accelerator( const char* commandName );
+void command_disconnect_accelerator( const char* commandName );
+void toggle_add_accelerator( const char* commandName );
+void toggle_remove_accelerator( const char* name );
 
 
 void DoCommandListDlg();

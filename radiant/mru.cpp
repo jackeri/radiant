@@ -28,13 +28,12 @@
 #include "generic/callback.h"
 #include "stream/stringstream.h"
 
-#include "gtkutil/menu.h"
+#include "uimenu.h"
 #include "map.h"
 #include "qe3.h"
 
 #define MRU_MAX 9
 namespace {
-QAction *MRU_items[MRU_MAX];
 std::size_t MRU_used;
 typedef CopiedString MRU_filename_t;
 MRU_filename_t MRU_filenames[MRU_MAX];
@@ -78,15 +77,8 @@ inline EscapedMnemonic& operator<<( EscapedMnemonic& ostream, const T& t ){
 }
 
 
-void MRU_updateWidget( std::size_t index, const char *filename ){
-	EscapedMnemonic mnemonic( 64 );
-	mnemonic << index + 1 << "- " << filename;
-	MRU_items[index]->setText( mnemonic.c_str() );
-}
-
 void MRU_SetText( std::size_t index, const char *filename ){
 	MRU_filenames[index] = filename;
-	MRU_updateWidget( index, filename );
 }
 
 void MRU_AddFile( const char *str ){
@@ -117,24 +109,11 @@ void MRU_AddFile( const char *str ){
 		MRU_SetText( i, MRU_GetText( i - 1 ) );
 
 	MRU_SetText( 0, str );
-	MRU_items[0]->setEnabled( true );
-	MRU_items[MRU_used - 1]->setVisible( true );
 }
 
 void MRU_Init(){
 	if ( MRU_used > MRU_MAX ) {
 		MRU_used = MRU_MAX;
-	}
-}
-
-void MRU_AddWidget( QAction *widget, std::size_t pos ){
-	if ( pos < MRU_MAX ) {
-		MRU_items[pos] = widget;
-		if ( pos < MRU_used ) {
-			MRU_updateWidget( pos, MRU_GetText( pos ) );
-			MRU_items[0]->setEnabled( true );
-			MRU_items[pos]->setVisible( true );
-		}
 	}
 }
 
@@ -153,15 +132,6 @@ void MRU_Activate( std::size_t index ){
 
 		for ( std::size_t i = index; i < MRU_used; ++i )
 			MRU_SetText( i, MRU_GetText( i + 1 ) );
-
-		if ( MRU_used == 0 ) {
-			MRU_items[0]->setText( "Recent Files" );
-			MRU_items[0]->setEnabled( false );
-		}
-		else
-		{
-			MRU_items[MRU_used]->setVisible( false );
-		}
 	}
 }
 
@@ -182,62 +152,19 @@ public:
 
 typedef MemberCaller<LoadMRU, void(), &LoadMRU::load> LoadMRUCaller;
 
-LoadMRU g_load_mru1( 1 );
-LoadMRU g_load_mru2( 2 );
-LoadMRU g_load_mru3( 3 );
-LoadMRU g_load_mru4( 4 );
-LoadMRU g_load_mru5( 5 );
-LoadMRU g_load_mru6( 6 );
-LoadMRU g_load_mru7( 7 );
-LoadMRU g_load_mru8( 8 );
-LoadMRU g_load_mru9( 9 );
+LoadMRU g_load_mru[MRU_MAX] = { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
 
-void MRU_constructMenu( QMenu* menu ){
-	{
-		QAction* item = create_menu_item_with_mnemonic( menu, "&1", LoadMRUCaller( g_load_mru1 ) );
-		item->setEnabled( false );
-		MRU_AddWidget( item, 0 );
-	}
-	{
-		QAction* item = create_menu_item_with_mnemonic( menu, "&2", LoadMRUCaller( g_load_mru2 ) );
-		item->setVisible( false );
-		MRU_AddWidget( item, 1 );
-	}
-	{
-		QAction* item = create_menu_item_with_mnemonic( menu, "&3", LoadMRUCaller( g_load_mru3 ) );
-		item->setVisible( false );
-		MRU_AddWidget( item, 2 );
-	}
-	{
-		QAction* item = create_menu_item_with_mnemonic( menu, "&4", LoadMRUCaller( g_load_mru4 ) );
-		item->setVisible( false );
-		MRU_AddWidget( item, 3 );
-	}
-	{
-		QAction* item = create_menu_item_with_mnemonic( menu, "&5", LoadMRUCaller( g_load_mru5 ) );
-		item->setVisible( false );
-		MRU_AddWidget( item, 4 );
-	}
-	{
-		QAction* item = create_menu_item_with_mnemonic( menu, "&6", LoadMRUCaller( g_load_mru6 ) );
-		item->setVisible( false );
-		MRU_AddWidget( item, 5 );
-	}
-	{
-		QAction* item = create_menu_item_with_mnemonic( menu, "&7", LoadMRUCaller( g_load_mru7 ) );
-		item->setVisible( false );
-		MRU_AddWidget( item, 6 );
-	}
-	{
-		QAction* item = create_menu_item_with_mnemonic( menu, "&8", LoadMRUCaller( g_load_mru8 ) );
-		item->setVisible( false );
-		MRU_AddWidget( item, 7 );
-	}
-	{
-		QAction* item = create_menu_item_with_mnemonic( menu, "&9", LoadMRUCaller( g_load_mru9 ) );
-		item->setVisible( false );
-		MRU_AddWidget( item, 8 );
-	}
+void MRU_constructMenu( Menu* menu ){
+	menu->addDynamic( makeCallbackF( +[]( Menu& menu ){
+		if ( MRU_used == 0 ) {
+			menu.addLabel( "Recent Files" );
+		}
+		for ( std::size_t i = 0; i < MRU_used; ++i ) {
+			EscapedMnemonic mnemonic( 64 );
+			mnemonic << i + 1 << "- " << MRU_GetText( i );
+			menu.addCallback( mnemonic.c_str(), LoadMRUCaller( g_load_mru[i] ) );
+		}
+	} ) );
 }
 
 #include "preferencesystem.h"

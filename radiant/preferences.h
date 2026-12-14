@@ -31,73 +31,97 @@
 #include <libxml/parser.h>
 #include "stream/textstream.h"
 #include "debugging/debugging.h"
-#include "dialog.h"
+#include "importexport.h"
+#include "generic/arrayrange.h"
+#include <memory>
+#include <vector>
 #include <list>
 #include <map>
 
-void Widget_connectToggleDependency( QWidget* self, QCheckBox* toggleButton );
-void Widget_connectToggleDependency( QCheckBox* self, QCheckBox* toggleButton );
+class PreferenceItem; // a control on a preferences page, as the UI made it
+
+/// Adds controls to a preferences page. Each UI implements it.
+class PreferencesPageBuilder
+{
+public:
+	virtual ~PreferencesPageBuilder() = default;
+	virtual PreferenceItem* appendCheckBox( const char* name, const char* flag, const BoolImportCallback& importCallback, const BoolExportCallback& exportCallback ) = 0;
+	virtual PreferenceItem* appendCombo( const char* name, StringArrayRange values, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ) = 0;
+	virtual PreferenceItem* appendSlider( const char* name, int lower, int upper, int step_increment, int page_increment, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ) = 0;
+	virtual PreferenceItem* appendSlider( const char* name, double lower, double upper, double step_increment, double page_increment, const FloatImportCallback& importCallback, const FloatExportCallback& exportCallback ) = 0;
+	virtual PreferenceItem* appendRadio( const char* name, StringArrayRange names, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ) = 0;
+	virtual PreferenceItem* appendRadioIcons( const char* name, StringArrayRange icons, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ) = 0;
+	virtual PreferenceItem* appendEntry( const char* name, const StringImportCallback& importCallback, const StringExportCallback& exportCallback ) = 0;
+	virtual PreferenceItem* appendPathEntry( const char* name, bool browse_directory, const StringImportCallback& importCallback, const StringExportCallback& exportCallback ) = 0;
+	virtual PreferenceItem* appendSpinner( const char* name, int lower, int upper, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ) = 0;
+	virtual PreferenceItem* appendSpinner( const char* name, double lower, double upper, const FloatImportCallback& importCallback, const FloatExportCallback& exportCallback, int decimals ) = 0;
+	/// \p dependent is enabled only while the check box \p toggle is checked and enabled.
+	virtual void connectToggleDependency( PreferenceItem* dependent, PreferenceItem* toggle ) = 0;
+};
 
 class PreferencesPage
 {
-	Dialog& m_dialog;
-	class QGridLayout* m_grid;
+	std::shared_ptr<PreferencesPageBuilder> m_builder;
 public:
-	PreferencesPage( Dialog& dialog, QGridLayout* grid ) : m_dialog( dialog ), m_grid( grid ){
+	explicit PreferencesPage( std::shared_ptr<PreferencesPageBuilder> builder ) : m_builder( std::move( builder ) ){
 	}
-	QCheckBox* appendCheckBox( const char* name, const char* flag, bool& data ){
-		return m_dialog.addCheckBox( m_grid, name, flag, data );
+	PreferenceItem* appendCheckBox( const char* name, const char* flag, bool& data ){
+		return m_builder->appendCheckBox( name, flag, BoolImportCaller( data ), BoolExportCaller( data ) );
 	}
-	QCheckBox* appendCheckBox( const char* name, const char* flag, const BoolImportCallback& importCallback, const BoolExportCallback& exportCallback ){
-		return m_dialog.addCheckBox( m_grid, name, flag, importCallback, exportCallback );
+	PreferenceItem* appendCheckBox( const char* name, const char* flag, const BoolImportCallback& importCallback, const BoolExportCallback& exportCallback ){
+		return m_builder->appendCheckBox( name, flag, importCallback, exportCallback );
 	}
-	QComboBox* appendCombo( const char* name, StringArrayRange values, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
-		return m_dialog.addCombo( m_grid, name, values, importCallback, exportCallback );
+	PreferenceItem* appendCombo( const char* name, StringArrayRange values, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
+		return m_builder->appendCombo( name, values, importCallback, exportCallback );
 	}
-	QComboBox* appendCombo( const char* name, int& data, StringArrayRange values ){
-		return m_dialog.addCombo( m_grid, name, data, values );
+	PreferenceItem* appendCombo( const char* name, int& data, StringArrayRange values ){
+		return m_builder->appendCombo( name, values, IntImportCaller( data ), IntExportCaller( data ) );
 	}
 	void appendSlider( const char* name, int& data, int lower, int upper, int step_increment, int page_increment ){
-		m_dialog.addSlider( m_grid, name, data, lower, upper, step_increment, page_increment );
+		m_builder->appendSlider( name, lower, upper, step_increment, page_increment, IntImportCaller( data ), IntExportCaller( data ) );
 	}
 	void appendSlider( const char* name, float& data, double lower, double upper, double step_increment, double page_increment ){
-		m_dialog.addSlider( m_grid, name, data, lower, upper, step_increment, page_increment );
+		m_builder->appendSlider( name, lower, upper, step_increment, page_increment, FloatImportCaller( data ), FloatExportCaller( data ) );
 	}
 	void appendRadio( const char* name, StringArrayRange names, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
-		m_dialog.addRadio( m_grid, name, names, importCallback, exportCallback );
+		m_builder->appendRadio( name, names, importCallback, exportCallback );
 	}
 	void appendRadio( const char* name, int& data, StringArrayRange names ){
-		m_dialog.addRadio( m_grid, name, data, names );
+		m_builder->appendRadio( name, names, IntImportCaller( data ), IntExportCaller( data ) );
 	}
 	void appendRadioIcons( const char* name, StringArrayRange icons, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
-		m_dialog.addRadioIcons( m_grid, name, icons, importCallback, exportCallback );
+		m_builder->appendRadioIcons( name, icons, importCallback, exportCallback );
 	}
 	void appendRadioIcons( const char* name, int& data, StringArrayRange icons ){
-		m_dialog.addRadioIcons( m_grid, name, data, icons );
+		m_builder->appendRadioIcons( name, icons, IntImportCaller( data ), IntExportCaller( data ) );
 	}
-	QWidget* appendEntry( const char* name, const StringImportCallback& importCallback, const StringExportCallback& exportCallback ){
-		return m_dialog.addTextEntry( m_grid, name, importCallback, exportCallback );
+	PreferenceItem* appendEntry( const char* name, const StringImportCallback& importCallback, const StringExportCallback& exportCallback ){
+		return m_builder->appendEntry( name, importCallback, exportCallback );
 	}
-	QWidget* appendEntry( const char* name, CopiedString& data ){
-		return m_dialog.addEntry( m_grid, name, data );
+	PreferenceItem* appendEntry( const char* name, CopiedString& data ){
+		return m_builder->appendEntry( name, StringImportCaller( data ), StringExportCaller( data ) );
 	}
 	void appendPathEntry( const char* name, bool browse_directory, const StringImportCallback& importCallback, const StringExportCallback& exportCallback ){
-		m_dialog.addPathEntry( m_grid, name, browse_directory, importCallback, exportCallback );
+		m_builder->appendPathEntry( name, browse_directory, importCallback, exportCallback );
 	}
 	void appendPathEntry( const char* name, CopiedString& data, bool directory ){
-		m_dialog.addPathEntry( m_grid, name, data, directory );
+		m_builder->appendPathEntry( name, directory, StringImportCaller( data ), StringExportCaller( data ) );
 	}
-	QWidget* appendSpinner( const char* name, int& data, int lower, int upper ){
-		return m_dialog.addSpinner( m_grid, name, data, lower, upper );
+	PreferenceItem* appendSpinner( const char* name, int& data, int lower, int upper ){
+		return m_builder->appendSpinner( name, lower, upper, IntImportCaller( data ), IntExportCaller( data ) );
 	}
-	QWidget* appendSpinner( const char* name, int lower, int upper, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
-		return m_dialog.addSpinner( m_grid, name, lower, upper, importCallback, exportCallback );
+	PreferenceItem* appendSpinner( const char* name, int lower, int upper, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
+		return m_builder->appendSpinner( name, lower, upper, importCallback, exportCallback );
 	}
-	QWidget* appendSpinner( const char* name, double lower, double upper, const FloatImportCallback& importCallback, const FloatExportCallback& exportCallback, int decimals = 2 ){
-		return m_dialog.addSpinner( m_grid, name, lower, upper, importCallback, exportCallback, decimals );
+	PreferenceItem* appendSpinner( const char* name, double lower, double upper, const FloatImportCallback& importCallback, const FloatExportCallback& exportCallback, int decimals = 2 ){
+		return m_builder->appendSpinner( name, lower, upper, importCallback, exportCallback, decimals );
 	}
-	QWidget* appendSpinner( const char* name, float& data, double lower, double upper, int decimals = 2 ){
-		return m_dialog.addSpinner( m_grid, name, data, lower, upper, decimals );
+	PreferenceItem* appendSpinner( const char* name, float& data, double lower, double upper, int decimals = 2 ){
+		return m_builder->appendSpinner( name, lower, upper, FloatImportCaller( data ), FloatExportCaller( data ), decimals );
+	}
+	/// \p dependent is enabled only while the check box \p toggle is checked and enabled.
+	void connectToggleDependency( PreferenceItem* dependent, PreferenceItem* toggle ){
+		m_builder->connectToggleDependency( dependent, toggle );
 	}
 };
 
@@ -110,6 +134,22 @@ public:
 };
 
 typedef Callback<void(PreferenceGroup&)> PreferenceGroupCallback;
+
+/// The tree of pages of the preferences dialog, as the UI shows it.
+class PreferenceTree
+{
+public:
+	/// Adds a page at the top of the tree; group() then adds the pages below it.
+	virtual PreferencesPage createTopPage( const char* treeName, const char* frameName ) = 0;
+	virtual PreferenceGroup& group() = 0;
+};
+
+void Global_constructPreferences( PreferencesPage& page );
+
+/// Adds all preference pages, in their groups.
+void PreferencesDialog_constructTree( PreferenceTree& tree );
+/// Implemented by the UI: the game's mod selection, for the "Game Settings" page.
+void Game_constructPreferences( PreferencesPage& page );
 
 void PreferencesDialog_addGamePreferences( const PreferencesPageCallback& callback );
 void PreferencesDialog_addGamePage( const PreferenceGroupCallback& callback );
@@ -207,7 +247,7 @@ class StringOutputStream;
 /*!
    standalone dialog for games selection, and more generally global settings
  */
-class CGameDialog : public Dialog
+class CGameDialog
 {
 protected:
 
@@ -242,7 +282,7 @@ public:
 		m_sGameFile( "", "Selected Game" ),
 		m_bGamePrompt( false ){
 	}
-	virtual ~CGameDialog();
+	~CGameDialog();
 
 	void AddPacksURL( StringOutputStream &URL );
 
@@ -258,15 +298,9 @@ public:
 	void Reset();
 
 	/*!
-	   run the dialog UI for the list of games
+	   run the dialog UI for the list of games, then save the global preferences
 	 */
 	void DoGameDialog();
-
-	/*!
-	   Dialog API
-	   this is only called when the dialog is built at startup for main engine select
-	 */
-	void BuildDialog() override;
 
 	void GameFileAssign( int value );
 	void GameFileImport( int value );
@@ -317,14 +351,9 @@ private:
 extern CGameDialog g_GamesDialog;
 
 
-class PrefsDlg : public Dialog
+class PrefsDlg
 {
 public:
-
-	class QStackedWidget *m_notebook;
-	class QTreeView *m_treeview;
-
-	virtual ~PrefsDlg() = default;
 
 	/*!
 	   path for global settings
@@ -351,11 +380,6 @@ public:
 // initialize the above paths
 	void Init();
 
-protected:
-
-	/*! Dialog API */
-	void BuildDialog() override;
-	void PostModal( QDialog::DialogCode code ) override;
 };
 
 extern PrefsDlg g_Preferences;
@@ -367,10 +391,13 @@ struct preferences_globals_t
 };
 extern preferences_globals_t g_preferences_globals;
 
-void PreferencesDialog_constructWindow( QWidget* main_window );
-void PreferencesDialog_destroyWindow();
-
+// implemented by the UI
 void PreferencesDialog_showDialog();
+/// Shows the game selection (CGameDialog::CreateGlobalFrame) and waits until it is closed.
+void GameDialog_run();
+
+/// Preferences needing a restart, changed since the dialog was opened (LatchedValue::import).
+extern std::vector<const char*> g_restart_required;
 
 void GlobalPreferences_Init();
 void Preferences_Init();

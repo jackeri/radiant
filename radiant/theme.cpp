@@ -27,6 +27,7 @@
 #include <QDir>
 
 #include "preferences.h"
+#include "gtkmisc.h"
 #include "mainframe.h"
 #include "preferencesystem.h"
 #include "stringio.h"
@@ -179,8 +180,8 @@ void theme_set( ETheme theme ){
 	defaults.is1stThemeApplication = false;
 }
 
-void theme_construct_menu( class QMenu *menu ){
-	auto *m = menu->addMenu( "GUI Theme" );
+void theme_construct_menu( Menu* menu ){
+	auto *m = static_cast<QtMenu*>( menu )->qmenu()->addMenu( "GUI Theme" );
 	m->setTearOffEnabled( g_Layout_enableDetachableMenus.m_value );
 	auto *group = new QActionGroup( m );
 

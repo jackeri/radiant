@@ -301,7 +301,7 @@ public:
 	}
 	typedef MemberCaller<ModelAttribute, void(), &ModelAttribute::update> UpdateCaller;
 	void browse(){
-		const char *filename = misc_model_dialog( m_entry->window(), m_entry->text().toLatin1().constData() );
+		const char *filename = misc_model_dialog( m_entry->text().toLatin1().constData() );
 
 		if ( filename != 0 ) {
 			m_entry->setText( filename );

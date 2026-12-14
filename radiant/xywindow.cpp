@@ -26,6 +26,7 @@
 //
 
 #include "xywindow.h"
+#include "uidialogs.h"
 
 #include "debugging/debugging.h"
 
@@ -1153,7 +1154,7 @@ const char* BackgroundImage::background_image_dialog(){
 		buffer( g_qeglobals.m_userGamePath );
 	}
 
-	const char *filename = file_dialog( MainFrame_getWindow(), true, "Background Image", buffer );
+	const char *filename = ui_fileDialog( true, "Background Image", buffer );
 	if ( filename != 0 ) {
 		// use VFS to get the correct relative path
 		const char* relative = path_make_relative( filename, GlobalFileSystem().findRoot( filename ) );
@@ -1179,7 +1180,7 @@ void BackgroundImage::set( const VIEWTYPE viewtype ){
 	const AABB bounds = GlobalSelectionSystem().getBoundsSelected();
 	NDIM1NDIM2( viewtype )
 	if( !( bounds.extents[nDim1] > 0 && bounds.extents[nDim2] > 0 ) ){
-		qt_MessageBox( MainFrame_getWindow(), "Select some objects to get the bounding box for image.\n",
+		ui_messageBox( "Select some objects to get the bounding box for image.\n",
 		                "No selection", EMessageBoxType::Error );
 	}
 	else{

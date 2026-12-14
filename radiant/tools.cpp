@@ -27,7 +27,7 @@
 #include "commands.h"
 #include "generic/callback.h"
 #include "signal/isignal.h"
-#include "gtkutil/widget.h"
+#include "toggleitem.h"
 
 
 void ModeChangeNotify(){

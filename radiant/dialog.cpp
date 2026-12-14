@@ -425,20 +425,28 @@ QComboBox* Dialog::addCombo( QGridLayout* grid, const char* name, int& data, Str
 	return addCombo( grid, name, values, IntImportCaller( data ), IntExportCaller( data ) );
 }
 
-void Dialog::addSlider( QGridLayout* grid, const char* name, int& data, int lower, int upper, int step_increment, int page_increment ){
+void Dialog::addSlider( QGridLayout* grid, const char* name, int lower, int upper, int step_increment, int page_increment, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
 	DialogSliderRow row( lower, upper, step_increment, page_increment );
 
-	AddIntSliderData( *row.m_slider, IntImportCaller( data ), IntExportCaller( data ) );
+	AddIntSliderData( *row.m_slider, importCallback, exportCallback );
+
+	DialogGrid_packRow( grid, row.m_layout, name );
+}
+
+void Dialog::addSlider( QGridLayout* grid, const char* name, int& data, int lower, int upper, int step_increment, int page_increment ){
+	addSlider( grid, name, lower, upper, step_increment, page_increment, IntImportCaller( data ), IntExportCaller( data ) );
+}
+
+void Dialog::addSlider( QGridLayout* grid, const char* name, double lower, double upper, double step_increment, double page_increment, const FloatImportCallback& importCallback, const FloatExportCallback& exportCallback ){
+	DialogSliderRow row( lower, upper, step_increment, page_increment );
+
+	AddFloatSliderData( *row.m_slider, importCallback, exportCallback );
 
 	DialogGrid_packRow( grid, row.m_layout, name );
 }
 
 void Dialog::addSlider( QGridLayout* grid, const char* name, float& data, double lower, double upper, double step_increment, double page_increment ){
-	DialogSliderRow row( lower, upper, step_increment, page_increment );
-
-	AddFloatSliderData( *row.m_slider, FloatImportCaller( data ), FloatExportCaller( data ) );
-
-	DialogGrid_packRow( grid, row.m_layout, name );
+	addSlider( grid, name, lower, upper, step_increment, page_increment, FloatImportCaller( data ), FloatExportCaller( data ) );
 }
 
 void Dialog::addRadio( QGridLayout* grid, const char* name, StringArrayRange names, const IntImportCallback& importCallback, const IntExportCallback& exportCallback ){
