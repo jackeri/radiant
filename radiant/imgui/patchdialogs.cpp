@@ -122,10 +122,18 @@ void DoPatchDeformDlg(){
 
 void DoCapDlg(){
 	int type = 0;
-	if ( runDialog( "Cap", 240, 220, [&](){
-		static const char* const types[] = { "Bevel", "Endcap", "Inverted Bevel", "Inverted Endcap", "Cylinder" };
-		for ( int i = 0; i < 5; ++i )
-			ImGui::RadioButton( types[i], &type, i );
+	if ( runDialog( "Cap", 0, 0, [&](){ // fits the pictures
+		static const char* const types[][2] = { { "cap_bevel", "Bevel" }, { "cap_endcap", "Endcap" }, { "cap_ibevel", "Inverted Bevel" },
+		                                        { "cap_iendcap", "Inverted Endcap" }, { "cap_cylinder", "Cylinder" } };
+		for ( int i = 0; i < 5; ++i ) {
+			ImGui::PushID( i );
+			if ( UI_iconButton( "##picture", types[i][0], ImGui::GetFontSize() * 2.5f, type == i, types[i][1] ) )
+				type = i;
+			ImGui::SameLine();
+			ImGui::SetCursorPosY( ImGui::GetCursorPosY() + ( ImGui::GetItemRectSize().y - ImGui::GetFrameHeight() ) / 2 );
+			ImGui::RadioButton( types[i][1], &type, i );
+			ImGui::PopID();
+		}
 	} ) ) {
 		Scene_PatchDoCap_Selected( GlobalSceneGraph(), TextureBrowser_GetSelectedShader(), static_cast<EPatchCap>( type ) );
 	}

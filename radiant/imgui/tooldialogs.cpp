@@ -29,6 +29,7 @@
 #include "imgui.h"
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -222,30 +223,33 @@ void drawCsgTool(){
 			if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
 				ImGui::SetTooltip( "%s", e.tip );
 		}
+		const float icon = std::round( ImGui::GetFontSize() * 1.5f );
 		ImGui::SameLine();
-		ImGui::Checkbox( "Caulk", &g_csg.caulk );
+		if ( UI_iconButton( "##caulk", "csgtool_caulk", icon, g_csg.caulk, "Caulk" ) )
+			g_csg.caulk = !g_csg.caulk;
 		if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
 			ImGui::SetTooltip( "Caulk some faces" );
 		ImGui::SameLine();
-		ImGui::Checkbox( "Remove inner", &g_csg.removeInner );
+		if ( UI_iconButton( "##removeinner", "csgtool_removeinner", icon, g_csg.removeInner, "Remove inner" ) )
+			g_csg.removeInner = !g_csg.removeInner;
 		if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
 			ImGui::SetTooltip( "Remove inner brush" );
 
 		ImGui::Separator();
-		struct { const char* label; const char* tip; void ( *run )( const CSGToolSettings& ); } const actions[] = {
-			{ "Shrink", "Shrink brush", CSGTool_shrink },
-			{ "Expand", "Expand brush", CSGTool_expand },
-			{ "Diagonal", "Hollow::diagonal joints", []( const CSGToolSettings& s ){ CSGTool_hollow( eDiag, "brushHollow::Diag", s ); } },
-			{ "Wrap", "Hollow::wrap", []( const CSGToolSettings& s ){ CSGTool_hollow( eWrap, "brushHollow::Wrap", s ); } },
-			{ "Extrude", "Hollow::extrude faces", []( const CSGToolSettings& s ){ CSGTool_hollow( eExtrude, "brushHollow::Extrude", s ); } },
-			{ "Pull", "Hollow::pull faces", []( const CSGToolSettings& s ){ CSGTool_hollow( ePull, "brushHollow::Pull", s ); } },
+		struct { const char* label; const char* icon; const char* tip; void ( *run )( const CSGToolSettings& ); } const actions[] = {
+			{ "Shrink", "csgtool_shrink", "Shrink brush", CSGTool_shrink },
+			{ "Expand", "csgtool_expand", "Expand brush", CSGTool_expand },
+			{ "Diagonal", "csgtool_diagonal", "Hollow::diagonal joints", []( const CSGToolSettings& s ){ CSGTool_hollow( eDiag, "brushHollow::Diag", s ); } },
+			{ "Wrap", "csgtool_wrap", "Hollow::wrap", []( const CSGToolSettings& s ){ CSGTool_hollow( eWrap, "brushHollow::Wrap", s ); } },
+			{ "Extrude", "csgtool_extrude", "Hollow::extrude faces", []( const CSGToolSettings& s ){ CSGTool_hollow( eExtrude, "brushHollow::Extrude", s ); } },
+			{ "Pull", "csgtool_pull", "Hollow::pull faces", []( const CSGToolSettings& s ){ CSGTool_hollow( ePull, "brushHollow::Pull", s ); } },
 		};
 		for ( int i = 0; i < int( std::size( actions ) ); ++i ) {
 			if ( i == 2 )
 				ImGui::SameLine( 0, ImGui::GetFontSize() * 2 ); // the hollows apart, as in Qt
 			else if ( i != 0 )
 				ImGui::SameLine();
-			if ( ImGui::Button( actions[i].label ) )
+			if ( UI_iconButton( actions[i].icon, actions[i].icon, icon, false, actions[i].label ) )
 				UI_postCall( [run = actions[i].run, settings = g_csg](){ run( settings ); } );
 			if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
 				ImGui::SetTooltip( "%s", actions[i].tip );

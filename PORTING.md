@@ -223,8 +223,8 @@ Done:
   Doom 3 patch tesselation box is at the end of Texturing, as in Qt.
 - Patch inspector: upstream NetRadiant-custom has none; its only remainder is the Doom 3 "Fixed
   Tesselation" box of the surface inspector, done there. The patch and prefab dialogs
-  (`radiant/imgui/patchdialogs.cpp`): patch density, patch deform, cap (text in place of the Qt
-  pictures), patch thicken, and the sides of brush prefabs. Return accepts, Escape cancels.
+  (`radiant/imgui/patchdialogs.cpp`): patch density, patch deform, cap (Qt's pictures with the
+  names), patch thicken, and the sides of brush prefabs. Return accepts, Escape cancels.
 - Preferences (`radiant/imgui/preferences.cpp`, P): the core's pages (`PreferencesDialog_constructTree`)
   recorded by an ImGui `PreferencesPageBuilder` once, as a tree of pages and a page of controls. The
   controls read the current values each time the dialog opens; OK applies them all, saves and asks for a
@@ -232,7 +232,8 @@ Done:
   (`GameDialog_run`) shows the "Game settings" page. The mod selection (Game page: base game, known mod,
   custom fs_game with a list of the engine path's directories) moved without UI to `gamecombo.h/.cpp`,
   used by the Qt page too. The engine path dialog (first start, missing engine path) shows the "Path
-  settings". Differences: the window layout choice shows names instead of pictures.
+  settings". Qt's Layout page (window layout, detachable menus, built-in group dialog) is not in the
+  ImGui editor: the docking layout replaces it.
 - File, folder and colour dialogs (`radiant/imgui/filedialog.cpp`), drawn with ImGui over
   std::filesystem (no native dialog: no new dependency). Filters as in Qt: the module file types of the
   requested type ("All supported formats" first when opening) or the explicit "*.ext" patterns; a name
@@ -259,7 +260,8 @@ Done:
 - Texture browser fix: the tag list is read after the tag file is opened (it was empty, with an XPath
   error in the log).
 - CSG tool (`tooldialogs.cpp`, a window): thickness with "Grid->", the exclude modes, caulk and remove
-  inner, Shrink / Expand and the four hollows. Text buttons and checkboxes where Qt has pictures.
+  inner, Shrink / Expand and the four hollows, with Qt's pictures (`UI_iconButton`, the toolbar's SVG
+  icons); caulk and remove inner are buttons shown pressed while on.
 - Entity menu of the views (`radiant/imgui/entitymenu.cpp`): right click in a 2D view (or the 3D view's
   command) opens the classes, "prefix_" groups in submenus as in Qt. Click creates; Cmd+click creates and
   keeps the menu open; right click converts the selected entities (Cmd held: the menu stays).

@@ -69,7 +69,7 @@ bool file_read( const char* path, std::string& text ){
 /// the icon \p name (any extension; the .svg of the bitmaps folders) as a texture of \p pixels square; 0 if
 /// there is none
 GLuint Icon_texture( const char* name, int pixels ){
-	Icon& icon = g_icons[CopiedString( PathExtensionless( name ) ).c_str()];
+	Icon& icon = g_icons[CopiedString( StringStream<64>( PathExtensionless( name ), '@', pixels ) )]; // one texture per size
 	if ( icon.missing || ( icon.texture != 0 && icon.pixels == pixels ) )
 		return icon.texture;
 
@@ -215,6 +215,20 @@ void Toolbar_create(){
 	MainToolbar_construct( main, style );
 	Recorder plugins( true );
 	PluginToolbar_construct( plugins );
+}
+
+bool UI_iconButton( const char* id, const char* icon, float size, bool selected, const char* fallback ){
+	const ImGuiStyle& style = ImGui::GetStyle();
+	if ( selected )
+		ImGui::PushStyleColor( ImGuiCol_Button, style.Colors[ImGuiCol_ButtonActive] );
+	bool clicked;
+	if ( const GLuint texture = Icon_texture( icon, int( std::ceil( size * ImGui::GetIO().DisplayFramebufferScale.x ) ) ) )
+		clicked = ImGui::ImageButton( id, ImTextureRef( ImTextureID( texture ) ), ImVec2( size, size ) );
+	else
+		clicked = ImGui::Button( StringStream<64>( fallback, "##", id ) );
+	if ( selected )
+		ImGui::PopStyleColor();
+	return clicked;
 }
 
 void Toolbar_iconsChanged(){
