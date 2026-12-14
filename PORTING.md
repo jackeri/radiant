@@ -365,6 +365,14 @@ directly through it if a dialog needs more.
   `GLFW_ICON` (`setup/windows/radiant-imgui.rc.in`), which GLFW's windows take too; not built or tested
   here (no Windows machine). Linux: the window icon from `bitmaps/radiant.ico` (`radiant/imgui/appicon.cpp`,
   `glfwSetWindowIcon`, decoded with stb_image).
+- Self-contained macOS application (target `package-macos`, `setup/macos/package.cmake`):
+  `build/package/Radiant.app` with the data files, modules, plugins and game packs of `build/install/`
+  in `Contents/Resources/` (the app path when `Contents/Resources/modules` exists, `environment.cpp`)
+  and the non-system libraries in `Contents/Frameworks/`, found by following `otool -L` from every
+  binary; load paths become `@executable_path/../Frameworks/` (`install_name_tool`), every binary is
+  signed ad hoc. The Qt editor, `qt.conf` and Qt's `themes/` are left out; the Qt libraries are in it
+  while six plugins keep their Qt dialogs (they are not started). Not notarized; code in
+  `Contents/Resources` (modules, plugins) would have to move to `Contents/PlugIns` for notarization.
 - Maps opened from outside (`radiant/imgui/openfiles.cpp`): a .map dropped on the window opens it (all
   systems; GLFW's drop callback). macOS: the bundle declares .map documents (`Info.plist`: document type
   and the imported type `local.radiant-imgui.map`), so Finder's double click and Open With, a map dropped

@@ -34,4 +34,12 @@ from Finder, or run Radiant.app/Contents/MacOS/Radiant); it uses the data files 
 in build/install/. On Windows radiant-imgui.exe is a GUI program (no console window) carrying the icon.
 The ImGui editor calls itself "Radiant" (menu bar and Dock on macOS, window title and taskbar elsewhere). Both editors use the same settings (~/.netradiant/); radiant-imgui keeps its window
 layout in imgui.ini there.
+macOS: a self-contained application, for other computers
+  cmake --build build --target package-macos
+makes build/package/Radiant.app: the editor with the data files, modules, plugins and game packs of
+build/install/ in Contents/Resources/ and the Homebrew libraries it uses in Contents/Frameworks/ (their
+load paths changed with install_name_tool, every binary signed ad hoc with codesign). It runs from any
+folder and needs no Homebrew. It is not signed with a Developer ID nor notarized: on another Mac, open it
+the first time with right click > Open (or remove the quarantine attribute).
+
 Game packs go in build/install/gamepacks/ (see download-gamepacks.sh and install-gamepacks.sh).

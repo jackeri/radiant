@@ -274,12 +274,18 @@ void environment_init( int argc, char* argv[] ){
 		// it's a general convention in Radiant to have the slash at the end of directories
 		app_path = PathFilenameless( real );
 #if defined( __APPLE__ )
-		// an application bundle (radiant-imgui.app/Contents/MacOS/): the data files are next to the bundle
+		// an application bundle (Radiant.app/Contents/MacOS/): the data files are in its Contents/Resources/
+		// (a self-contained bundle, setup/macos/package.cmake), else next to the bundle (build/install/)
 		const std::string_view path( app_path.c_str() );
 		constexpr std::string_view bundleTail = ".app/Contents/MacOS/";
 		if ( path.size() > bundleTail.size() && path.ends_with( bundleTail ) ) {
+			const std::string_view contents = path.substr( 0, path.size() - std::string_view( "MacOS/" ).size() ); // ".../X.app/Contents/"
 			const std::string_view bundle = path.substr( 0, path.size() - bundleTail.size() + 4 ); // ".../X.app"
-			app_path = StringStream( StringRange( bundle.data(), bundle.data() + bundle.rfind( '/' ) + 1 ) );
+			if ( const auto resources = StringStream( StringRange( contents.data(), contents.data() + contents.size() ), "Resources/" );
+			     file_exists( StringStream( resources, "modules" ) ) )
+				app_path = resources;
+			else
+				app_path = StringStream( StringRange( bundle.data(), bundle.data() + bundle.rfind( '/' ) + 1 ) );
 		}
 #endif
 	}

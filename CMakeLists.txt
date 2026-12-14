@@ -115,6 +115,7 @@ endfunction()
 function(radiant_module name dir)
 	cmake_parse_arguments(A "" "" "SOURCES;LINK" ${ARGN})
 	add_library(${name} MODULE ${A_SOURCES})
+	set_property(GLOBAL APPEND PROPERTY RADIANT_MODULES ${name}) # for package-macos
 	target_link_libraries(${name} PRIVATE radiant_common ${A_LINK})
 	set_target_properties(${name} PROPERTIES PREFIX ""
 		LIBRARY_OUTPUT_DIRECTORY ${RADIANT_OUT}/${dir})
@@ -310,5 +311,15 @@ add_custom_target(radiant_data ALL
 	COMMAND sh install-gamepacks.sh ${RADIANT_OUT}/gamepacks
 	WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
 	VERBATIM)
+# macOS: a self-contained Radiant.app (data files, modules, plugins and Homebrew libraries inside) in
+# build/package/, made from build/install/ by setup/macos/package.cmake: cmake --build build --target package-macos
+if(APPLE AND TARGET radiant-imgui)
+	get_property(radiant_modules GLOBAL PROPERTY RADIANT_MODULES)
+	add_custom_target(package-macos
+		COMMAND ${CMAKE_COMMAND} -DINSTALL=${RADIANT_OUT} -DOUT=${CMAKE_BINARY_DIR}/package -P ${CMAKE_SOURCE_DIR}/setup/macos/package.cmake
+		COMMENT "Making build/package/Radiant.app"
+		VERBATIM)
+	add_dependencies(package-macos radiant-imgui radiant_data ${radiant_modules})
+endif()
 file(WRITE ${RADIANT_OUT}/RADIANT_MAJOR "${RADIANT_MAJOR_VERSION}\n")
 file(WRITE ${RADIANT_OUT}/RADIANT_MINOR "${RADIANT_MINOR_VERSION}\n")
