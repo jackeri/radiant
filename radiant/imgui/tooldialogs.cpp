@@ -1,0 +1,311 @@
+/*
+   The small tool dialogs of the ImGui editor (Qt: findtexturedialog.cpp, qtdialogs.cpp): Find / Replace
+   textures, arbitrary rotation and scale (windows that stay open: Apply keeps them, OK closes them), and
+   the modal Find Entity/Brush, Map Info and light intensity dialogs.
+
+   This file is part of radiant-imgui (GPL, see LICENSE).
+ */
+
+#include "ui.h"
+
+#include "findtexturedialog.h"
+#include "commands.h"
+#include "map.h"
+#include "qe3.h"
+#include "scenelib.h"
+#include "select.h"
+#include "uidialogs.h"
+#include "os/path.h"
+#include "stream/stringstream.h"
+#include "math/vector.h"
+
+#include "imgui.h"
+
+#include <algorithm>
+#include <vector>
+
+namespace
+{
+
+/// OK and Cancel buttons; Return accepts and Escape cancels while no entry is edited. eIDOK, eIDCANCEL or 0.
+int okCancel( const char* ok = "OK", const char* cancel = "Cancel" ){
+	ImGui::Spacing();
+	const float width = ImGui::GetFontSize() * 5;
+	int result = 0;
+	if ( ImGui::Button( ok, ImVec2( width, 0 ) ) )
+		result = eIDOK;
+	ImGui::SameLine();
+	if ( ImGui::Button( cancel, ImVec2( width, 0 ) ) )
+		result = eIDCANCEL;
+	if ( !ImGui::IsAnyItemActive() ) {
+		if ( ImGui::IsKeyPressed( ImGuiKey_Enter ) || ImGui::IsKeyPressed( ImGuiKey_KeypadEnter ) )
+			result = eIDOK;
+		else if ( ImGui::IsKeyPressed( ImGuiKey_Escape ) )
+			result = eIDCANCEL;
+	}
+	return result;
+}
+
+// ---- find / replace textures ---------------------------------------------------------------------------
+
+bool g_findShown = false;
+bool g_findFocus = false;
+char g_find[256];
+char g_replace[256];
+bool g_selectedOnly = false;
+bool g_findActive = true; ///< the find entry had the focus last: a texture clicked in the browser goes there
+
+void findShow(){
+	g_findShown = true;
+	g_findFocus = true;
+	UI_requestFrame();
+}
+
+void drawFindReplace(){
+	if ( !g_findShown )
+		return;
+	if ( std::exchange( g_findFocus, false ) )
+		ImGui::SetNextWindowFocus();
+	ImGui::SetNextWindowSize( ImVec2( 420, 0 ), ImGuiCond_FirstUseEver );
+	if ( ImGui::Begin( "Find / Replace Texture(s)", &g_findShown, ImGuiWindowFlags_NoDocking ) ) {
+		const float label = ImGui::CalcTextSize( "Replace:" ).x + ImGui::GetStyle().ItemSpacing.x;
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted( "Find:" );
+		ImGui::SameLine( label + ImGui::GetStyle().WindowPadding.x );
+		ImGui::SetNextItemWidth( -FLT_MIN );
+		ImGui::InputText( "##find", g_find, sizeof( g_find ) );
+		if ( ImGui::IsItemActivated() )
+			g_findActive = true;
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted( "Replace:" );
+		ImGui::SameLine( label + ImGui::GetStyle().WindowPadding.x );
+		ImGui::SetNextItemWidth( -FLT_MIN );
+		ImGui::InputTextWithHint( "##replace", "Empty = search mode", g_replace, sizeof( g_replace ) );
+		if ( ImGui::IsItemActivated() )
+			g_findActive = false;
+		ImGui::Checkbox( "Within selected brushes only", &g_selectedOnly );
+		if ( ImGui::Button( "Apply" ) ) {
+			UI_postCall( [find = CopiedString( g_find ), replace = CopiedString( g_replace ), selected = g_selectedOnly](){
+				FindReplaceTextures( StringStream<64>( "textures/", find.c_str() ),
+				                     StringStream<64>( "textures/", PathCleaned( replace.c_str() ) ), selected );
+			} );
+		}
+		if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
+			ImGui::SetTooltip( "A texture clicked in the texture browser goes to the last entry clicked" );
+		ImGui::SameLine();
+		if ( ImGui::Button( "Close" ) )
+			g_findShown = false;
+	}
+	ImGui::End();
+}
+
+// ---- arbitrary rotation and scale ----------------------------------------------------------------------
+
+struct TransformWindow
+{
+	const char* title;
+	float values[3];
+	float reset;       ///< the values when the window closes
+	float min, max;
+	bool shown = false;
+	bool focus = false;
+	void (*apply)( const float* );
+
+	void show(){
+		shown = true;
+		focus = true;
+		UI_requestFrame();
+	}
+	void close(){
+		shown = false;
+		std::fill( values, values + 3, reset );
+	}
+	void draw(){
+		if ( !shown )
+			return;
+		if ( std::exchange( focus, false ) )
+			ImGui::SetNextWindowFocus();
+		bool open = true;
+		if ( ImGui::Begin( title, &open, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoDocking ) ) {
+			static const char* const axes[] = { "X", "Y", "Z" };
+			ImGui::BeginGroup();
+			for ( int i = 0; i < 3; ++i ) {
+				ImGui::PushID( i );
+				ImGui::AlignTextToFramePadding();
+				ImGui::Text( "  %s  ", axes[i] );
+				ImGui::SameLine();
+				ImGui::SetNextItemWidth( ImGui::GetFontSize() * 10 );
+				if ( ImGui::InputFloat( "##value", &values[i], 1, 10, "%.6g" ) )
+					values[i] = std::clamp( values[i], min, max );
+				ImGui::PopID();
+			}
+			ImGui::EndGroup();
+			ImGui::SameLine();
+			ImGui::BeginGroup();
+			const float width = ImGui::GetFontSize() * 5;
+			const bool ok = ImGui::Button( "OK", ImVec2( width, 0 ) );
+			const bool cancel = ImGui::Button( "Cancel", ImVec2( width, 0 ) );
+			const bool applyNow = ImGui::Button( "Apply", ImVec2( width, 0 ) );
+			ImGui::EndGroup();
+			const bool focused = ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows );
+			const bool enter = focused && !ImGui::IsAnyItemActive() && ( ImGui::IsKeyPressed( ImGuiKey_Enter ) || ImGui::IsKeyPressed( ImGuiKey_KeypadEnter ) );
+			const bool escape = focused && !ImGui::IsAnyItemActive() && ImGui::IsKeyPressed( ImGuiKey_Escape );
+			if ( focused ) { // Return and Escape are this window's
+				Shortcuts_reserveKey( ImGuiKey_Enter );
+				Shortcuts_reserveKey( ImGuiKey_Escape );
+			}
+			if ( ok || applyNow || enter ) {
+				const std::array<float, 3> v{ values[0], values[1], values[2] };
+				UI_postCall( [this, v](){ apply( v.data() ); } );
+			}
+			if ( ok || enter )
+				shown = false; // the values stay, as in Qt
+			if ( cancel || escape )
+				close();
+		}
+		ImGui::End();
+		if ( !open )
+			close();
+	}
+};
+
+TransformWindow g_rotate{ "Arbitrary rotation", { 0, 0, 0 }, 0, -360, 360, false, false,
+	[]( const float* v ){ Select_RotateEulerXYZ( Vector3( v[0], v[1], v[2] ) ); } };
+TransformWindow g_scale{ "Arbitrary scale", { 1, 1, 1 }, 1, -32768, 32768, false, false,
+	[]( const float* v ){ Select_ScaleUndoable( v[0], v[1], v[2] ); } };
+
+bool g_dontDoLightIntensityDlg = false;
+
+} // namespace
+
+// ---- the core's hooks ----------------------------------------------------------------------------------
+
+void FindTextureDialog_Construct(){
+	GlobalCommands_insert( "FindReplaceTextures", makeCallbackF( findShow ) );
+}
+void FindTextureDialog_Destroy(){
+}
+bool FindTextureDialog_isOpen(){
+	return g_findShown;
+}
+void FindTextureDialog_selectTexture( const char* name ){
+	if ( !g_findShown || !string_equal_prefix( name, "textures/" ) )
+		return;
+	char* target = g_findActive ? g_find : g_replace;
+	strncpy( target, name + strlen( "textures/" ), sizeof( g_find ) - 1 );
+	UI_requestFrame();
+}
+
+void DoRotateDlg(){
+	g_rotate.show();
+}
+void DoScaleDlg(){
+	g_scale.show();
+}
+
+void DoFind(){
+	int entity, brush;
+	GetSelectionIndex( &entity, &brush );
+	const int ret = UI_dialog( "Find Entity/Brush", 280, 140, [&entity, &brush](){
+		const auto row = []( const char* label, int& value, bool focus ){
+			ImGui::AlignTextToFramePadding();
+			ImGui::TextUnformatted( label );
+			ImGui::SameLine( ImGui::GetFontSize() * 7 );
+			if ( focus && ImGui::IsWindowAppearing() )
+				ImGui::SetKeyboardFocusHere();
+			ImGui::SetNextItemWidth( ImGui::GetFontSize() * 8 );
+			ImGui::PushID( label );
+			ImGui::InputInt( "##value", &value, 0 );
+			ImGui::PopID();
+			value = std::clamp( value, 0, 999999 );
+		};
+		row( "Entity number", entity, true );
+		row( "Brush number", brush, false );
+		return okCancel( "Find", "Close" );
+	}, eIDCANCEL );
+	if ( ret == eIDOK )
+		SelectBrush( entity, brush );
+}
+
+void DoMapInfo(){
+	EntityBreakdown entitymap;
+	Scene_EntityBreakdown( entitymap );
+	std::vector<std::pair<CopiedString, std::size_t>> entities( entitymap.begin(), entitymap.end() );
+	int entsIngame = 0, groupents = 0, groupentsIngame = 0;
+	Scene_CountStuff( entsIngame, groupents, groupentsIngame );
+	const int counts[] = { int( g_brushCount.get() ), int( g_patchCount.get() ), int( g_entityCount.get() ),
+	                       entsIngame, groupents, groupentsIngame };
+
+	UI_dialog( "Map Info", 420, 480, [&](){
+		static const char* const labels[] = { "Total Brushes:", "Total Patches:", "Total Entities:",
+		                                      "Ingame Entities:", "Group Entities:", "Ingame Group Entities:" };
+		if ( ImGui::BeginTable( "##counts", 4 ) ) {
+			for ( int row = 0; row < 3; ++row ) {
+				for ( int column = 0; column < 2; ++column ) {
+					const int i = column * 3 + row;
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted( labels[i] );
+					ImGui::TableNextColumn();
+					ImGui::Text( "%d", counts[i] );
+				}
+			}
+			ImGui::EndTable();
+		}
+		ImGui::SeparatorText( "Entity breakdown" );
+		if ( ImGui::BeginTable( "##entities", 2, ImGuiTableFlags_Sortable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersOuter,
+		                        ImVec2( 0, -ImGui::GetFrameHeightWithSpacing() ) ) ) {
+			ImGui::TableSetupScrollFreeze( 0, 1 );
+			ImGui::TableSetupColumn( "Entity", ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_WidthStretch );
+			ImGui::TableSetupColumn( "Count", ImGuiTableColumnFlags_WidthFixed );
+			ImGui::TableHeadersRow();
+			if ( ImGuiTableSortSpecs* sort = ImGui::TableGetSortSpecs(); sort != nullptr && sort->SpecsDirty && sort->SpecsCount > 0 ) {
+				const ImGuiTableColumnSortSpecs spec = sort->Specs[0];
+				std::ranges::sort( entities, [spec]( const auto& a, const auto& b ){
+					const bool less = spec.ColumnIndex == 0 ? string_less( a.first.c_str(), b.first.c_str() ) : a.second < b.second;
+					const bool greater = spec.ColumnIndex == 0 ? string_less( b.first.c_str(), a.first.c_str() ) : b.second < a.second;
+					return spec.SortDirection == ImGuiSortDirection_Ascending ? less : greater;
+				} );
+				sort->SpecsDirty = false;
+			}
+			for ( const auto& [name, count] : entities ) {
+				ImGui::TableNextColumn();
+				ImGui::TextUnformatted( name.c_str() );
+				ImGui::TableNextColumn();
+				ImGui::Text( "%zu", count );
+			}
+			ImGui::EndTable();
+		}
+		const bool close = ImGui::Button( "Close", ImVec2( ImGui::GetFontSize() * 5, 0 ) )
+		                || ( !ImGui::IsAnyItemActive() && ( ImGui::IsKeyPressed( ImGuiKey_Escape ) || ImGui::IsKeyPressed( ImGuiKey_Enter ) ) );
+		return close ? int( eIDOK ) : 0;
+	}, eIDOK );
+}
+
+bool DoLightIntensityDlg( int *intensity ){
+	if ( g_dontDoLightIntensityDlg )
+		return true;
+	int value = *intensity;
+	const int ret = UI_dialog( "Set Light intensity", 320, 170, [&value](){
+		ImGui::TextUnformatted( "Tip: ESC for default, ENTER to validate" );
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted( "Intensity:" );
+		ImGui::SameLine();
+		if ( ImGui::IsWindowAppearing() )
+			ImGui::SetKeyboardFocusHere();
+		ImGui::SetNextItemWidth( ImGui::GetFontSize() * 8 );
+		ImGui::InputInt( "##intensity", &value );
+		value = std::clamp( value, -99999, 99999 );
+		ImGui::Checkbox( "Don't show this dialog until restart", &g_dontDoLightIntensityDlg );
+		return okCancel();
+	}, eIDCANCEL );
+	if ( ret != eIDOK )
+		return false;
+	*intensity = value;
+	return true;
+}
+
+void ToolDialogs_draw(){
+	drawFindReplace();
+	g_rotate.draw();
+	g_scale.draw();
+}

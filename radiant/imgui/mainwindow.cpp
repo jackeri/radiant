@@ -614,6 +614,7 @@ void MainWindow_draw(){
 		FeedbackWindow_draw();
 		SurfaceInspector_draw();
 		LayersWindow_draw();
+		ToolDialogs_draw();
 	}
 	Console_draw();
 

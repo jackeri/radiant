@@ -50,6 +50,8 @@ void Shortcuts_frame();
 void Shortcuts_releaseAll();
 /// a panel takes \p key (an ImGuiKey) in this frame: it is no shortcut in the next frame
 void Shortcuts_reserveKey( int key );
+/// the key pressed in this frame with the modifiers held; invalid if none (modifier keys alone are none)
+class Shortcut Shortcuts_pressed();
 
 // texturebrowser.cpp
 /// the texture browser window: made after the views, destroyed before them
@@ -80,6 +82,10 @@ const char* UI_folderDialog( const char* title, const char* path );
 // layers.cpp
 /// the layers window while shown, and the "move to layer" menu (Shift+Q)
 void LayersWindow_draw();
+
+// tooldialogs.cpp
+/// the tool windows: find / replace textures, arbitrary rotation and scale
+void ToolDialogs_draw();
 
 // entitylist.cpp
 /// the entity list window, while shown (EntityList_toggleShown)

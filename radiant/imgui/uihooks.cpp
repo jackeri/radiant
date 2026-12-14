@@ -90,7 +90,6 @@ void XYWnd::OnContextMenu(){
 
 // ---- commands and shortcuts (step 4) -------------------------------------------------------------------
 
-void DoCommandListDlg(){ notYet( "Shortcuts dialog" ); }
 void PluginsMenu_populate(){
 }
 void PluginsMenu_clear(){
@@ -105,24 +104,16 @@ void PluginToolbar_clear(){
 void PluginAPI_setDialogs( _QERFuncTable_1& table ){
 	// plugins (Qt) are not loaded by the ImGui editor
 }
-bool DoLightIntensityDlg( int *intensity ){
-	notYet( "Light intensity dialog" );
-	return false;
-}
 void DoShaderInfoDlg( const char* name, const char* filename, const char* title ){
 	ui_messageBox( StringStream( "The selected shader\n", name, "\nis located in file\n", filename ), title );
 }
 void DoShaderView( const char *shaderFileName, const char *shaderName, bool external_editor ){ notYet( "Shader view" ); }
 void DoInstallDevFilesDlg( const char *enginePath ){ notYet( "Install dev files dialog" ); }
-void DoMapInfo(){ notYet( "Map info" ); }
 bool OpenGLFont_dialog( const char* font, const int size, CopiedString &newfont, int &newsize ){
 	notYet( "OpenGL font dialog" );
 	return false;
 }
 void CSG_Tool(){ notYet( "CSG tool" ); }
-void DoRotateDlg(){ notYet( "Rotate dialog" ); }
-void DoScaleDlg(){ notYet( "Scale dialog" ); }
-void DoFind(){ notYet( "Find brush" ); }
 CopiedString g_TextEditor_editorCommand;
 
 // ---- preferences ---------------------------------------------------------------------------------------
@@ -147,15 +138,6 @@ void ModelBrowser_treeChanged( const ModelFS& root ){
 void GroupDialog_Construct(){
 }
 void GroupDialog_Destroy(){
-}
-void FindTextureDialog_Construct(){
-}
-void FindTextureDialog_Destroy(){
-}
-bool FindTextureDialog_isOpen(){
-	return false;
-}
-void FindTextureDialog_selectTexture( const char* name ){
 }
 
 // ---- clipboard -----------------------------------------------------------------------------------------

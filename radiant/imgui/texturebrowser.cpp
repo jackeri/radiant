@@ -308,6 +308,11 @@ void drawLeftPane(){
 		MenuTree_runAfterFrame( GlobalCommands_find( "RefreshShaders" ).m_callback );
 	if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
 		ImGui::SetTooltip( "Flush & Reload Shaders" );
+	ImGui::SameLine();
+	if ( ImGui::Button( "Find" ) )
+		MenuTree_runAfterFrame( GlobalCommands_find( "FindReplaceTextures" ).m_callback );
+	if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
+		ImGui::SetTooltip( "Find / Replace..." );
 
 	// filter: the match mode button, then the entry
 	if ( ImGui::Button( g_TextureBrowser_filter_searchFromStart ? "^" : "*" ) )

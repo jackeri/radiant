@@ -242,6 +242,14 @@ Done:
   Ctrl+Q expands the selection to its layers. The operations moved without UI to `layerops.h/.cpp`,
   used by the Qt window too. Difference: drag and drop only re-parents (onto a layer: last sub layer;
   below the list: last top layer), Qt also reorders among siblings. Layers can be collapsed.
+- Tool dialogs (`radiant/imgui/tooldialogs.cpp`): Find / Replace textures (window; "Find" button in the
+  texture browser; a texture clicked in the browser goes to the entry clicked last), arbitrary rotation
+  and scale (windows: Apply keeps them, OK closes them, Return/Escape while focused), and the modal Find
+  Entity/Brush, Map Info (sortable entity breakdown) and light intensity dialogs. No texture name
+  completion in Find / Replace.
+- Shortcuts dialog (`radiant/imgui/commandlist.cpp`, Help > Shortcuts...): filter by name or keys, Edit or
+  double click takes the next key pressed (any key, Escape too; Stop cancels), Clear, Reset, Reset All,
+  conflict question as in Qt; changed keys are marked "*" (Qt: an icon). Writes commandlist.txt as Qt.
 - Dialogs stack: a dialog's contents can open another one with UI_postCall (posted calls run in the
   dialog loop; ImGui modal popups are drawn nested). SIGTERM cancels open dialogs, then quits.
 

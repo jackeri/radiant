@@ -146,6 +146,22 @@ void Shortcuts_reserveKey( int key ){
 	g_reservedNow.insert( ImGuiKey( key ) );
 }
 
+Shortcut Shortcuts_pressed(){
+	const ImGuiIO& io = ImGui::GetIO();
+	for ( const KeyMapping& mapping : keyMappings() ) {
+		if ( !ImGui::IsKeyPressed( mapping.imgui, false ) )
+			continue;
+		unsigned int modifiers = 0;
+		if ( io.KeyCtrl ) modifiers |= Shortcut::Ctrl;
+		if ( io.KeyAlt ) modifiers |= Shortcut::Alt;
+		if ( io.KeyShift ) modifiers |= Shortcut::Shift;
+		if ( io.KeySuper ) modifiers |= Shortcut::Meta;
+		if ( mapping.keypad ) modifiers |= Shortcut::Keypad;
+		return Shortcut( mapping.key, modifiers );
+	}
+	return {};
+}
+
 void Shortcuts_frame(){
 	const ImGuiIO& io = ImGui::GetIO();
 	g_reservedKeys = std::exchange( g_reservedNow, {} );
