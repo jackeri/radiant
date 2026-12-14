@@ -58,6 +58,8 @@ void Toolbar_iconsChanged();
 /// A button showing \p icon (an .svg of the bitmaps folders, by name) \p size logical pixels square, in the
 /// pressed colour when \p selected; a text button showing \p fallback if there is no such icon.
 bool UI_iconButton( const char* id, const char* icon, float size, bool selected, const char* fallback );
+/// \p icon (as UI_iconButton's) \p size logical pixels square; returns false (and draws nothing) if there is none
+bool UI_icon( const char* icon, float size );
 
 // theme.cpp
 /// sets ImGui's colours of the chosen GUI theme

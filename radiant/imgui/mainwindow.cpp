@@ -683,17 +683,58 @@ ESaveChanges ui_saveChangesDialog( const char* title, const char* text ){
 
 // ---- main window ---------------------------------------------------------------------------------------
 
+/// The fields as Qt's status bar: the command, the position and the texture share the free width (cut
+/// with "..." when too long); the brush, patch and entity counts with their icons and the grid field have
+/// their own width.
 static void StatusBar_draw(){
 	const float height = ImGui::GetFrameHeight();
 	if ( ImGui::BeginViewportSideBar( "##statusbar", ImGui::GetMainViewport(), ImGuiDir_Down, height,
 	                                  ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_MenuBar ) ) {
 		if ( ImGui::BeginMenuBar() ) {
-			for ( int i = 0; i < c_status__count; ++i ) {
-				if ( string_empty( g_statusText[i].c_str() ) )
-					continue;
-				ImGui::TextUnformatted( g_statusText[i].c_str() );
-				ImGui::SameLine( 0, ImGui::GetFontSize() * 2.f );
+			const ImGuiStyle& style = ImGui::GetStyle();
+			const float gap = ImGui::GetFontSize();
+			const float iconSize = std::round( ImGui::GetFontSize() );
+			const float countWidth = ImGui::CalcTextSize( "99999" ).x;
+			const float countsWidth = 3 * ( iconSize + style.ItemInnerSpacing.x + countWidth ) + 2 * style.ItemSpacing.x;
+			const float gridWidth = ImGui::CalcTextSize( g_statusText[c_status_grid].c_str() ).x;
+			const float left = ImGui::GetCursorScreenPos().x;
+			const float right = ImGui::GetWindowPos().x + ImGui::GetWindowWidth() - style.WindowPadding.x;
+			const float stretch = std::max( 0.f, ( right - left - countsWidth - gridWidth - 4 * gap ) / 3 );
+			const float y = ImGui::GetCursorScreenPos().y;
+			const ImVec2 textPadding( 0, ( ImGui::GetFrameHeight() - ImGui::GetTextLineHeight() ) / 2 ); // menu bar text: centred
+			float x = left;
+			const auto field = [&]( int status, float width ){ // text cut to the width
+				const char* text = g_statusText[status].c_str();
+				const ImVec2 min( x, y + textPadding.y ), max( x + width, y + ImGui::GetFrameHeight() );
+				ImGui::RenderTextEllipsis( ImGui::GetWindowDrawList(), min, max, max.x, text, nullptr, nullptr );
+				if ( ImGui::IsMouseHoveringRect( min, max ) && ImGui::CalcTextSize( text ).x > width && ImGui::IsWindowHovered() )
+					ImGui::SetTooltip( "%s", text );
+				x += width + gap;
+			};
+			field( c_status_command, stretch );
+			field( c_status_position, stretch );
+			// the counts with their pictures
+			ImGui::SetCursorScreenPos( ImVec2( x, y ) );
+			const char* icons[3] = { "status_brush", "status_patch", "status_entity" };
+			for ( int i = 0; i < 3; ++i ) {
+				if ( i != 0 )
+					ImGui::SameLine();
+				ImGui::BeginGroup();
+				ImGui::SetCursorScreenPos( ImVec2( ImGui::GetCursorScreenPos().x, y + ( ImGui::GetFrameHeight() - iconSize ) / 2 ) );
+				if ( !UI_icon( icons[i], iconSize ) )
+					ImGui::Dummy( ImVec2( iconSize, iconSize ) );
+				ImGui::SameLine( 0, style.ItemInnerSpacing.x );
+				ImGui::SetCursorScreenPos( ImVec2( ImGui::GetCursorScreenPos().x, y + textPadding.y ) );
+				ImGui::TextUnformatted( g_statusText[c_status_brushcount + i].c_str() );
+				ImGui::SameLine( 0, 0 );
+				ImGui::Dummy( ImVec2( std::max( 0.f, countWidth - ImGui::CalcTextSize( g_statusText[c_status_brushcount + i].c_str() ).x ), 1 ) );
+				ImGui::EndGroup();
 			}
+			x += countsWidth + gap;
+			field( c_status_texture, stretch );
+			field( c_status_grid, gridWidth );
+			if ( ImGui::IsMouseHoveringRect( ImVec2( x - gap - gridWidth, y ), ImVec2( x - gap, y + height ) ) && ImGui::IsWindowHovered() )
+				ImGui::SetTooltip( "G: Grid size\nF: map Format\nC: camera Clip distance\nL: texture Lock" );
 			ImGui::EndMenuBar();
 		}
 	}

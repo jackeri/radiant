@@ -281,6 +281,9 @@ Done:
   directive's page of `docs/shaderManual`. The cursor does not blink (frames are drawn on events).
 - Install Map Developer's Files (`tooldialogs.cpp`): file list, .description, overwrite and failure
   questions as in Qt; no progress check marks (the copy runs in one go).
+- Status bar (`mainwindow.cpp`): Qt's fields: the command, position and texture share the free width
+  (cut with "..." and shown whole in a tooltip when too long), the brush, patch and entity counts with
+  their pictures and the grid field (with Qt's G/F/C/L tooltip) have their own width.
 - Console (`mainwindow.cpp`): warnings and errors coloured as Qt; its menu has Copy, Copy All, Select
   All and Clear as Qt's. Selection is by whole lines (Qt: by characters): click, Shift+click, drag;
   Cmd+C / Cmd+A while the console has the focus and lines are selected (else they stay the editor's

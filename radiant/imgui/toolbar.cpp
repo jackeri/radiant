@@ -247,6 +247,13 @@ bool UI_iconButton( const char* id, const char* icon, float size, bool selected,
 	return clicked;
 }
 
+bool UI_icon( const char* icon, float size ){
+	const GLuint texture = Icon_texture( icon, int( std::ceil( size * ImGui::GetIO().DisplayFramebufferScale.x ) ) );
+	if ( texture != 0 )
+		ImGui::Image( ImTextureRef( ImTextureID( texture ) ), ImVec2( size, size ) );
+	return texture != 0;
+}
+
 void Toolbar_iconsChanged(){
 	for ( auto& [name, icon] : g_icons )
 		if ( icon.texture != 0 )
