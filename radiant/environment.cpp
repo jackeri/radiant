@@ -29,6 +29,9 @@
 #include "os/file.h"
 #include "commandlib.h"
 
+#include <filesystem>
+#include <string>
+
 int g_argc;
 const char** g_argv;
 
@@ -199,7 +202,9 @@ CopiedString g_openMapByCmd;
 void cmdMap(){
 	for ( int i = 1; i < g_argc; ++i )
 		if( path_extension_is( g_argv[i], "map" ) ){
-			g_openMapByCmd = StringStream( PathCleaned( g_argv[i] ) );
+			std::error_code err; // a path relative to the working folder: made absolute (maps must be)
+			const std::string path = std::filesystem::absolute( g_argv[i], err ).string();
+			g_openMapByCmd = StringStream( PathCleaned( err ? g_argv[i] : path.c_str() ) );
 			return;
 		}
 }
@@ -209,6 +214,7 @@ void cmdMap(){
 #include <cstdlib>
 #include <pwd.h>
 #include <unistd.h>
+#include <string_view>
 
 #include <glib.h>
 
@@ -220,8 +226,18 @@ const char* LINK_NAME =
 #endif
     ;
 
+#if defined( __APPLE__ )
+#include <mach-o/dyld.h>
+#endif
+
 /// brief Returns the filename of the executable belonging to the current process, or empty string, if not found.
 const char* getexename( char *buf ){
+#if defined( __APPLE__ ) // no /proc on macOS
+	char path[PATH_MAX];
+	uint32_t size = sizeof( path );
+	if ( _NSGetExecutablePath( path, &size ) == 0 && realpath( path, buf ) != 0 )
+		return buf;
+#endif
 	/* Now read the symbolic link */
 	const int ret = readlink( LINK_NAME, buf, PATH_MAX );
 
@@ -257,6 +273,15 @@ void environment_init( int argc, char* argv[] ){
 		// NOTE: we build app path with a trailing '/'
 		// it's a general convention in Radiant to have the slash at the end of directories
 		app_path = PathFilenameless( real );
+#if defined( __APPLE__ )
+		// an application bundle (radiant-imgui.app/Contents/MacOS/): the data files are next to the bundle
+		const std::string_view path( app_path.c_str() );
+		constexpr std::string_view bundleTail = ".app/Contents/MacOS/";
+		if ( path.size() > bundleTail.size() && path.ends_with( bundleTail ) ) {
+			const std::string_view bundle = path.substr( 0, path.size() - bundleTail.size() + 4 ); // ".../X.app"
+			app_path = StringStream( StringRange( bundle.data(), bundle.data() + bundle.rfind( '/' ) + 1 ) );
+		}
+#endif
 	}
 
 	if ( !portable_app_setup() ) {

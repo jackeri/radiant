@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Info.plist of radiant-imgui.app, filled in by CMake (configure_file). -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>NetRadiant-Custom</string>
+	<key>CFBundleName</key>
+	<string>NetRadiant-Custom</string>
+	<key>CFBundleExecutable</key>
+	<string>radiant-imgui</string>
+	<key>CFBundleIconFile</key>
+	<string>radiant.icns</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.radiant-imgui.editor</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>@RADIANT_VERSION_NUMBER@</string>
+	<key>CFBundleVersion</key>
+	<string>@RADIANT_VERSION@</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>@CMAKE_OSX_DEPLOYMENT_TARGET_OR_DEFAULT@</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
+	<true/>
+</dict>
+</plist>

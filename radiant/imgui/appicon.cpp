@@ -1,9 +1,8 @@
 /*
-   The application icon: the largest PNG picture of bitmaps/radiant.ico, the icon Qt's editor sets
-   (QApplication::setWindowIcon). On macOS GLFW cannot set it (glfwSetWindowIcon does nothing there; the
-   Dock shows a bundle's icon, or the terminal's for a bare executable), so it goes to AppKit's
-   -[NSApplication setApplicationIconImage:] through the Objective-C runtime, as Qt does. Elsewhere it is
-   the window's icon (glfwSetWindowIcon), decoded with stb_image.
+   The windows' icon: the largest PNG picture of bitmaps/radiant.ico, the icon Qt's editor sets
+   (QApplication::setWindowIcon), decoded with stb_image (glfwSetWindowIcon). On macOS the application
+   bundle's icon (radiant-imgui.app, Info.plist) is the Dock's and windows have none: nothing to do.
+   On Windows the executable carries the icon too (radiant-imgui.rc, also the default of GLFW's windows).
 
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
@@ -21,10 +20,7 @@
 #include <iterator>
 #include <string>
 
-#ifdef __APPLE__
-#include <objc/message.h>
-#include <objc/runtime.h>
-#else
+#ifndef __APPLE__
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
 #define STBI_NO_STDIO
@@ -36,6 +32,13 @@
 #include "stb/stb_image.h"
 #pragma GCC diagnostic pop
 #endif
+
+#ifdef __APPLE__
+
+void AppIcon_set( GLFWwindow* ){
+}
+
+#else
 
 namespace
 {
@@ -70,23 +73,6 @@ void AppIcon_set( GLFWwindow* window ){
 		fprintf( stderr, "no application icon (bitmaps/radiant.ico)\n" );
 		return;
 	}
-#ifdef __APPLE__
-	// [NSApp setApplicationIconImage:[[NSImage alloc] initWithData:[NSData dataWithBytes:length:]]]
-	using Id = id;
-	const auto send = []<typename R = Id, typename... Args>( Id receiver, const char* selector, Args... args ){
-		return reinterpret_cast<R ( * )( Id, SEL, Args... )>( objc_msgSend )( receiver, sel_registerName( selector ), args... );
-	};
-	const Id data = send( reinterpret_cast<Id>( objc_getClass( "NSData" ) ), "dataWithBytes:length:", static_cast<const void*>( png.data() ), static_cast<unsigned long>( png.size() ) );
-	const Id image = send( send( reinterpret_cast<Id>( objc_getClass( "NSImage" ) ), "alloc" ), "initWithData:", data );
-	if ( image == nullptr ) {
-		fprintf( stderr, "the application icon could not be read\n" );
-		return;
-	}
-	const Id app = send( reinterpret_cast<Id>( objc_getClass( "NSApplication" ) ), "sharedApplication" );
-	send.operator()<void>( app, "setApplicationIconImage:", image );
-	send.operator()<void>( image, "release" ); // the application keeps its own reference
-	(void)window;
-#else
 	int width, height, channels;
 	unsigned char* pixels = stbi_load_from_memory( reinterpret_cast<const stbi_uc*>( png.data() ), int( png.size() ), &width, &height, &channels, 4 );
 	if ( pixels == nullptr ) {
@@ -96,5 +82,6 @@ void AppIcon_set( GLFWwindow* window ){
 	const GLFWimage image{ width, height, pixels };
 	glfwSetWindowIcon( window, 1, &image );
 	stbi_image_free( pixels );
-#endif
 }
+
+#endif

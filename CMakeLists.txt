@@ -198,8 +198,35 @@ if(glfw3_FOUND)
 		radiant/imgui/shortcuts.cpp radiant/imgui/surfaceinspector.cpp radiant/imgui/texteditor.cpp radiant/imgui/theme.cpp radiant/imgui/toolbar.cpp radiant/imgui/tooldialogs.cpp radiant/imgui/texturebrowser.cpp radiant/imgui/uihooks.cpp)
 	target_include_directories(radiant-imgui PRIVATE ${CMAKE_SOURCE_DIR}/radiant)
 	target_link_libraries(radiant-imgui PRIVATE radiantcore imgui)
-	if(APPLE) # the Dock icon is set through AppKit (appicon.cpp)
-		target_link_libraries(radiant-imgui PRIVATE "-framework AppKit" objc)
+	set(RADIANT_ICO ${CMAKE_SOURCE_DIR}/setup/data/tools/bitmaps/radiant.ico)
+	if(APPLE)
+		# build/install/radiant-imgui.app: the executable, Info.plist and the icon; the data files stay next
+		# to the bundle (the editor's app path is the bundle's folder, see environment.cpp)
+		set(RADIANT_ICNS ${CMAKE_BINARY_DIR}/radiant.icns)
+		add_custom_command(OUTPUT ${RADIANT_ICNS}
+			COMMAND ${CMAKE_COMMAND} -DICO=${RADIANT_ICO} -DICNS=${RADIANT_ICNS} -DWORK=${CMAKE_BINARY_DIR}/icns
+			        -P ${CMAKE_SOURCE_DIR}/setup/macos/icns.cmake
+			DEPENDS ${RADIANT_ICO} ${CMAKE_SOURCE_DIR}/setup/macos/icns.cmake
+			COMMENT "Making radiant.icns")
+		target_sources(radiant-imgui PRIVATE ${RADIANT_ICNS})
+		set_source_files_properties(${RADIANT_ICNS} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+		if(CMAKE_OSX_DEPLOYMENT_TARGET)
+			set(CMAKE_OSX_DEPLOYMENT_TARGET_OR_DEFAULT ${CMAKE_OSX_DEPLOYMENT_TARGET})
+		else()
+			set(CMAKE_OSX_DEPLOYMENT_TARGET_OR_DEFAULT 11.0)
+		endif()
+		configure_file(${CMAKE_SOURCE_DIR}/setup/macos/Info.plist.in ${CMAKE_BINARY_DIR}/radiant-imgui.Info.plist @ONLY)
+		set_target_properties(radiant-imgui PROPERTIES
+			MACOSX_BUNDLE TRUE
+			MACOSX_BUNDLE_INFO_PLIST ${CMAKE_BINARY_DIR}/radiant-imgui.Info.plist)
+	elseif(WIN32)
+		# a Windows (GUI subsystem) program, without a console window, with the icon
+		configure_file(${CMAKE_SOURCE_DIR}/setup/windows/radiant-imgui.rc.in ${CMAKE_BINARY_DIR}/radiant-imgui.rc @ONLY)
+		target_sources(radiant-imgui PRIVATE ${CMAKE_BINARY_DIR}/radiant-imgui.rc)
+		set_target_properties(radiant-imgui PROPERTIES WIN32_EXECUTABLE TRUE)
+		if(MSVC) # keep main() as the entry point (MinGW's -mwindows does by itself)
+			target_link_options(radiant-imgui PRIVATE /ENTRY:mainCRTStartup)
+		endif()
 	endif()
 else()
 	message(STATUS "GLFW not found: radiant-imgui is not built")

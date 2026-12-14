@@ -87,6 +87,9 @@ void runPostedCalls(){
 
 bool createWindow(){
 	glfwSetErrorCallback( glfwError );
+#ifdef GLFW_COCOA_CHDIR_RESOURCES
+	glfwInitHint( GLFW_COCOA_CHDIR_RESOURCES, GLFW_FALSE ); // in the bundle: keep the working folder (relative map paths)
+#endif
 	if ( !glfwInit() ) {
 		return false;
 	}

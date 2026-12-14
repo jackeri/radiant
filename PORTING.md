@@ -348,10 +348,20 @@ directly through it if a dialog needs more.
 - GUI themes (`radiant/imgui/theme.cpp`, Misc > Theming > GUI Theme): ImGui's Dark (default), Light and
   Classic styles, kept in the preference `ImGuiTheme` (not Qt's `GUITheme`: Qt's seven themes are style
   sheets). `Menu::addCallback` gained a check state for the menu's radio items.
-- Application icon (`radiant/imgui/appicon.cpp`): the largest PNG of `bitmaps/radiant.ico`, as Qt's. On
-  macOS it is set as the Dock icon through AppKit (`setApplicationIconImage`, called through the
-  Objective-C runtime; links AppKit), since GLFW cannot set it and a bare executable otherwise shows
-  the terminal's icon; elsewhere it is the window icon (`glfwSetWindowIcon`, decoded with stb_image).
+- Application packaging and icon. macOS: `radiant-imgui.app` (CMake `MACOSX_BUNDLE`; `setup/macos/`:
+  the `Info.plist` template and `icns.cmake`, which makes `radiant.icns` from `bitmaps/radiant.ico` with
+  the system's `sips` and `iconutil` at build time). The bundle holds only the executable, Info.plist
+  and the icon: the data files stay next to it in `build/install/`, and the core's app path is the
+  bundle's folder (`environment.cpp`, which now finds the executable with `_NSGetExecutablePath`; it read
+  a missing `/proc/curproc/file` and fell back to argv[0]). GLFW keeps the working folder
+  (`GLFW_COCOA_CHDIR_RESOURCES` off). Maps opened from Finder (open-document events) are not handled:
+  the bundle declares no document types. Windows: `radiant-imgui.exe` is a GUI program
+  (`WIN32_EXECUTABLE`; MSVC links with `/ENTRY:mainCRTStartup` to keep `main`) with the icon as resource
+  `GLFW_ICON` (`setup/windows/radiant-imgui.rc.in`), which GLFW's windows take too; not built or tested
+  here (no Windows machine). Linux: the window icon from `bitmaps/radiant.ico` (`radiant/imgui/appicon.cpp`,
+  `glfwSetWindowIcon`, decoded with stb_image).
+- A map path on the command line is made absolute (both editors): a relative one was refused ("map path
+  is not fully qualified").
 - Clipper cursor: in clipper mode the pointer is a hand over the camera and the 2D view, as Qt.
 - Wait window (`mainwindow.cpp`): during long operations (loading and saving maps and models, changing
   the game or engine path...) a small window shows the title and the message, centred, as Qt's. The
