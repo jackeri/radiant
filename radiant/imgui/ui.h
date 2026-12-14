@@ -43,6 +43,10 @@ void MainMenu_draw();
 /// shortcut as shown in menus ("Cmd+S" on macOS)
 std::string Shortcut_displayText( const class Shortcut& shortcut );
 
+// appicon.cpp
+/// the application's icon (Dock icon on macOS, window icon elsewhere), from bitmaps/radiant.ico as Qt's
+void AppIcon_set( struct GLFWwindow* window );
+
 // main.cpp
 /// ImGui's monospace font (the text editor)
 struct ImFont* UI_monospaceFont();

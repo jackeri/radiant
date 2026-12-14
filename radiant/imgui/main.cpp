@@ -99,6 +99,7 @@ bool createWindow(){
 	}
 	glfwMakeContextCurrent( g_window );
 	glfwSwapInterval( 1 );
+	AppIcon_set( g_window );
 
 	const int missing = g_glFunctions.load(
 		[]( const char* name ) -> void* {

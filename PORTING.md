@@ -348,6 +348,10 @@ directly through it if a dialog needs more.
 - GUI themes (`radiant/imgui/theme.cpp`, Misc > Theming > GUI Theme): ImGui's Dark (default), Light and
   Classic styles, kept in the preference `ImGuiTheme` (not Qt's `GUITheme`: Qt's seven themes are style
   sheets). `Menu::addCallback` gained a check state for the menu's radio items.
+- Application icon (`radiant/imgui/appicon.cpp`): the largest PNG of `bitmaps/radiant.ico`, as Qt's. On
+  macOS it is set as the Dock icon through AppKit (`setApplicationIconImage`, called through the
+  Objective-C runtime; links AppKit), since GLFW cannot set it and a bare executable otherwise shows
+  the terminal's icon; elsewhere it is the window icon (`glfwSetWindowIcon`, decoded with stb_image).
 - Clipper cursor: in clipper mode the pointer is a hand over the camera and the 2D view, as Qt.
 - Wait window (`mainwindow.cpp`): during long operations (loading and saving maps and models, changing
   the game or engine path...) a small window shows the title and the message, centred, as Qt's. The
