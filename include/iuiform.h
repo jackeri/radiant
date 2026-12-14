@@ -77,6 +77,11 @@ public:
 	virtual bool colour( const char* label, Vector3& value ) = 0;
 	/// a list of \p rows rows; \p selected is the selected index, -1 for none
 	virtual bool list( const char* label, int& selected, const std::vector<CopiedString>& items, int rows ) = 0;
+	/// a table of \p rows (cells as text) under the headers \p columns, \p visibleRows high; a click on a
+	/// header sorts by that column (numbers as numbers), first by \p sortColumn; a click on a row or the
+	/// Up / Down keys select it: \p selected is its index in \p rows, -1 for none; true when it changed
+	virtual bool table( const char* label, const std::vector<CopiedString>& columns, const std::vector<std::vector<CopiedString>>& rows,
+	                    int& selected, int visibleRows, int sortColumn = 0, bool sortDescending = false ) = 0;
 	/// OK and Cancel buttons (Return and Escape do the same): eIDOK, eIDCANCEL or 0 (EMessageBoxReturn)
 	virtual int okCancel( const char* ok = "OK", const char* cancel = "Cancel" ) = 0;
 
@@ -91,6 +96,6 @@ public:
 /// window returns eIDCANCEL. Not from inside a draw function (use UIForm::post).
 typedef int ( *PFN_QERAPP_FORMDIALOG )( const char* title, const std::function<int( UIForm& )>& draw );
 /// Shows the window \p id (title \p title) drawn by \p draw until it returns false or the user closes it;
-/// the plugin's values persist, so it can be shown again. Showing it while shown brings it to the front
-/// with the new \p draw.
-typedef void ( *PFN_QERAPP_FORMWINDOW )( const char* id, const char* title, const std::function<bool( UIForm& )>& draw );
+/// then \p closed is called (if set; after the frame). The plugin's values persist, so it can be shown
+/// again. Showing it while shown brings it to the front with the new \p draw and \p closed.
+typedef void ( *PFN_QERAPP_FORMWINDOW )( const char* id, const char* title, const std::function<bool( UIForm& )>& draw, const std::function<void()>& closed );

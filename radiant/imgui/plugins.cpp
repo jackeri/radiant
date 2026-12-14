@@ -235,6 +235,105 @@ public:
 		}
 		return changed;
 	}
+	bool table( const char* label, const std::vector<CopiedString>& columns, const std::vector<std::vector<CopiedString>>& rows,
+	            int& selected, int visibleRows, int sortColumn, bool sortDescending ) override {
+		const int columnCount = int( columns.size() );
+		if ( columnCount == 0 )
+			return false;
+		const float width = m_nextWidth != 0 ? m_nextWidth * ImGui::GetFontSize() : 0;
+		m_nextWidth = 0;
+		const float height = ( visibleRows + 1 ) * ImGui::GetTextLineHeightWithSpacing() + ImGui::GetStyle().CellPadding.y * 2;
+		if ( !ImGui::BeginTable( label, columnCount, ImGuiTableFlags_Sortable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY
+		                       | ImGuiTableFlags_BordersOuter | ImGuiTableFlags_SizingFixedFit, ImVec2( width, height ) ) )
+			return false;
+		ImGui::TableSetupScrollFreeze( 0, 1 );
+		for ( int c = 0; c < columnCount; ++c ) {
+			ImGuiTableColumnFlags flags = ImGuiTableColumnFlags_None;
+			if ( c == sortColumn )
+				flags |= ImGuiTableColumnFlags_DefaultSort | ( sortDescending ? ImGuiTableColumnFlags_PreferSortDescending : 0 );
+			ImGui::TableSetupColumn( columns[c].c_str(), flags );
+		}
+		ImGui::TableHeadersRow();
+
+		// the order of the rows, kept while the sort and the row count stay
+		struct Order { std::vector<int> rows; std::size_t count = std::size_t( -1 ); };
+		static std::unordered_map<ImGuiID, Order> s_orders;
+		Order& order = s_orders[ImGui::GetID( "##order" )];
+		ImGuiTableSortSpecs* sort = ImGui::TableGetSortSpecs();
+		if ( order.count != rows.size() || ( sort != nullptr && sort->SpecsDirty ) ) {
+			order.count = rows.size();
+			order.rows.resize( rows.size() );
+			for ( int i = 0; i < int( rows.size() ); ++i )
+				order.rows[i] = i;
+			if ( sort != nullptr && sort->SpecsCount > 0 ) {
+				const int column = sort->Specs[0].ColumnIndex;
+				const bool descending = sort->Specs[0].SortDirection == ImGuiSortDirection_Descending;
+				const auto cell = [&rows, column]( int row ) -> const char* {
+					return column < int( rows[row].size() ) ? rows[row][column].c_str() : "";
+				};
+				const auto less = [&]( int a, int b ){
+					const char* x = cell( a );
+					const char* y = cell( b );
+					char* xEnd;
+					char* yEnd;
+					const double xn = strtod( x, &xEnd ), yn = strtod( y, &yEnd );
+					if ( xEnd != x && *xEnd == '\0' && yEnd != y && *yEnd == '\0' ) // both numbers
+						return xn < yn;
+					return string_less( x, y );
+				};
+				std::ranges::stable_sort( order.rows, [&]( int a, int b ){ return descending ? less( b, a ) : less( a, b ); } );
+			}
+			if ( sort != nullptr )
+				sort->SpecsDirty = false;
+		}
+
+		bool changed = false;
+		// Up / Down move the selection in the shown order
+		int scrollTo = -1;
+		if ( ImGui::IsWindowFocused() && !ImGui::IsAnyItemActive() && !order.rows.empty() ) {
+			const int step = ImGui::IsKeyPressed( ImGuiKey_DownArrow ) ? 1 : ImGui::IsKeyPressed( ImGuiKey_UpArrow ) ? -1 : 0;
+			if ( step != 0 ) {
+				const auto at = std::ranges::find( order.rows, selected );
+				const int position = at == order.rows.end() ? ( step > 0 ? 0 : int( order.rows.size() ) - 1 )
+				                                             : std::clamp( int( at - order.rows.begin() ) + step, 0, int( order.rows.size() ) - 1 );
+				if ( order.rows[position] != selected ) {
+					selected = order.rows[position];
+					changed = true;
+				}
+				scrollTo = position;
+			}
+		}
+
+		ImGuiListClipper clipper;
+		clipper.Begin( int( order.rows.size() ) );
+		if ( scrollTo >= 0 )
+			clipper.IncludeItemByIndex( scrollTo );
+		while ( clipper.Step() ) {
+			for ( int position = clipper.DisplayStart; position < clipper.DisplayEnd; ++position ) {
+				const int row = order.rows[position];
+				ImGui::TableNextRow();
+				ImGui::PushID( row );
+				for ( int c = 0; c < columnCount; ++c ) {
+					ImGui::TableSetColumnIndex( c );
+					const char* text = c < int( rows[row].size() ) ? rows[row][c].c_str() : "";
+					if ( c == 0 ) {
+						if ( ImGui::Selectable( text, row == selected, ImGuiSelectableFlags_SpanAllColumns ) && row != selected ) {
+							selected = row;
+							changed = true;
+						}
+						if ( position == scrollTo )
+							ImGui::SetScrollHereY();
+					}
+					else {
+						ImGui::TextUnformatted( text );
+					}
+				}
+				ImGui::PopID();
+			}
+		}
+		ImGui::EndTable();
+		return changed;
+	}
 	int okCancel( const char* ok, const char* cancel ) override {
 		ImGui::Spacing();
 		const float width = ImGui::GetFontSize() * 5;
@@ -275,6 +374,7 @@ struct FormWindow
 	CopiedString id;
 	CopiedString title;
 	std::function<bool( UIForm& )> draw;
+	std::function<void()> closed;
 	bool focus = true;
 };
 std::vector<FormWindow> g_windows;
@@ -288,15 +388,16 @@ int formDialog( const char* title, const std::function<int( UIForm& )>& draw ){
 	}, eIDCANCEL );
 }
 
-void formWindow( const char* id, const char* title, const std::function<bool( UIForm& )>& draw ){
+void formWindow( const char* id, const char* title, const std::function<bool( UIForm& )>& draw, const std::function<void()>& closed ){
 	const auto it = std::ranges::find_if( g_windows, [id]( const FormWindow& w ){ return w.id == id; } );
 	if ( it != g_windows.end() ) {
 		it->title = title;
 		it->draw = draw;
+		it->closed = closed;
 		it->focus = true;
 	}
 	else {
-		g_windows.push_back( { id, title, draw } );
+		g_windows.push_back( { id, title, draw, closed } );
 	}
 	UI_requestFrame();
 }
@@ -443,6 +544,8 @@ void PluginWindows_draw(){
 		// the vector may have grown while drawing: find the window again
 		const auto it = std::ranges::find_if( g_windows, [&id]( const FormWindow& w ){ return w.id == id; } );
 		if ( it != g_windows.end() && ( !open || !keep ) ) {
+			if ( it->closed )
+				UI_postCall( it->closed );
 			g_windows.erase( it );
 			continue;
 		}

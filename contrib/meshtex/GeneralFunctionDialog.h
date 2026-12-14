@@ -96,4 +96,21 @@ private: // private member vars
     * entities.
     */
    SmartPointer<MeshVisitor> _nullVisitor;
+
+   struct Values
+   {
+      bool surface = true; // else control values
+      bool sApply = true, tApply = true;
+      float s[6] = { 1, 0, 0, 0, 0, 0 }; // old value, row distance, col distance, row number, col number, constant
+      float t[6] = { 1, 0, 0, 0, 0, 0 };
+      bool colAlignMax = false, rowAlignMax = false;
+      int colAlign = 0, rowAlign = 0;
+      bool rowRef = true, colRef = true;
+      bool rowRefMax = false, colRefMax = false;
+      int rowRefIndex = 0, colRefIndex = 0;
+      bool rowRefTotal = true, colRefTotal = true;
+   };
+   Values _values;
+   void ReadWidgets();
+   void DrawForm(UIForm& form) override;
 };

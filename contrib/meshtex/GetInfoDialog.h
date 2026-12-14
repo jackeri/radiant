@@ -97,4 +97,15 @@ private: // private member vars
     * entities.
     */
    SmartPointer<MeshVisitor> _nullVisitor;
+
+   struct Values
+   {
+      bool sRef = true;
+      int sRow = 0;
+      bool tRef = true;
+      int tCol = 0;
+      bool transfer = false;
+   };
+   Values _values;
+   void DrawForm(UIForm& form) override;
 };

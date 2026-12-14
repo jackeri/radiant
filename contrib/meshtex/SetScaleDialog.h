@@ -115,4 +115,21 @@ private: // private member vars
     * entities.
     */
    SmartPointer<MeshVisitor> _nullVisitor;
+
+   /// the settings of one axis (S: its zero column and reference row; T: its zero row and reference column)
+   struct AxisValues
+   {
+      bool apply = true;
+      bool natural = true; // else tiles
+      float scale = 1, tiles = 1;
+      bool alignMax = false;
+      int alignIndex = 0;
+      bool ref = true;
+      bool refMax = false;
+      int refIndex = 0;
+      bool refTotal = true;
+   };
+   AxisValues _s, _t;
+   void ReadWidgets();
+   void DrawForm(UIForm& form) override;
 };

@@ -38,12 +38,6 @@
 PluginUI::PluginUI()
 {
 	PluginUI::singleton = this;
-   // An editor with plugin forms (ImGui) has no QApplication: the Qt dialogs cannot be made. Until they
-   // are ported, MeshTex has no commands there.
-   if (GlobalRadiant().m_pfnFormDialog != nullptr)
-   {
-      return;
-   }
    // Instantiate and register the Set S/T Scale dialog. We need a non-generic
    // handle on this one too, because it will be used as input to the Get Info
    // dialog constructor below.

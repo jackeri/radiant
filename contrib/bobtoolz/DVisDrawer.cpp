@@ -41,6 +41,8 @@
 #include <QPushButton>
 #include <QCheckBox>
 #include "visfind.h"
+#include "qerplugin.h"
+#include <string>
 
 
 //////////////////////////////////////////////////////////////////////
@@ -50,6 +52,7 @@
 DVisDrawer::DVisDrawer(){
 	m_list = nullptr;
 	m_colorPerSurf = false;
+	m_form = GlobalRadiant().m_pfnFormWindow != nullptr;
 
 	ui_create();
 
@@ -145,6 +148,10 @@ void DVisDrawer::SetList( DMetaSurfaces* pointList ){
 void DVisDrawer::ClearPoints(){
 	SetList( nullptr );
 	m_windings.clear();
+	if ( m_form ) {
+		m_selected = -1;
+		return;
+	}
 	m_table->setCurrentCell( -1, -1 ); // unset current item, so QTableWidget::currentCellChanged will be triggered for the same valid index later
 }
 
@@ -167,7 +174,32 @@ protected:
 	}
 };
 
+void DVisDrawer::selectRow( int row ){
+	m_selected = row;
+	const int leafnum = atoi( m_rows[row][0].c_str() );
+	SetList( BuildTrace( leafnum, m_colorPerSurf ) );
+	m_windings = BuildLeafWindings( leafnum );
+}
+
+bool DVisDrawer::drawForm( UIForm& form ){
+	static const std::vector<CopiedString> columns{ "leaf #", "leafs visible", "surfs visible", "shaders visible" };
+	int selected = m_selected;
+	if ( form.table( "##leafs", columns, m_rows, selected, 20, 2, true ) && selected >= 0 ) // sorted by nsurfs
+		selectRow( selected );
+	if ( form.checkbox( m_colorPerSurf ? "Color per surface###color" : "Color per leaf###color", m_colorPerSurf ) ) {
+		const int row = m_selected;
+		ClearPoints();
+		if ( row >= 0 )
+			selectRow( row );
+	}
+	if ( form.button( "From Cam or Selection" ) )
+		form.post( [](){ DoVisAnalyse(); } );
+	return true;
+}
+
 void DVisDrawer::ui_create(){
+	if ( m_form )
+		return;
 	m_dialog = new VisDialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	m_dialog->setWindowTitle( "BSP leafs" );
 
@@ -214,6 +246,11 @@ void DVisDrawer::ui_create(){
 }
 
 void DVisDrawer::ui_leaf_add( int leafnum, int nleafs, int nsurfs, int nshaders ){
+	if ( m_form ) {
+		m_rows.push_back( { std::to_string( leafnum ).c_str(), std::to_string( nleafs ).c_str(),
+		                    std::to_string( nsurfs ).c_str(), std::to_string( nshaders ).c_str() } );
+		return;
+	}
 	const int row = m_table->rowCount();
 	m_table->insertRow( row );
 	auto setColData = [&]( int col, int num ){
@@ -229,11 +266,24 @@ void DVisDrawer::ui_leaf_add( int leafnum, int nleafs, int nsurfs, int nshaders 
 }
 
 void DVisDrawer::ui_show(){
+	if ( m_form ) { // closing the window ends the viewer, as Qt's
+		GlobalRadiant().m_pfnFormWindow( "bobtoolz.vis", "BSP leafs",
+			[]( UIForm& form ){ return g_VisView != nullptr && g_VisView->drawForm( form ); },
+			[](){ g_VisView.reset(); } );
+		return;
+	}
 	m_table->setSortingEnabled( true ); // enable once after construction for performance
 	m_dialog->show();
 }
 
 void DVisDrawer::ui_leaf_show( int leafnum ){
+	if ( m_form ) {
+		const std::string leaf = std::to_string( leafnum );
+		for ( int i = 0; i < int( m_rows.size() ); ++i )
+			if ( string_equal( m_rows[i][0].c_str(), leaf.c_str() ) )
+				return selectRow( i );
+		return;
+	}
 	for( int i = 0; i < m_table->rowCount(); ++i )
 		if( m_table->item( i, 0 )->data( Qt::ItemDataRole::DisplayRole ).toInt() == leafnum )
 			return m_table->setCurrentCell( i, 0 );

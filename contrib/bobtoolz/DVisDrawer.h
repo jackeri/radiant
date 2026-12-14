@@ -28,6 +28,7 @@
 #include "renderable.h"
 #include "irender.h"
 #include "mathlib.h"
+#include "string/string.h"
 
 class DMetaSurf
 {
@@ -59,8 +60,14 @@ class DVisDrawer : public Renderable, public OpenGLRenderable
 {
 	Shader* m_shader_solid;
 	Shader* m_shader_wireframe;
-	class QDialog *m_dialog;
-	class QTableWidget *m_table;
+	class QDialog *m_dialog = nullptr;
+	class QTableWidget *m_table = nullptr;
+	// the table as a plugin form (editors with plugin forms: ImGui; there are no Qt widgets then)
+	bool m_form;
+	std::vector<std::vector<CopiedString>> m_rows; // leaf #, leafs, surfs, shaders visible
+	int m_selected = -1;
+	bool drawForm( class UIForm& form );
+	void selectRow( int row );
 	DMetaSurfaces* m_list;
 	std::vector<class DWinding> m_windings;
 	bool m_colorPerSurf;

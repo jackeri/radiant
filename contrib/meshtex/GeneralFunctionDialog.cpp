@@ -95,6 +95,11 @@ GeneralFunctionDialog::GeneralFunctionDialog(const std::string& key) :
    _nullVisitor(new MeshVisitor())
 {
    // Configure the dialog window.
+   _title = DIALOG_GEN_FUNC_TITLE;
+   if (_dialog == nullptr)
+   {
+      return; // a plugin form: DrawForm
+   }
    _dialog->setWindowTitle(DIALOG_GEN_FUNC_TITLE);
 
    // Create the contained widgets.
@@ -326,8 +331,12 @@ GeneralFunctionDialog::Apply()
    }
 
    // See if we're going to be affecting the S and/or T texture axis.
-   const bool sApply = s_apply->isChecked();
-   const bool tApply = t_apply->isChecked();
+   if (_dialog != nullptr)
+   {
+      ReadWidgets();
+   }
+   const bool sApply = _values.sApply;
+   const bool tApply = _values.tApply;
 
    if (!sApply && !tApply)
    {
@@ -343,50 +352,50 @@ GeneralFunctionDialog::Apply()
    if (sApply)
    {
       // S axis is affected, so read the S factors.
-      s.oldValue = s_oldval->value();
-      s.rowDistance = s_rowdist->value();
-      s.colDistance = s_coldist->value();
-      s.rowNumber = s_rownum->value();
-      s.colNumber = s_colnum->value();
-      s.constant = s_constant->value();
+      s.oldValue = _values.s[0];
+      s.rowDistance = _values.s[1];
+      s.colDistance = _values.s[2];
+      s.rowNumber = _values.s[3];
+      s.colNumber = _values.s[4];
+      s.constant = _values.s[5];
       sFactors = &s;
    }
    if (tApply)
    {
       // T axis is affected, so read the T factors.
-      t.oldValue = t_oldval->value();
-      t.rowDistance = t_rowdist->value();
-      t.colDistance = t_coldist->value();
-      t.rowNumber = t_rownum->value();
-      t.colNumber = t_colnum->value();
-      t.constant = t_constant->value();
+      t.oldValue = _values.t[0];
+      t.rowDistance = _values.t[1];
+      t.colDistance = _values.t[2];
+      t.rowNumber = _values.t[3];
+      t.colNumber = _values.t[4];
+      t.constant = _values.t[5];
       tFactors = &t;
    }
    MeshEntity::SliceDesignation alignRow, alignCol;
-   alignRow.maxSlice = !row_num_align->isEnabled();
-   alignRow.index = row_num_align->value();
-   alignCol.maxSlice = !col_num_align->isEnabled();
-   alignCol.index = col_num_align->value();
+   alignRow.maxSlice = _values.rowAlignMax;
+   alignRow.index = _values.rowAlign;
+   alignCol.maxSlice = _values.colAlignMax;
+   alignCol.index = _values.colAlign;
    MeshEntity::RefSliceDescriptor row, col;
    MeshEntity::RefSliceDescriptor *refRow = nullptr;
    MeshEntity::RefSliceDescriptor *refCol = nullptr;
-   if ( row_ref->isChecked() )
+   if ( _values.rowRef )
    {
       // Reference row is specified, so get that info.
-      row.designation.maxSlice = !row_num_ref->isEnabled();
-      row.designation.index = row_num_ref->value();
-      row.totalLengthOnly = row_ref_total->isChecked();
+      row.designation.maxSlice = _values.rowRefMax;
+      row.designation.index = _values.rowRefIndex;
+      row.totalLengthOnly = _values.rowRefTotal;
       refRow = &row;
    }
-   if ( col_ref->isChecked() )
+   if ( _values.colRef )
    {
       // Reference column is specified, so get that info.
-      col.designation.maxSlice = !col_num_ref->isEnabled();
-      col.designation.index = col_num_ref->value();
-      col.totalLengthOnly = col_ref_total->isChecked();
+      col.designation.maxSlice = _values.colRefMax;
+      col.designation.index = _values.colRefIndex;
+      col.totalLengthOnly = _values.colRefTotal;
       refCol = &col;
    }
-   const bool surfaceValues = surface->isChecked();
+   const bool surfaceValues = _values.surface;
 
    // Let Radiant know the name of the operation responsible for the changes
    // that are about to happen.
@@ -401,4 +410,81 @@ GeneralFunctionDialog::Apply()
 
    // Done!
    return true;
+}
+
+/**
+ * Read the Qt widgets into the settings Apply uses.
+ */
+void
+GeneralFunctionDialog::ReadWidgets()
+{
+   _values.surface = surface->isChecked();
+   _values.sApply = s_apply->isChecked();
+   _values.tApply = t_apply->isChecked();
+   QDoubleSpinBox *const s[] = { s_oldval, s_rowdist, s_coldist, s_rownum, s_colnum, s_constant };
+   QDoubleSpinBox *const t[] = { t_oldval, t_rowdist, t_coldist, t_rownum, t_colnum, t_constant };
+   for (int i = 0; i < 6; ++i)
+   {
+      _values.s[i] = s[i]->value();
+      _values.t[i] = t[i]->value();
+   }
+   _values.rowAlignMax = !row_num_align->isEnabled();
+   _values.rowAlign = row_num_align->value();
+   _values.colAlignMax = !col_num_align->isEnabled();
+   _values.colAlign = col_num_align->value();
+   _values.rowRef = row_ref->isChecked();
+   _values.rowRefMax = !row_num_ref->isEnabled();
+   _values.rowRefIndex = row_num_ref->value();
+   _values.rowRefTotal = row_ref_total->isChecked();
+   _values.colRef = col_ref->isChecked();
+   _values.colRefMax = !col_num_ref->isEnabled();
+   _values.colRefIndex = col_num_ref->value();
+   _values.colRefTotal = col_ref_total->isChecked();
+}
+
+/**
+ * The dialog as a plugin form: S = a * old_S + b * row_dist + ... + f, the same for T, then the slices.
+ */
+void
+GeneralFunctionDialog::DrawForm(UIForm& form)
+{
+   int surface = _values.surface ? 1 : 0;
+   form.radio(DIALOG_GEN_FUNC_SURFACE_VALUES, surface, 1);
+   form.sameLine();
+   form.radio(DIALOG_GEN_FUNC_CONTROL_VALUES, surface, 0);
+   _values.surface = surface == 1;
+   form.separator();
+
+   const auto function = [&form](const char *id, bool& apply, float (&factors)[6], const char *const (&labels)[6]) {
+      form.checkbox((std::string("##apply") + id).c_str(), apply);
+      form.beginDisabled(!apply);
+      for (int i = 0; i < 6; ++i)
+      {
+         form.sameLine();
+         form.label(labels[i]);
+         form.sameLine();
+         form.nextWidth(5);
+         form.floatEntry((std::string("##") + id + char('0' + i)).c_str(), factors[i], -999, 999, .01f, "%.3f");
+      }
+      form.endDisabled();
+   };
+   static const char *const sLabels[6] = { DIALOG_GEN_FUNC_S_FUNC_LABEL, DIALOG_GEN_FUNC_OLD_S_LABEL, DIALOG_GEN_FUNC_ROW_DIST_LABEL,
+                                           DIALOG_GEN_FUNC_COL_DIST_LABEL, DIALOG_GEN_FUNC_ROW_NUM_LABEL, DIALOG_GEN_FUNC_COL_NUM_LABEL };
+   static const char *const tLabels[6] = { DIALOG_GEN_FUNC_T_FUNC_LABEL, DIALOG_GEN_FUNC_OLD_T_LABEL, DIALOG_GEN_FUNC_ROW_DIST_LABEL,
+                                           DIALOG_GEN_FUNC_COL_DIST_LABEL, DIALOG_GEN_FUNC_ROW_NUM_LABEL, DIALOG_GEN_FUNC_COL_NUM_LABEL };
+   function("s", _values.sApply, _values.s, sLabels);
+   function("t", _values.tApply, _values.t, tLabels);
+
+   form.separator(DIALOG_GEN_FUNC_COL_ALIGN_FRAME_LABEL);
+   FormSlice(form, "colalign", _values.colAlignMax, _values.colAlign);
+   form.beginGroup(DIALOG_GEN_FUNC_REF_ROW_FRAME_LABEL, &_values.rowRef);
+   FormSlice(form, "rowref", _values.rowRefMax, _values.rowRefIndex);
+   form.checkbox(DIALOG_GEN_FUNC_REF_TOTAL_OPT_LABEL "##row", _values.rowRefTotal);
+   form.endGroup();
+   form.separator(DIALOG_GEN_FUNC_ROW_ALIGN_FRAME_LABEL);
+   FormSlice(form, "rowalign", _values.rowAlignMax, _values.rowAlign);
+   form.beginGroup(DIALOG_GEN_FUNC_REF_COL_FRAME_LABEL, &_values.colRef);
+   FormSlice(form, "colref", _values.colRefMax, _values.colRefIndex);
+   form.checkbox(DIALOG_GEN_FUNC_REF_TOTAL_OPT_LABEL "##col", _values.colRefTotal);
+   form.endGroup();
 }

@@ -92,6 +92,17 @@ public: // public methods
    virtual bool Apply();
    virtual void FinalizeCallback(QAbstractButton *callbackID);
    //@}
+
+   /// @name Plugin form (editors with plugin forms: ImGui; there is no QDialog then)
+   //@{
+   enum class FormButton { Ok, Apply, Cancel };
+   /// the button's action, as FinalizeCallback's: Apply unless Cancel; hide unless Apply or a failed OK
+   void FormFinalize(FormButton button);
+   /// draws the dialog's own rows (the base draws OK / Apply / Cancel under them)
+   virtual void DrawForm(UIForm& form) = 0;
+   /// a row or column: \p index, or the last one (\p max), as the Qt dialogs' radio buttons
+   static void FormSlice(UIForm& form, const char *id, bool& max, int& index);
+   //@}
    /// @name Callback creation
    //@{
    void CreateOkButtonCallback(QAbstractButton *button);
@@ -105,6 +116,16 @@ protected: // protected member vars
     * This dialog widget.
     */
    QDialog *_dialog;
+
+   /**
+    * Window title (the plugin form's; the Qt dialog has its own).
+    */
+   std::string _title;
+
+   /**
+    * The plugin form is shown (false: hidden, or the editor has none).
+    */
+   bool _formShown = false;
 
    /**
     * Parent window.

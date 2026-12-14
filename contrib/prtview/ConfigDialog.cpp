@@ -170,7 +170,7 @@ static bool drawConfig( UIForm& form ){
 
 void DoConfigDialog(){
 	if ( GlobalRadiant().m_pfnFormWindow != nullptr ) {
-		GlobalRadiant().m_pfnFormWindow( "prtview.config", "Portal Viewer Configuration", drawConfig );
+		GlobalRadiant().m_pfnFormWindow( "prtview.config", "Portal Viewer Configuration", drawConfig, {} );
 		return;
 	}
 	auto *dialog = new QDialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );

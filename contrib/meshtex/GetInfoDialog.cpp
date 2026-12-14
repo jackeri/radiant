@@ -87,6 +87,11 @@ GetInfoDialog::GetInfoDialog(const std::string& key,
    _nullVisitor(new MeshVisitor())
 {
    // Configure the dialog window.
+   _title = DIALOG_GET_INFO_TITLE;
+   if (_dialog == nullptr)
+   {
+      return; // a plugin form: DrawForm
+   }
    _dialog->setWindowTitle(DIALOG_GET_INFO_TITLE);
 
    // Create the contained widgets.
@@ -154,7 +159,15 @@ GetInfoDialog::Apply()
 
    // If the option to transfer info to Set S/T Scale is active, then only one
    // mesh may be selected.
-   const bool transfer = check_transfer->isChecked();
+   if (_dialog != nullptr)
+   {
+      _values.sRef = s_ref_row->isEnabled();
+      _values.sRow = s_ref_row->value();
+      _values.tRef = t_ref_col->isEnabled();
+      _values.tCol = t_ref_col->value();
+      _values.transfer = check_transfer->isChecked();
+   }
+   const bool transfer = _values.transfer;
    if (transfer && _nullVisitor->GetVisitedCount() != 1)
    {
       // Multiple selected. Warn and bail out.
@@ -170,10 +183,10 @@ GetInfoDialog::Apply()
    int *refCol = nullptr;
    MeshEntity::TexInfoCallback *rowTexInfoCallback = nullptr;
    MeshEntity::TexInfoCallback *colTexInfoCallback = nullptr;
-   if ( s_ref_row->isEnabled() )
+   if ( _values.sRef )
    {
       // Reference row is specified, so get that info.
-      row = s_ref_row->value();
+      row = _values.sRow;
       refRow = &row;
       if (transfer)
       {
@@ -181,10 +194,10 @@ GetInfoDialog::Apply()
          rowTexInfoCallback = &_rowTexInfoCallback;
       }
    }
-   if ( t_ref_col->isEnabled() )
+   if ( _values.tRef )
    {
       // Reference column is specified, so get that info.
-      col = t_ref_col->value();
+      col = _values.tCol;
       refCol = &col;
       if (transfer)
       {
@@ -210,4 +223,25 @@ GetInfoDialog::Apply()
 
    // Done!
    return true;
+}
+
+/**
+ * The dialog as a plugin form.
+ */
+void
+GetInfoDialog::DrawForm(UIForm& form)
+{
+   form.checkbox(DIALOG_GET_INFO_S_ROW_HEADER, _values.sRef);
+   form.sameLine();
+   form.beginDisabled(!_values.sRef);
+   form.nextWidth(6);
+   form.intEntry("##srow", _values.sRow, 0, 30);
+   form.endDisabled();
+   form.checkbox(DIALOG_GET_INFO_T_COL_HEADER, _values.tRef);
+   form.sameLine();
+   form.beginDisabled(!_values.tRef);
+   form.nextWidth(6);
+   form.intEntry("##tcol", _values.tCol, 0, 30);
+   form.endDisabled();
+   form.checkbox(DIALOG_GET_INFO_XFER_OPT_LABEL, _values.transfer);
 }

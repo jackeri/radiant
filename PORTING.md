@@ -288,22 +288,21 @@ directly through it if a dialog needs more.
 - `include/iuiform.h`: `UIForm`, immediate mode: the plugin's draw function runs every frame and each call
   shows one widget bound to the plugin's value (label, separator, groups with an on/off check box,
   disabled sections, button, check box, radio, combo, combo with entry, int/float entry, sliders, text
-  and path entries, colour, list, OK/Cancel); `post()` runs modal dialogs after the frame;
+  and path entries, colour, list, a sortable table with keyboard selection, OK/Cancel); `post()` runs
+  modal dialogs after the frame;
   `imguiContext()` gives the ImGuiContext for raw ImGui.
 - `_QERFuncTable_1` gained `m_pfnFormDialog` (modal, returns the closing button) and `m_pfnFormWindow`
-  (non-modal window by id). They are null in the Qt editor: a ported plugin keeps its Qt dialog for the
+  (non-modal window by id, with an optional callback when it closes). They are null in the Qt editor: a ported plugin keeps its Qt dialog for the
   Qt editor until Qt is removed, and picks the form when the pointer is set.
 - ImGui editor (`radiant/imgui/plugins.cpp`): the form with ImGui, plugin windows (auto-sized, not
   dockable), the plugin API's message/file/folder/colour dialogs (refused with an error when a plugin
   opens one from a draw function), the Plugins menu (rebuilt when shown) and the plugins' shortcuts. The
   plugin manager passes the main window as `void*`; the ImGui editor passes null. Modal dialogs of size
   0 x 0 fit their contents.
-- Not ported yet in the ImGui editor, each says so with a message instead of opening a Qt dialog (no
-  QApplication: Qt would abort): bobtoolz's dialogs and vis viewer; MeshTex makes no Qt dialogs there and
-  has no commands until ported. Plugin commands without dialogs work. No plugin toolbar (the ImGui editor
-  has no toolbar).
+- No plugin toolbar (the ImGui editor has no toolbar).
 
-Ported (form in the ImGui editor, the Qt dialog kept for the Qt editor):
+All plugin dialogs are ported (form in the ImGui editor, the Qt dialog kept for the Qt editor until the
+user confirms the forms; then the Qt code goes):
 - sunplug: ET-MapCoordinator.
 - prtview: Load .prt (modal; path entry with a file dialog button), Portal Viewer Configuration (window,
   changes apply at once; colours with ImGui's colour editor instead of the colour dialog).
@@ -313,6 +312,17 @@ Ported (form in the ImGui editor, the Qt dialog kept for the Qt editor):
   (with the selection and stored-size helpers), called by both: the Qt dialog fills `Settings` from its
   widgets. The form shows the selection size live (Qt: polled every 250 ms) and follows the texture
   browser's shader each frame (Qt: every 100 ms); rows appear by shape and mode as in Qt.
+- bobtoolz: the nine modal dialogs in `dialogs/dialogs-form.cpp` (`Form*Box`, called by the `Do*Box`
+  functions when the editor has forms), same defaults and results. Aperture Door Builder: Qt's tab rows
+  are radio buttons, each followed by its tab's fields. The door texture lists load through
+  `LoadExclusionList` (same file format) instead of the Qt list loader. The vis viewer ("BSP leafs") is a
+  window with a sortable table (sorted by surfs visible, as Qt), Up / Down move the selection; closing
+  it ends the viewer as in Qt.
+- meshtex: Set S/T Scale, Get Info, General Function. `GenericDialog` makes no QDialog when the editor
+  has forms: Show / Raise / Hide drive a form window, the base draws OK / Apply / Cancel (their action
+  runs after the frame, Apply may show message boxes). Each dialog's settings are a struct that Apply
+  reads; the Qt dialog fills it from its widgets first. Get Info's transfer fills Set S/T Scale's values
+  and brings it to the front. General Function's T row says "old_T" (Qt: "old_S", an upstream typo).
 
 ## Running
 

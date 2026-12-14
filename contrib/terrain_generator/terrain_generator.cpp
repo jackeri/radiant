@@ -512,7 +512,7 @@ void showForm(){
 	else if ( s_form.texture.empty() )
 		s_form.texture = "textures/";
 	s_form.lastPolledShader = shader != nullptr ? shader : "";
-	GlobalRadiant().m_pfnFormWindow( "terrain_generator", "Terrain Generator", drawForm );
+	GlobalRadiant().m_pfnFormWindow( "terrain_generator", "Terrain Generator", drawForm, {} );
 }
 }
 

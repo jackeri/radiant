@@ -204,7 +204,7 @@ bool drawForm( UIForm& form ){
 
 void CreateWindow(){
 	if ( GlobalRadiant().m_pfnFormWindow != nullptr ) {
-		GlobalRadiant().m_pfnFormWindow( "brushexport", "BrushExport-Plugin 3.0 by namespace", drawForm );
+		GlobalRadiant().m_pfnFormWindow( "brushexport", "BrushExport-Plugin 3.0 by namespace", drawForm, {} );
 		return;
 	}
 	if( g_dialog.window == nullptr )

@@ -86,6 +86,11 @@ SetScaleDialog::SetScaleDialog(const std::string& key) :
    GenericDialog(key),
    _nullVisitor(new MeshVisitor())
 {
+   _title = DIALOG_SET_SCALE_TITLE;
+   if (_dialog == nullptr)
+   {
+      return; // a plugin form: DrawForm
+   }
    // Configure the dialog window.
    _dialog->setWindowTitle(DIALOG_SET_SCALE_TITLE);
 
@@ -294,9 +299,13 @@ SetScaleDialog::Apply()
       return false;
    }
 
+   if (_dialog != nullptr)
+   {
+      ReadWidgets();
+   }
    // See if we're going to be affecting the S and/or T texture axis.
-   const bool sApply = s_apply->isChecked();
-   const bool tApply = t_apply->isChecked();
+   const bool sApply = _s.apply;
+   const bool tApply = _t.apply;
 
    if (!sApply && !tApply)
    {
@@ -314,25 +323,18 @@ SetScaleDialog::Apply()
    if (sApply)
    {
       // S axis is affected, so read the S info.
-      row.naturalScale = s_scale->isEnabled();
-      if (row.naturalScale)
-      {
-         row.scaleOrTiles = s_scale->value();
-      }
-      else
-      {
-         row.scaleOrTiles = s_tiles->value();
-      }
-      alignCol.maxSlice = !col_num_align->isEnabled();
-      alignCol.index = col_num_align->value();
+      row.naturalScale = _s.natural;
+      row.scaleOrTiles = _s.natural ? _s.scale : _s.tiles;
+      alignCol.maxSlice = _s.alignMax;
+      alignCol.index = _s.alignIndex;
       row.alignSlice = &alignCol;
       row.refSlice = nullptr;
-      if ( row_ref->isChecked() )
+      if ( _s.ref )
       {
          // Reference row is specified, so get that info.
-         refRow.designation.maxSlice = !row_num_ref->isEnabled();
-         refRow.designation.index = row_num_ref->value();
-         refRow.totalLengthOnly = row_ref_total->isChecked();
+         refRow.designation.maxSlice = _s.refMax;
+         refRow.designation.index = _s.refIndex;
+         refRow.totalLengthOnly = _s.refTotal;
          row.refSlice = &refRow;
       }
       rowArgs = &row;
@@ -340,25 +342,18 @@ SetScaleDialog::Apply()
    if (tApply)
    {
       // T axis is affected, so read the T info.
-      col.naturalScale = t_scale->isEnabled();
-      if (col.naturalScale)
-      {
-         col.scaleOrTiles = t_scale->value();
-      }
-      else
-      {
-         col.scaleOrTiles = t_tiles->value();
-      }
-      alignRow.maxSlice = !row_num_align->isEnabled();
-      alignRow.index = row_num_align->value();
+      col.naturalScale = _t.natural;
+      col.scaleOrTiles = _t.natural ? _t.scale : _t.tiles;
+      alignRow.maxSlice = _t.alignMax;
+      alignRow.index = _t.alignIndex;
       col.alignSlice = &alignRow;
       col.refSlice = nullptr;
-      if ( col_ref->isChecked() )
+      if ( _t.ref )
       {
          // Reference column is specified, so get that info.
-         refCol.designation.maxSlice = !col_num_ref->isEnabled();
-         refCol.designation.index = col_num_ref->value();
-         refCol.totalLengthOnly = col_ref_total->isChecked();
+         refCol.designation.maxSlice = _t.refMax;
+         refCol.designation.index = _t.refIndex;
+         refCol.totalLengthOnly = _t.refTotal;
          col.refSlice = &refCol;
       }
       colArgs = &col;
@@ -387,6 +382,12 @@ SetScaleDialog::PopulateSWidgets(float scale,
                                  float tiles)
 {
    // Use the texture info to populate some of our widgets.
+   _s.scale = scale;
+   _s.tiles = tiles;
+   if (_dialog == nullptr)
+   {
+      return;
+   }
    s_scale->setValue( scale);
    s_tiles->setValue( tiles);
 }
@@ -402,6 +403,76 @@ SetScaleDialog::PopulateTWidgets(float scale,
                                  float tiles)
 {
    // Use the texture info to populate some of our widgets.
+   _t.scale = scale;
+   _t.tiles = tiles;
+   if (_dialog == nullptr)
+   {
+      return;
+   }
    t_scale->setValue( scale);
    t_tiles->setValue( tiles);
+}
+
+/**
+ * Read the Qt widgets into the settings Apply uses.
+ */
+void
+SetScaleDialog::ReadWidgets()
+{
+   _s.apply = s_apply->isChecked();
+   _s.natural = s_scale->isEnabled();
+   _s.scale = s_scale->value();
+   _s.tiles = s_tiles->value();
+   _s.alignMax = !col_num_align->isEnabled();
+   _s.alignIndex = col_num_align->value();
+   _s.ref = row_ref->isChecked();
+   _s.refMax = !row_num_ref->isEnabled();
+   _s.refIndex = row_num_ref->value();
+   _s.refTotal = row_ref_total->isChecked();
+
+   _t.apply = t_apply->isChecked();
+   _t.natural = t_scale->isEnabled();
+   _t.scale = t_scale->value();
+   _t.tiles = t_tiles->value();
+   _t.alignMax = !row_num_align->isEnabled();
+   _t.alignIndex = row_num_align->value();
+   _t.ref = col_ref->isChecked();
+   _t.refMax = !col_num_ref->isEnabled();
+   _t.refIndex = col_num_ref->value();
+   _t.refTotal = col_ref_total->isChecked();
+}
+
+/**
+ * The dialog as a plugin form: the S settings, then the T settings.
+ */
+void
+SetScaleDialog::DrawForm(UIForm& form)
+{
+   const auto axis = [&form](const char *title, const char *id, AxisValues& v, const char *alignTitle, const char *refTitle) {
+      form.beginGroup(title, &v.apply);
+      form.separator(DIALOG_SET_SCALE_METHOD_FRAME_TITLE);
+      int natural = v.natural ? 1 : 0;
+      form.radio((std::string(DIALOG_SET_SCALE_NATURAL_OPT_LABEL "##") + id).c_str(), natural, 1);
+      form.sameLine();
+      form.beginDisabled(!v.natural);
+      form.nextWidth(7);
+      form.floatEntry((std::string("##scale") + id).c_str(), v.scale, -999, 999, 1, "%.3f");
+      form.endDisabled();
+      form.radio((std::string(DIALOG_SET_SCALE_TILES_OPT_LABEL "##") + id).c_str(), natural, 0);
+      form.sameLine();
+      form.beginDisabled(v.natural);
+      form.nextWidth(7);
+      form.floatEntry((std::string("##tiles") + id).c_str(), v.tiles, -999, 999, 1, "%.3f");
+      form.endDisabled();
+      v.natural = natural == 1;
+      form.separator(alignTitle);
+      FormSlice(form, (std::string("align") + id).c_str(), v.alignMax, v.alignIndex);
+      form.beginGroup((std::string(refTitle) + "##" + id).c_str(), &v.ref);
+      FormSlice(form, (std::string("ref") + id).c_str(), v.refMax, v.refIndex);
+      form.checkbox((std::string(DIALOG_SET_SCALE_REF_TOTAL_OPT_LABEL "##") + id).c_str(), v.refTotal);
+      form.endGroup();
+      form.endGroup();
+   };
+   axis(DIALOG_SET_SCALE_S_ACTIVE_OPT_LABEL, "s", _s, DIALOG_SET_SCALE_S_ALIGN_FRAME_TITLE, DIALOG_SET_SCALE_S_REF_ROW_OPT_LABEL);
+   axis(DIALOG_SET_SCALE_T_ACTIVE_OPT_LABEL, "t", _t, DIALOG_SET_SCALE_T_ALIGN_FRAME_TITLE, DIALOG_SET_SCALE_T_REF_COL_OPT_LABEL);
 }

@@ -36,7 +36,8 @@
  * @param key Unique key to identify this dialog widget.
  */
 GenericDialog::GenericDialog(const std::string& key) :
-   _dialog(new QDialog( nullptr, Qt::Dialog | Qt::WindowCloseButtonHint )),
+   // an editor with plugin forms (ImGui) has no QApplication: no QDialog there
+   _dialog(GlobalRadiant().m_pfnFormWindow != nullptr ? nullptr : new QDialog( nullptr, Qt::Dialog | Qt::WindowCloseButtonHint )),
    _window(nullptr),
    _key(key),
    _okCallbackID(0),
@@ -87,6 +88,37 @@ GenericDialog::SetWindow(QWidget *window)
 void
 GenericDialog::Raise()
 {
+   if (_dialog == nullptr)
+   {
+      // Showing the form again brings it to the front.
+      if (_formShown)
+      {
+         GlobalRadiant().m_pfnFormWindow(_key.c_str(), _title.c_str(), [this](UIForm& form) {
+            if (!_formShown)
+            {
+               return false;
+            }
+            DrawForm(form);
+            form.separator();
+            const FormButton buttons[] = { FormButton::Ok, FormButton::Apply, FormButton::Cancel };
+            const char *labels[] = { "OK", "Apply", "Cancel" };
+            for (int i = 0; i < 3; ++i)
+            {
+               if (i != 0)
+               {
+                  form.sameLine();
+               }
+               if (form.button(labels[i]))
+               {
+                  // after the frame: Apply may show message boxes
+                  form.post([this, button = buttons[i]]() { FormFinalize(button); });
+               }
+            }
+            return true;
+         }, [this]() { _formShown = false; });
+      }
+      return;
+   }
    // Don't bother if not visible.
    if (_dialog->isVisible())
    {
@@ -106,6 +138,12 @@ GenericDialog::Show(const std::string& triggerCommand)
    // Remember the command token that summoned the dialog; subclasses can make
    // use of this information.
    _triggerCommand = triggerCommand;
+   if (_dialog == nullptr)
+   {
+      _formShown = true;
+      Raise();
+      return;
+   }
    // Show the window if it is currently hidden.
    if (!_dialog->isVisible())
    {
@@ -121,6 +159,11 @@ GenericDialog::Show(const std::string& triggerCommand)
 void
 GenericDialog::Hide()
 {
+   if (_dialog == nullptr)
+   {
+      _formShown = false; // the form closes at its next frame
+      return;
+   }
    // Bail out if the window is already invisible.
    if (_dialog->isVisible())
    {
@@ -210,4 +253,33 @@ GenericDialog::CreateCancelButtonCallback(QAbstractButton *button)
    // callback ID associated with the Cancel button.
    _cancelCallbackID = button;
    QObject::connect( button, &QAbstractButton::clicked, [this, button](){ FinalizeCallback( button ); } );
+}
+
+void
+GenericDialog::FormFinalize(FormButton button)
+{
+   bool success = true;
+   if (button != FormButton::Cancel)
+   {
+      success = Apply();
+   }
+   if (success && button != FormButton::Apply)
+   {
+      Hide();
+   }
+}
+
+void
+GenericDialog::FormSlice(UIForm& form, const char *id, bool& max, int& index)
+{
+   int choice = max ? 1 : 0;
+   form.radio((std::string("##index") + id).c_str(), choice, 0);
+   form.sameLine();
+   form.beginDisabled(max);
+   form.nextWidth(6);
+   form.intEntry((std::string("##number") + id).c_str(), index, 0, 30);
+   form.endDisabled();
+   form.sameLine();
+   form.radio((std::string("Max##") + id).c_str(), choice, 1);
+   max = choice == 1;
 }
