@@ -449,6 +449,8 @@ struct Modal
 	std::vector<ModalButton> buttons;
 	int cancelValue; ///< the answer when the window is closed or Escape is pressed
 	int result = 0;
+	std::function<int()> body = {}; ///< draws the contents of a dialog, in place of text and buttons
+	float width = 0, height = 0;     ///< first size of a dialog
 };
 Modal* g_modal = nullptr;
 
@@ -471,7 +473,19 @@ void Modal_draw(){
 	if ( !ImGui::IsPopupOpen( id ) )
 		ImGui::OpenPopup( id );
 	ImGui::SetNextWindowPos( ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2( 0.5f, 0.5f ) );
-	if ( ImGui::BeginPopupModal( id, nullptr, ImGuiWindowFlags_AlwaysAutoResize ) ) {
+	if ( modal.body ) {
+		ImGui::SetNextWindowSize( ImVec2( modal.width, modal.height ), ImGuiCond_FirstUseEver );
+		bool open = true;
+		if ( ImGui::BeginPopupModal( id, &open ) ) {
+			modal.result = modal.body();
+			if ( modal.result != 0 )
+				ImGui::CloseCurrentPopup();
+			ImGui::EndPopup();
+		}
+		if ( !open && modal.result == 0 )
+			modal.result = modal.cancelValue;
+	}
+	else if ( ImGui::BeginPopupModal( id, nullptr, ImGuiWindowFlags_AlwaysAutoResize ) ) {
 		ImGui::PushTextWrapPos( ImGui::GetFontSize() * 40.f );
 		ImGui::TextUnformatted( modal.text.c_str() );
 		ImGui::PopTextWrapPos();
@@ -506,6 +520,11 @@ EMessageBoxReturn ui_messageBox( const char* text, const char* title, EMessageBo
 	if ( buttons & eIDCANCEL ) modal.buttons.push_back( { "Cancel", eIDCANCEL } );
 	modal.cancelValue = ( buttons & eIDCANCEL ) ? eIDCANCEL : ( buttons & eIDNO ) ? eIDNO : eIDOK;
 	return static_cast<EMessageBoxReturn>( runModal( modal ) );
+}
+
+int UI_dialog( const char* title, float width, float height, std::function<int()> draw, int cancelValue ){
+	Modal modal{ title, "", {}, cancelValue, 0, std::move( draw ), width, height };
+	return runModal( modal );
 }
 
 ESaveChanges ui_saveChangesDialog( const char* title, const char* text ){
@@ -580,6 +599,7 @@ void MainWindow_draw(){
 		TextureWindow_draw();
 		EntityInspector_draw();
 		EntityList_draw();
+		FeedbackWindow_draw();
 	}
 	Console_draw();
 

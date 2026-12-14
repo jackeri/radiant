@@ -24,6 +24,10 @@ void UI_postCall( std::function<void()> call );
 /// Runs frames until \p done returns true: the loop of a modal dialog drawn by UI_frame(). Returns false if
 /// it could not run (no window yet, or called inside a frame).
 bool UI_runModal( const std::function<bool()>& done );
+/// Runs a modal dialog of size \p width x \p height (first use; then as the user left it). \p draw draws
+/// its contents every frame and returns non-zero to close it with that value; closing the window
+/// returns \p cancelValue (non-zero), as does a failure to run.
+int UI_dialog( const char* title, float width, float height, std::function<int()> draw, int cancelValue );
 
 // mainwindow.cpp
 /// draws the main window contents: dock space, status bar, console, modal dialogs
@@ -59,6 +63,10 @@ void EntityInspector_create();
 void EntityInspector_draw();
 /// the selection or a key of an entity changed: the inspector reads the key values again
 void EntityInspector_keyValueChanged();
+
+// build.cpp
+/// the build messages of the last compile, while shown
+void FeedbackWindow_draw();
 
 // entitylist.cpp
 /// the entity list window, while shown (EntityList_toggleShown)

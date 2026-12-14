@@ -141,7 +141,6 @@ void DoRotateDlg(){ notYet( "Rotate dialog" ); }
 void DoScaleDlg(){ notYet( "Scale dialog" ); }
 void DoFind(){ notYet( "Find brush" ); }
 CopiedString g_TextEditor_editorCommand;
-void DoBuildMenu(){ notYet( "Build menu editor" ); }
 
 // ---- preferences ---------------------------------------------------------------------------------------
 
@@ -198,8 +197,6 @@ void Layers_registerCommands(){
 }
 void Layers_registerShortcuts(){
 	command_connect_accelerator( "LayersMenu" );
-}
-void FeedbackWindow_update( bool show ){
 }
 
 // ---- clipboard -----------------------------------------------------------------------------------------

@@ -201,6 +201,15 @@ Done:
   AutoFocus, long primitive lists clipped. A click selects that node alone (Qt: deselects only what the
   list had selected), Cmd+click adds or removes it; no Shift range. Entities with selected primitives are
   shown in the accent colour.
+- Compile windows (`radiant/imgui/build.cpp`). Build Messages (Qt: "Q3Map debug window") lists the
+  compiler's messages and opens with the first one; a click highlights it (selects the brush, or draws
+  the point/winding in the 2D views). The build menu editor (Build > Customize...) is a modal dialog:
+  builds (double click: rename, empty name: delete, "+": new, drag: move, Cmd+drag: copy), the commands
+  of the selected build (edited in place, empty: delete, drag by the "=" handle), and Build Variables
+  (click a constant to copy it; tools are shown evaluated and edited as their definition). Qt used
+  Delete/Copy/Paste keys in the lists; here drag and drop and empty names do that. Running a build and
+  the build monitoring are core code, unchanged; the compiler output goes to the console.
+  `UI_dialog()` runs a modal dialog with any contents.
 
 ### Phase 4: plugins and removing Qt
 
