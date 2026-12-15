@@ -211,6 +211,23 @@ Done:
   angles, sound browse, attribute types), used by the Qt inspector too. Shader and texture entries
   complete names (see Name completion below). The sizes of the parts are kept in `imgui.ini`.
   Shortcuts: a panel can keep a key from them (`Shortcuts_reserveKey`).
+  Beyond the Qt inspector:
+  - The parts Class, Description, Keys and Attributes fold (preference `ImGuiEntityInspectorFolded`, bits).
+  - Attributes also lists the keys that are set but not described by the class, with an editor chosen by
+    the key's name (`EntityKey_kind`). Keys that are not set are dimmed. A right click on a key resets it,
+    copies its value or selects the entities with it.
+  - Dragging the name of a number or angle changes it (Shift faster, Alt finer); one undo step per drag.
+  - Targets: a list of the names in the map, orange when no entity has the name, a button selecting the
+    target. Targetnames: a unique name from the class, or a targeted name that is missing
+    (`EntityLinks_collect`).
+  - Models and sounds are chosen from the game's folders and paks with a filter (`GameFiles_list`); the
+    file dialog is behind "Browse the disk...". Colours have a swatch opening a picker.
+  - Several entities selected: differing values are marked and shown as "different values"; text typed there
+    goes to all. A spawnflag changes only its own bit in each entity; flags the class does not describe are
+    kept and shown (Qt gives all the first entity's flags and drops unknown ones).
+  - A key defined with short forms ("_castshadows;_cs") edits the form that is set, else the first (Qt: a key
+    with that whole text). integer2 / integer3 keys have a text entry (Qt: none). A list value not in the
+    list is shown as it is. FGD target_source / target_destination are targetname / target.
 - Entity list (`radiant/imgui/entitylist.cpp`): the scene tree sorted by name (`radiant/graphtree.h`,
   moved out of the Qt `treemodel.cpp`), filter with match mode (preference `EntListSearchFromStart`),
   AutoFocus, long primitive lists clipped. A click selects that node alone (Qt: deselects only what the

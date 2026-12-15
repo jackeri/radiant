@@ -2,7 +2,8 @@
    Entity inspector window of the ImGui editor (Qt: entityinspector.cpp). From the top: the entity classes
    (a double click gives the selection that class), the class description, the spawnflags, the key values
    of the selection, key and value entries with their buttons, and an editor for each attribute of the
-   class. The editing itself is shared with the Qt inspector (entityinspectorcore.cpp).
+   class and for the other keys that are set. The editing itself is in entityinspectorcore.cpp, partly
+   shared with the Qt inspector.
 
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
@@ -19,6 +20,8 @@
 #include "iselection.h"
 #include "eclasslib.h"
 #include "moduleobserver.h"
+#include "imodel.h"
+#include "preferencesystem.h"
 #include "stream/stringstream.h"
 #include "string/string.h"
 
@@ -33,8 +36,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <map>
 #include <optional>
+#include <set>
 #include <vector>
 
 namespace
@@ -56,6 +61,17 @@ bool g_focusValue = false;
 CopiedString g_selectedKey;              ///< row of the key value list
 bool g_autoFocus = false;                ///< focus the views on the entities selected by the buttons
 
+/// parts of the window that can be folded (bits of the preference ImGuiEntityInspectorFolded)
+enum Section { c_sectionClasses, c_sectionDescription, c_sectionKeys, c_sectionAttributes };
+int g_folded = 0;
+
+bool section( Section id, const char* title ){
+	ImGui::SetNextItemOpen( ( g_folded & ( 1 << id ) ) == 0 );
+	const bool open = ImGui::CollapsingHeader( title );
+	g_folded = open ? g_folded & ~( 1 << id ) : g_folded | ( 1 << id );
+	return open;
+}
+
 void run( std::function<void()> f ){
 	UI_postCall( std::move( f ) );
 }
@@ -75,7 +91,8 @@ int filterKeyChar( ImGuiInputTextCallbackData* data ){
 
 /// Entry showing \p current. The edit is returned in \p edited when the entry is left (Return, Tab or a
 /// click elsewhere) and differs; Escape cancels it.
-bool valueEntry( const char* id, const char* current, CopiedString& edited, float width = -FLT_MIN, std::optional<NameList> names = {} ){
+/// \p hint is shown while the entry is empty.
+bool valueEntry( const char* id, const char* current, CopiedString& edited, float width = -FLT_MIN, std::optional<NameList> names = {}, const char* hint = nullptr ){
 	static std::map<ImGuiID, std::array<char, 1024>> s_buffers;
 	const ImGuiID itemId = ImGui::GetID( id );
 	auto& buffer = s_buffers[itemId];
@@ -85,9 +102,9 @@ bool valueEntry( const char* id, const char* current, CopiedString& edited, floa
 	}
 	ImGui::SetNextItemWidth( width );
 	if ( names )
-		InputTextCompleted( id, buffer.data(), buffer.size(), *names, 0, filterValueChar );
+		InputTextCompleted( id, buffer.data(), buffer.size(), *names, 0, filterValueChar, hint );
 	else
-		ImGui::InputText( id, buffer.data(), buffer.size(), ImGuiInputTextFlags_CallbackCharFilter, filterValueChar );
+		ImGui::InputTextWithHint( id, hint != nullptr ? hint : "", buffer.data(), buffer.size(), ImGuiInputTextFlags_CallbackCharFilter, filterValueChar );
 	if ( ImGui::IsItemDeactivated() && !ImGui::IsKeyPressed( ImGuiKey_Escape ) && !string_equal( buffer.data(), current ) ) {
 		edited = buffer.data();
 		return true;
@@ -133,33 +150,396 @@ void tooltip( const char* name, const char* description ){
 	}
 }
 
+// ---- choosing a value from a list ----------------------------------------------------------------------
+
+struct Choice
+{
+	CopiedString value;
+	std::string detail; ///< shown dimmed after the value
+};
+
+/// The list popup of the rows' "v" buttons: one is open at a time.
+struct Chooser
+{
+	std::vector<Choice> choices;
+	std::vector<int> shown;      ///< indices of the choices matching the filter
+	char filter[128] = "";
+	bool filterChanged = true;
+	bool scrollToCurrent = true;
+} g_chooser;
+
+void chooser_open( std::vector<Choice> choices ){
+	g_chooser = Chooser();
+	g_chooser.choices = std::move( choices );
+	ImGui::OpenPopup( "##chooser" );
+}
+
+/// Draws the popup while open. Returns true when a value was chosen: it is in \p chosen.
+/// \p drawExtra draws the buttons above the list.
+template<typename Functor>
+bool chooser_draw( const char* current, const char* emptyText, CopiedString& chosen, const Functor& drawExtra ){
+	bool result = false;
+	ImGui::SetNextWindowSize( ImVec2( ImGui::GetFontSize() * 32, ImGui::GetFontSize() * 24 ), ImGuiCond_Appearing );
+	ImGui::SetNextWindowBgAlpha( 1 );
+	if ( !ImGui::BeginPopup( "##chooser" ) )
+		return false;
+	if ( ImGui::IsWindowAppearing() )
+		ImGui::SetKeyboardFocusHere();
+	ImGui::SetNextItemWidth( -FLT_MIN );
+	const bool entered = ImGui::InputTextWithHint( "##filter", "Filter (Return takes the first)", g_chooser.filter, sizeof( g_chooser.filter ), ImGuiInputTextFlags_EnterReturnsTrue );
+	if ( ImGui::IsItemEdited() )
+		g_chooser.filterChanged = true;
+	if ( g_chooser.filterChanged ) {
+		g_chooser.filterChanged = false;
+		g_chooser.shown.clear();
+		for ( int i = 0; i < int( g_chooser.choices.size() ); ++i )
+			if ( string_empty( g_chooser.filter )
+			  || string_in_string_nocase( g_chooser.choices[i].value.c_str(), g_chooser.filter )
+			  || string_in_string_nocase( g_chooser.choices[i].detail.c_str(), g_chooser.filter ) )
+				g_chooser.shown.push_back( i );
+	}
+	drawExtra();
+	ImGui::BeginChild( "##list", ImVec2( 0, 0 ), ImGuiChildFlags_Borders );
+	if ( g_chooser.shown.empty() )
+		ImGui::TextDisabled( "%s", g_chooser.choices.empty() ? emptyText : "No match" );
+	ImGuiListClipper clipper;
+	clipper.Begin( int( g_chooser.shown.size() ) );
+	int currentRow = -1;
+	if ( g_chooser.scrollToCurrent ) {
+		for ( int row = 0; row < int( g_chooser.shown.size() ) && currentRow < 0; ++row )
+			if ( string_equal_nocase( g_chooser.choices[g_chooser.shown[row]].value.c_str(), current ) )
+				currentRow = row;
+		if ( currentRow >= 0 )
+			clipper.IncludeItemByIndex( currentRow );
+		g_chooser.scrollToCurrent = false;
+	}
+	while ( clipper.Step() ) {
+		for ( int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row ) {
+			const Choice& choice = g_chooser.choices[g_chooser.shown[row]];
+			ImGui::PushID( row );
+			if ( ImGui::Selectable( "##choice", string_equal_nocase( choice.value.c_str(), current ) ) ) {
+				chosen = choice.value;
+				result = true;
+			}
+			if ( row == currentRow )
+				ImGui::SetScrollHereY();
+			ImGui::SameLine( 0, 0 );
+			ImGui::TextUnformatted( choice.value.c_str() );
+			if ( !choice.detail.empty() ) {
+				ImGui::SameLine();
+				ImGui::TextDisabled( "%s", choice.detail.c_str() );
+			}
+			ImGui::PopID();
+		}
+	}
+	ImGui::EndChild();
+	if ( entered && !result && !g_chooser.shown.empty() ) {
+		chosen = g_chooser.choices[g_chooser.shown.front()].value;
+		result = true;
+	}
+	if ( result )
+		ImGui::CloseCurrentPopup();
+	ImGui::EndPopup();
+	return result;
+}
+
+bool chooserButton( const char* tip ){
+	ImGui::SameLine();
+	const bool pressed = ImGui::ArrowButton( "##choose", ImGuiDir_Down );
+	if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
+		ImGui::SetTooltip( "%s", tip );
+	return pressed;
+}
+
+/// width of an entry followed by \p buttons square buttons
+float widthBeforeButtons( int buttons ){
+	return std::max( 20.f, ImGui::GetContentRegionAvail().x - buttons * ( ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x ) );
+}
+
+// ---- names of the entities -----------------------------------------------------------------------------
+
+EntityLinks g_links;
+bool g_linksDirty = true;
+
+/// the targetnames and targets of the map, read again after a change
+const EntityLinks& links(){
+	if ( g_linksDirty ) {
+		g_linksDirty = false;
+		g_links = EntityLinks_collect();
+	}
+	return g_links;
+}
+
+const ImVec4 c_warningColor( 1.f, 0.6f, 0.2f, 1.f );
+
+/// names to target, or (\p names) names that are targeted and no entity has
+std::vector<Choice> linkChoices( bool names ){
+	std::vector<Choice> choices;
+	for ( const auto& [name, link] : links() ) {
+		if ( names ? link.named != 0 : link.named == 0 )
+			continue;
+		std::string detail = names ? std::string( "targeted by " ) + link.classname.c_str() : std::string( link.classname.c_str() );
+		const int count = names ? link.targeting : link.named;
+		if ( count > 1 )
+			detail += " (" + std::to_string( count ) + ")";
+		choices.push_back( { name, std::move( detail ) } );
+	}
+	return choices;
+}
+
 // ---- attribute editors ---------------------------------------------------------------------------------
 
-void drawAttribute( const char* key, const EntityClassAttribute& attribute ){
-	const ListAttributeType* listType = nullptr;
-	const EntityAttributeKind kind = EntityAttribute_kind( attribute.m_type.c_str(), &listType );
-	if ( kind == EntityAttributeKind::none )
-		return;
-	const char* value = SelectedEntity_getValueForKey( key );
+/// the value is a single number; an empty value counts as 0
+bool parseNumber( const char* value, double& number ){
+	char* end;
+	number = strtod( value, &end );
+	while ( *end == ' ' )
+		++end;
+	return *end == '\0' && std::isfinite( number );
+}
+
+/// the number being changed by dragging the name of its key
+struct LabelDrag
+{
+	ImGuiID id = 0;
+	double start = 0;
+	CopiedString value; ///< shown in the entry during the drag
+} g_drag;
+
+/// \p start changed by a drag of \p pixels. Shift: ten times faster, Alt: ten times finer (real numbers).
+double draggedNumber( EntityAttributeKind kind, double start, float pixels ){
+	const ImGuiIO& io = ImGui::GetIO();
+	if ( kind == EntityAttributeKind::integer )
+		return std::round( start ) + std::round( pixels / 4 ) * ( io.KeyShift ? 10 : 1 );
+	if ( kind == EntityAttributeKind::angle ) {
+		const double step = io.KeyShift ? 15 : 1;
+		return angle_normalised( std::round( ( start + pixels / 2 ) / step ) * step );
+	}
+	const double size = std::fabs( start );
+	const double step = ( size >= 100 ? 1 : size >= 10 || size == 0 ? 0.1 : 0.01 ) * ( io.KeyShift ? 10 : io.KeyAlt ? 0.1 : 1 );
+	return std::round( ( start + std::round( pixels / 2 ) * step ) / step ) * step;
+}
+
+CopiedString dragText( double value ){
+	char buffer[64];
+	snprintf( buffer, sizeof( buffer ), "%.7g", value + 0.0 ); // + 0.0: no "-0"
+	return buffer;
+}
+
+/// The key's name, dimmed while the entity has no such key. Dragging it changes a number. A right click
+/// opens its menu. \p value is replaced by the dragged one during a drag.
+void drawLabel( const char* key, const EntityClassAttribute* attribute, EntityAttributeKind kind, bool isSet, bool mixed, CopiedString& value ){
+	double start = 0;
+	const bool draggable = !mixed
+	    && ( kind == EntityAttributeKind::integer || kind == EntityAttributeKind::real || kind == EntityAttributeKind::angle )
+	    && parseNumber( value.c_str(), start );
+
+	const ImVec2 pos = ImGui::GetCursorScreenPos();
+	ImGui::InvisibleButton( "##label", ImVec2( std::max( 1.f, ImGui::GetContentRegionAvail().x ), ImGui::GetFrameHeight() ) );
+	const ImGuiID id = ImGui::GetItemID();
+	const float right = ImGui::GetItemRectMax().x;
+	ImGui::GetWindowDrawList()->AddText( ImVec2( pos.x, pos.y + ImGui::GetStyle().FramePadding.y ),
+	                                     ImGui::GetColorU32( isSet ? ImGuiCol_Text : ImGuiCol_TextDisabled ), key );
+
+	if ( draggable && ImGui::IsItemActivated() ) {
+		g_drag.id = id;
+		g_drag.start = start;
+		g_drag.value = value;
+	}
+	if ( g_drag.id == id ) {
+		if ( ImGui::IsItemActive() ) {
+			const float pixels = ImGui::GetMouseDragDelta( ImGuiMouseButton_Left ).x;
+			g_drag.value = pixels != 0 ? dragText( draggedNumber( kind, g_drag.start, pixels ) ) : value;
+		}
+		else {
+			if ( !( g_drag.value == value ) )
+				setKeyValue( key, g_drag.value.c_str() );
+			g_drag.id = 0;
+		}
+		value = g_drag.value;
+	}
+	if ( draggable && ( ImGui::IsItemHovered() || ImGui::IsItemActive() ) )
+		ImGui::SetMouseCursor( ImGuiMouseCursor_ResizeEW );
+
+	if ( g_drag.id == 0 && ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) ) {
+		ImGui::BeginTooltip();
+		ImGui::PushTextWrapPos( ImGui::GetFontSize() * 30 );
+		const bool named = attribute != nullptr && !attribute->m_name.empty();
+		ImGui::TextColored( ImGui::GetStyleColorVec4( ImGuiCol_PlotHistogram ), "%s", named ? attribute->m_name.c_str() : key );
+		if ( attribute == nullptr )
+			ImGui::TextUnformatted( "Not described by the entity class" );
+		else if ( !attribute->m_description.empty() )
+			ImGui::TextUnformatted( attribute->m_description.c_str() );
+		if ( mixed )
+			ImGui::TextDisabled( "The selected entities have different values; an edit sets all of them" );
+		else if ( !isSet )
+			ImGui::TextDisabled( attribute != nullptr && !attribute->m_value.empty() ? "Not set: the default is shown" : "Not set" );
+		if ( draggable )
+			ImGui::TextDisabled( kind == EntityAttributeKind::real ? "Drag: change (Shift: faster, Alt: finer)"
+			                   : kind == EntityAttributeKind::angle ? "Drag: change (Shift: steps of 15)" : "Drag: change (Shift: faster)" );
+		ImGui::PopTextWrapPos();
+		ImGui::EndTooltip();
+	}
+
+	if ( ImGui::BeginPopupContextItem( "##label menu" ) ) {
+		ImGui::TextDisabled( "%s", key );
+		ImGui::Separator();
+		if ( ImGui::MenuItem( "Reset (delete the key)", nullptr, false, isSet ) )
+			run( [key = CopiedString( key )](){ EntityInspector_deleteKey( key.c_str() ); } );
+		if ( ImGui::MenuItem( "Copy value", nullptr, false, !value.empty() ) )
+			ImGui::SetClipboardText( value.c_str() );
+		if ( ImGui::MenuItem( "Select entities with this key" , nullptr, false, isSet ) )
+			run( [key = CopiedString( key )](){ Select_EntitiesByKeyValue( key.c_str(), nullptr ); } );
+		if ( ImGui::MenuItem( "Select entities with this value", nullptr, false, isSet && !mixed ) )
+			run( [key = CopiedString( key ), value = value](){ Select_EntitiesByKeyValue( key.c_str(), value.c_str() ); } );
+		ImGui::EndPopup();
+	}
+	if ( mixed ) { // a mark at the right end of the name
+		const char* mark = "*";
+		const float width = ImGui::CalcTextSize( mark ).x;
+		ImGui::GetWindowDrawList()->AddText( ImVec2( right - width, pos.y + ImGui::GetStyle().FramePadding.y ),
+		                                     ImGui::GetColorU32( c_warningColor ), mark );
+	}
+}
+
+/// entry, list of the targets in the map, and a button selecting the entities targeted
+void drawTarget( const char* key, const char* value, const char* hint ){
+	CopiedString edited;
+	const auto link = links().find( value );
+	const bool missing = !string_empty( value ) && ( link == links().end() || link->second.named == 0 );
+	if ( missing )
+		ImGui::PushStyleColor( ImGuiCol_Text, c_warningColor );
+	if ( valueEntry( "##value", value, edited, widthBeforeButtons( 2 ), {}, hint ) )
+		setKeyValue( key, edited.c_str() );
+	if ( missing ) {
+		ImGui::PopStyleColor();
+		ImGui::SetItemTooltip( "No entity has this %s", EntityLinks_nameKey() );
+	}
+	if ( chooserButton( "Choose from the names in the map" ) )
+		chooser_open( linkChoices( false ) );
+	if ( chooser_draw( value, "No entity of the map has a name", edited, [](){} ) )
+		setKeyValue( key, edited.c_str() );
+	ImGui::SameLine();
+	ImGui::BeginDisabled( string_empty( value ) || missing );
+	if ( ImGui::ArrowButton( "##go", ImGuiDir_Right ) )
+		run( [value = CopiedString( value )](){
+			Select_EntitiesByKeyValue( EntityLinks_nameKey(), value.c_str() );
+			if ( g_autoFocus )
+				FocusAllViews();
+		} );
+	ImGui::EndDisabled();
+	ImGui::SetItemTooltip( "Select the target" );
+}
+
+/// entry, and a list of the names that are targeted but missing
+void drawTargetname( const char* key, const char* value, const char* hint ){
+	CopiedString edited;
+	if ( valueEntry( "##value", value, edited, widthBeforeButtons( 1 ), {}, hint ) )
+		setKeyValue( key, edited.c_str() );
+	if ( const auto link = links().find( value ); link != links().end() )
+		ImGui::SetItemTooltip( "Entities with this name: %i\nTargeted by: %i", link->second.named, link->second.targeting );
+	if ( chooserButton( "Make a new name, or choose one that is targeted but missing" ) )
+		chooser_open( linkChoices( true ) );
+	if ( chooser_draw( value, "No targeted name is missing", edited, [key](){
+		if ( ImGui::Button( "New unique name", ImVec2( -FLT_MIN, 0 ) ) ) {
+			run( [key = CopiedString( key )](){ EntityInspector_setUniqueName( key.c_str() ); } );
+			ImGui::CloseCurrentPopup();
+		}
+	} ) )
+		setKeyValue( key, edited.c_str() );
+}
+
+/// entry, and a list of the game's models or sounds
+void drawFile( const char* key, const char* value, const char* hint, bool model ){
+	CopiedString edited;
+	if ( valueEntry( "##value", value, edited, widthBeforeButtons( 1 ), {}, hint ) )
+		setKeyValue( key, edited.c_str() );
+	if ( chooserButton( model ? "Choose a model" : "Choose a sound" ) ) {
+		std::vector<Choice> choices;
+		for ( CopiedString& file : model ? GameFiles_list( ModelLoader::Name, "models/" ) : GameFiles_list( "sound", "sound/" ) )
+			choices.push_back( { std::move( file ), {} } );
+		chooser_open( std::move( choices ) );
+	}
+	if ( chooser_draw( value, model ? "No models in the game's files" : "No sounds in the game's files", edited, [key, value, model](){
+		if ( ImGui::Button( "Browse the disk...", ImVec2( -FLT_MIN, 0 ) ) ) {
+			run( [model, key = CopiedString( key ), value = CopiedString( value )](){
+				if ( const char* filename = model ? misc_model_dialog( value.c_str() ) : EntityInspector_browseSound( value.c_str() ) )
+					Scene_EntitySetKeyValue_Selected_Undoable( key.c_str(), filename );
+			} );
+			ImGui::CloseCurrentPopup();
+		}
+	} ) )
+		setKeyValue( key, edited.c_str() );
+}
+
+/// entry, and the colour itself: a click opens a picker. Each change made with the mouse is an undo step.
+void drawColor( const char* key, const char* value, const char* hint ){
+	static float s_color[3];
+	static bool s_edited = false;
+	CopiedString edited;
+	if ( valueEntry( "##value", value, edited, widthBeforeButtons( 1 ), {}, hint ) )
+		setKeyValue( key, edited.c_str() );
+	Vector3 color( 1, 1, 1 );
+	if ( !string_parse_vector3( value, color ) )
+		color = Vector3( 1, 1, 1 );
+	if ( const float max = vector3_max_component( color ); max > 1 ) // the compiler normalises colours too
+		color /= max;
+	ImGui::SameLine();
+	if ( ImGui::ColorButton( "##color", ImVec4( color[0], color[1], color[2], 1 ), ImGuiColorEditFlags_NoTooltip, ImVec2( ImGui::GetFrameHeight(), ImGui::GetFrameHeight() ) ) ) {
+		std::copy_n( color.data(), 3, s_color );
+		s_edited = false;
+		ImGui::OpenPopup( "##color picker" );
+	}
+	ImGui::SetItemTooltip( "Choose the colour" );
+	ImGui::SetNextWindowBgAlpha( 1 );
+	if ( ImGui::BeginPopup( "##color picker" ) ) {
+		ImGui::SetNextItemWidth( ImGui::GetFontSize() * 14 );
+		s_edited |= ImGui::ColorPicker3( "##picker", s_color, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_PickerHueWheel );
+		if ( s_edited && !ImGui::IsAnyItemActive() ) {
+			s_edited = false;
+			char buffer[64];
+			snprintf( buffer, sizeof( buffer ), "%.3g %.3g %.3g", s_color[0], s_color[1], s_color[2] );
+			setKeyValue( key, buffer );
+		}
+		ImGui::EndPopup();
+	}
+}
+
+/// \p attribute is null for a key the class does not describe.
+void drawAttribute( const char* key, const EntityClassAttribute* attribute, EntityAttributeKind kind, const ListAttributeType* listType ){
+	const bool isSet = SelectedEntity_keyValues().contains( key );
+	const bool mixed = SelectedEntity_isMixed( key );
+	CopiedString current( isSet || attribute == nullptr ? SelectedEntity_getValueForKey( key ) : attribute->m_value.c_str() );
 
 	ImGui::TableNextRow();
-	ImGui::TableNextColumn();
-	ImGui::AlignTextToFramePadding();
-	ImGui::TextUnformatted( key );
-	tooltip( attribute.m_name.c_str(), attribute.m_description.c_str() );
-	ImGui::TableNextColumn();
 	ImGui::PushID( key );
+	ImGui::TableNextColumn();
+	drawLabel( key, attribute, kind, isSet, mixed, current );
+	ImGui::TableNextColumn();
+	const char* value = current.c_str();
+	const char* text = mixed ? "" : value; // text entries are empty then: what is typed goes to all
+	const char* hint = mixed ? "different values" : nullptr;
 	CopiedString edited;
 	switch ( kind ) {
 	case EntityAttributeKind::boolean: {
 		bool checked = atoi( value ) != 0; // atoi( empty ) is also 0
-		if ( ImGui::Checkbox( "##value", &checked ) )
-			setKeyValue( key, checked ? "1" : "" );
+		ImGui::PushItemFlag( ImGuiItemFlags_MixedValue, mixed );
+		if ( ImGui::Checkbox( "##value", &checked ) ) // a default of 1 is turned off by a 0, else the key is deleted
+			setKeyValue( key, checked ? "1" : attribute != nullptr && atoi( attribute->m_value.c_str() ) != 0 ? "0" : "" );
+		ImGui::PopItemFlag();
 		break;
 	}
 	case EntityAttributeKind::string:
-		if ( valueEntry( "##value", value, edited ) )
+	case EntityAttributeKind::integer:
+	case EntityAttributeKind::real:
+		if ( valueEntry( "##value", text, edited, -FLT_MIN, {}, hint ) )
 			setKeyValue( key, edited.c_str() );
+		break;
+	case EntityAttributeKind::target:
+		drawTarget( key, text, hint );
+		break;
+	case EntityAttributeKind::targetname:
+		drawTargetname( key, text, hint );
 		break;
 	case EntityAttributeKind::shader:
 	case EntityAttributeKind::texture: {
@@ -167,36 +547,17 @@ void drawAttribute( const char* key, const EntityClassAttribute& attribute ){
 		const NameList names = kind == EntityAttributeKind::shader ? NameList::shaders
 		                     : string_empty( GlobalRadiant().getGameDescriptionKeyValue( "show_wads" ) ) ? NameList::allShaders
 		                     : NameList::textures;
-		if ( valueEntry( "##value", value, edited, -FLT_MIN, names ) )
+		if ( valueEntry( "##value", text, edited, -FLT_MIN, names, hint ) )
 			setKeyValue( key, edited.c_str() );
 		break;
 	}
 	case EntityAttributeKind::color:
-	case EntityAttributeKind::model:
-	case EntityAttributeKind::sound: {
-		if ( valueEntry( "##value", value, edited, rowItemWidth( 1, "..." ) ) )
-			setKeyValue( key, edited.c_str() );
-		ImGui::SameLine();
-		if ( ImGui::Button( "..." ) ) {
-			run( [kind, key = CopiedString( key ), value = CopiedString( value )](){
-				if ( kind == EntityAttributeKind::color ) {
-					Vector3 color( 1, 1, 1 );
-					string_parse_vector3( value.c_str(), color );
-					if ( ui_colorDialog( color ) ) {
-						char buffer[64];
-						snprintf( buffer, sizeof( buffer ), "%g %g %g", color[0], color[1], color[2] );
-						Scene_EntitySetKeyValue_Selected_Undoable( key.c_str(), buffer );
-					}
-				}
-				else {
-					const char* filename = kind == EntityAttributeKind::model ? misc_model_dialog( value.c_str() ) : EntityInspector_browseSound( value.c_str() );
-					if ( filename != nullptr )
-						Scene_EntitySetKeyValue_Selected_Undoable( key.c_str(), filename );
-				}
-			} );
-		}
+		drawColor( key, text, hint );
 		break;
-	}
+	case EntityAttributeKind::model:
+	case EntityAttributeKind::sound:
+		drawFile( key, text, hint, kind == EntityAttributeKind::model );
+		break;
 	case EntityAttributeKind::angle: {
 		if ( valueEntry( "##value", angleText( value ).c_str(), edited, rowItemWidth( 1, "<-cam" ) ) )
 			setKeyValue( key, number( angle_normalised( atof( edited.c_str() ) ) ).c_str() );
@@ -254,12 +615,13 @@ void drawAttribute( const char* key, const EntityClassAttribute& attribute ){
 		break;
 	}
 	case EntityAttributeKind::list: {
-		const auto current = listType->findValue( value );
-		const char* shown = current != listType->end() ? current->first.c_str() : ( listType->begin() != listType->end() ? listType->begin()->first.c_str() : "" );
+		const auto item = listType->findValue( value );
+		// a value that is not in the list is shown as it is
+		const char* shown = mixed ? "different values" : item != listType->end() ? item->first.c_str() : value;
 		ImGui::SetNextItemWidth( -FLT_MIN );
 		if ( ImGui::BeginCombo( "##value", shown ) ) {
 			for ( auto i = listType->begin(); i != listType->end(); ++i )
-				if ( ImGui::Selectable( i->first.c_str(), i == current ) )
+				if ( ImGui::Selectable( i->first.c_str(), !mixed && i == item ) )
 					setKeyValue( key, i->second.c_str() );
 			ImGui::EndCombo();
 		}
@@ -342,23 +704,27 @@ void drawSpawnflags(){
 			flagBits[count++] = i;
 	if ( count == 0 )
 		return;
-	const int flags = atoi( SelectedEntity_getValueForKey( "spawnflags" ) );
+	const SelectedSpawnflags flags = SelectedEntity_spawnflags();
+	int known = 0;
 	if ( ImGui::BeginTable( "##spawnflags", 4 ) ) {
 		for ( int i = 0; i < count; ++i ) {
 			ImGui::TableNextColumn();
-			bool checked = flags & ( 1 << flagBits[i] );
-			if ( ImGui::Checkbox( StringStream<64>( LowerCase( g_currentClass->flagnames[flagBits[i]] ) ), &checked ) ) {
-				// as the Qt inspector: the flags of the class, the others are dropped
-				int newFlags = 0;
-				for ( int j = 0; j < count; ++j )
-					if ( j == i ? checked : ( flags & ( 1 << flagBits[j] ) ) != 0 )
-						newFlags |= 1 << flagBits[j];
-				run( [newFlags](){ EntityInspector_setSpawnflags( newFlags ); } );
-			}
+			const int bit = flagBits[i];
+			const int mask = 1 << bit;
+			known |= mask;
+			bool checked = ( flags.all & mask ) != 0;
+			ImGui::PushItemFlag( ImGuiItemFlags_MixedValue, !checked && ( flags.any & mask ) != 0 );
+			if ( ImGui::Checkbox( StringStream<64>( LowerCase( g_currentClass->flagnames[bit] ) ), &checked ) )
+				run( [bit, checked](){ EntityInspector_setSpawnflag( bit, checked ); } );
+			ImGui::PopItemFlag();
 			if ( const EntityClassAttribute* attribute = g_currentClass->flagAttributes[flagBits[i]] )
 				tooltip( attribute->m_name.c_str(), attribute->m_description.c_str() );
 		}
 		ImGui::EndTable();
+	}
+	if ( const int others = flags.any & ~known; others != 0 ) {
+		ImGui::TextDisabled( "Other flags set: %i", others );
+		ImGui::SetItemTooltip( "Flags the entity class does not describe; they are kept" );
 	}
 }
 
@@ -369,9 +735,9 @@ void deleteSelectedKey(){
 
 void drawKeyValues(){
 	ImGui::BeginChild( "##keyvalues", ImVec2( 0, ImGui::GetTextLineHeightWithSpacing() * 7 ), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeY );
-	if ( ImGui::BeginTable( "##keyvalues", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) ) {
-		ImGui::TableSetupColumn( "key", ImGuiTableColumnFlags_WidthFixed );
-		ImGui::TableSetupColumn( "value", ImGuiTableColumnFlags_WidthStretch );
+	if ( ImGui::BeginTable( "##keys", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) ) {
+		ImGui::TableSetupColumn( "key", ImGuiTableColumnFlags_WidthStretch, 1 );
+		ImGui::TableSetupColumn( "value", ImGuiTableColumnFlags_WidthStretch, 3 ); // as the attributes
 		for ( const auto& [key, value] : SelectedEntity_keyValues() ) {
 			ImGui::TableNextRow();
 			ImGui::TableNextColumn();
@@ -454,13 +820,43 @@ void drawButtons(){
 		ImGui::SetTooltip( "AutoFocus on Selection" );
 }
 
+/// A definition may name a key with its short forms ("_castshadows;_cs"): the one that is set, else the first.
+CopiedString attributeKey( const char* names ){
+	const char* const firstEnd = strchr( names, ';' );
+	if ( firstEnd == nullptr )
+		return names;
+	for ( const char* name = names; ; ) {
+		const char* end = strchr( name, ';' );
+		const CopiedString key = end != nullptr ? CopiedString( StringRange( name, end ) ) : CopiedString( name );
+		if ( SelectedEntity_keyValues().contains( key ) )
+			return key;
+		if ( end == nullptr )
+			return StringRange( names, firstEnd );
+		name = end + 1;
+	}
+}
+
 void drawAttributes(){
-	ImGui::BeginChild( "##attributes", ImVec2( 0, 0 ), ImGuiChildFlags_Borders );
+	// at least some rows: the window scrolls when the parts above leave less
+	const float height = std::max( ImGui::GetContentRegionAvail().y, ImGui::GetFrameHeightWithSpacing() * 8 );
+	ImGui::BeginChild( "##attributes", ImVec2( 0, height ), ImGuiChildFlags_Borders );
 	if ( g_currentClass != nullptr && ImGui::BeginTable( "##attributes", 2, ImGuiTableFlags_Resizable ) ) {
 		ImGui::TableSetupColumn( "key", ImGuiTableColumnFlags_WidthStretch, 1 );
 		ImGui::TableSetupColumn( "editor", ImGuiTableColumnFlags_WidthStretch, 3 );
-		for ( const auto& [key, attribute] : g_currentClass->m_attributes )
-			drawAttribute( key.c_str(), attribute );
+		std::set<CopiedString> drawn;
+		for ( const auto& [names, attribute] : g_currentClass->m_attributes ) {
+			const CopiedString key = attributeKey( names.c_str() );
+			const ListAttributeType* listType = nullptr;
+			const EntityAttributeKind kind = EntityAttribute_kind( attribute.m_type.c_str(), &listType );
+			if ( kind != EntityAttributeKind::none && drawn.insert( key ).second )
+				drawAttribute( key.c_str(), &attribute, kind, listType );
+		}
+		// keys that are set but not described by the class
+		const bool hasFlags = std::ranges::any_of( g_currentClass->flagnames, []( const char* name ){ return !string_empty( name ); } );
+		for ( const auto& [key, value] : SelectedEntity_keyValues() )
+			if ( !drawn.contains( key ) && !string_equal( key.c_str(), "classname" ) && !string_equal( key.c_str(), "origin" )
+			  && !( hasFlags && string_equal( key.c_str(), "spawnflags" ) ) )
+				drawAttribute( key.c_str(), nullptr, EntityKey_kind( key.c_str() ), nullptr );
 		ImGui::EndTable();
 	}
 	ImGui::EndChild();
@@ -517,6 +913,7 @@ public:
 } // namespace
 
 void EntityInspector_construct(){
+	GlobalPreferenceSystem().registerPreference( "ImGuiEntityInspectorFolded", IntImportStringCaller( g_folded ), IntExportStringCaller( g_folded ) );
 	GlobalEntityClassManager().attach( g_entityClassObserver );
 }
 
@@ -526,6 +923,7 @@ void EntityInspector_destroy(){
 
 void EntityInspector_keyValueChanged(){
 	g_dirty = true;
+	g_linksDirty = true;
 	UI_requestFrame();
 }
 
@@ -550,13 +948,18 @@ void EntityInspector_draw(){
 	}
 	if ( ImGui::Begin( "Entity Inspector" ) ) {
 		update();
-		drawClassList();
-		drawComment();
+		if ( section( c_sectionClasses, "Class" ) )
+			drawClassList();
+		if ( section( c_sectionDescription, "Description" ) )
+			drawComment();
 		drawSpawnflags();
-		drawKeyValues();
-		drawKeyValueEntries();
+		if ( section( c_sectionKeys, "Keys" ) ) {
+			drawKeyValues();
+			drawKeyValueEntries();
+		}
 		drawButtons();
-		drawAttributes();
+		if ( section( c_sectionAttributes, "Attributes" ) )
+			drawAttributes();
 	}
 	ImGui::End();
 }

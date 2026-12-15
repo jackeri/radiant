@@ -489,6 +489,12 @@ void EntityClassFGD_parseClass( Tokeniser& tokeniser, bool fixedsize, bool isBas
 			else if ( string_equal_nocase( type.c_str(), "color1" ) ) {
 				attributeType = "color";
 			}
+			else if ( string_equal_nocase( type.c_str(), "target_source" ) ) {
+				attributeType = "targetname";
+			}
+			else if ( string_equal_nocase( type.c_str(), "target_destination" ) ) {
+				attributeType = "target";
+			}
 
 			EntityClassAttribute attribute;
 			attribute.m_type = attributeType;
