@@ -79,6 +79,12 @@ std::map<GLFWwindow*, GLFWwindowposfun> g_backendPos;
 std::map<GLFWwindow*, GLFWwindowsizefun> g_backendSize;
 
 GLFWwindow* g_capturing = nullptr; ///< the window the pointer is locked to
+ImGuiID g_capturingViewport = 0;
+ImVec2 g_capturedAt;               ///< where the pointer was locked, for ImGui
+double g_capturedX, g_capturedY;   ///< GLFW's last position of the locked pointer
+double g_motionX, g_motionY;       ///< its motion not yet taken (Viewports_capturedMotion)
+GLFWcursorposfun g_backendCursorPos = nullptr;     ///< the window's callbacks while the pointer is not locked
+GLFWcursorenterfun g_backendCursorEnter = nullptr;
 bool g_focused = true;             ///< one of the windows has the focus
 
 GLFWwindow* platformWindow( const ImGuiViewport* viewport ){
@@ -263,23 +269,54 @@ GLFWwindow* Viewports_window( unsigned id ){
 	return window != nullptr ? window : UI_window();
 }
 
-void Viewports_capturePointer( GLFWwindow* window ){
+void Viewports_capturePointer( GLFWwindow* window, unsigned viewport ){
 	if ( !glfwGetWindowAttrib( window, GLFW_FOCUSED ) ) // a right click does not focus; GLFW locks the focused window's only
 		glfwFocusWindow( window );
 	g_capturing = window;
+	g_capturingViewport = viewport;
+	g_capturedAt = ImGui::GetIO().MousePos;
 	ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange; // the backend would show the pointer again
+	glfwSetInputMode( window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN ); // first: GLFW moves the pointer to the window's middle
 	glfwSetInputMode( window, GLFW_CURSOR, GLFW_CURSOR_DISABLED );
 	if ( glfwRawMouseMotionSupported() )
 		glfwSetInputMode( window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE );
+	// GLFW's position is unbounded now: ImGui does not get it, else the clicks would go to what is there
+	glfwGetCursorPos( window, &g_capturedX, &g_capturedY );
+	g_motionX = g_motionY = 0;
+	g_backendCursorPos = glfwSetCursorPosCallback( window, []( GLFWwindow*, double x, double y ){
+		g_motionX += x - std::exchange( g_capturedX, x );
+		g_motionY += y - std::exchange( g_capturedY, y );
+		UI_requestFrame();
+	} );
+	g_backendCursorEnter = glfwSetCursorEnterCallback( window, []( GLFWwindow*, int ){} ); // GLFW moved the pointer, not the user
 }
 
-GLFWwindow* Viewports_releasePointer(){
+void Viewports_releasePointer(){
 	GLFWwindow* window = std::exchange( g_capturing, nullptr );
 	if ( window == nullptr )
-		return nullptr;
+		return;
 	ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NoMouseCursorChange;
 	if ( glfwRawMouseMotionSupported() )
 		glfwSetInputMode( window, GLFW_RAW_MOUSE_MOTION, GLFW_FALSE );
-	glfwSetInputMode( window, GLFW_CURSOR, GLFW_CURSOR_NORMAL ); // GLFW puts the pointer back where it was
-	return window;
+	glfwSetInputMode( window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN ); // GLFW puts the pointer back where it was, not seen
+	glfwSetInputMode( window, GLFW_CURSOR, GLFW_CURSOR_NORMAL );
+	glfwSetCursorPosCallback( window, g_backendCursorPos );
+	glfwSetCursorEnterCallback( window, g_backendCursorEnter );
+}
+
+void Viewports_capturedMotion( int& x, int& y ){
+	x = int( g_motionX ); // the fractions stay for the next time
+	y = int( g_motionY );
+	g_motionX -= x;
+	g_motionY -= y;
+}
+
+void Viewports_platformFrame(){
+	if ( g_capturing == nullptr )
+		return;
+	// The backend reports the window under the real pointer, which GLFW keeps in the middle of the capturing
+	// window: another one can be in front there. It also asks GLFW for the position, the unbounded one, when no
+	// window has told it that the pointer entered. These later events replace both before ImGui uses them.
+	ImGui::GetIO().AddMousePosEvent( g_capturedAt.x, g_capturedAt.y );
+	ImGui::GetIO().AddMouseViewportEvent( g_capturingViewport );
 }

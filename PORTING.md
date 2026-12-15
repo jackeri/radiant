@@ -324,12 +324,14 @@ Done:
     just above it while another application is active; on Windows the main window owns them (not tested).
   - The pointer is looked at 60 times a second while windows are detached: macOS sends no motion to a window
     without the focus.
-  - Locking the pointer (camera) focuses and locks the window the view is in.
+  - Locking the pointer (camera) focuses and locks the window the view is in. ImGui does not see the locked
+    pointer move: its clicks stay with the view, and the view gets the motion by `Viewports_capturedMotion`.
+    Unlocked, the pointer is where it was locked (Qt: leaving the camera's fly mode puts it in the middle of the
+    view).
   - Scales: each view is drawn at the scale of its display, with a GL font per scale (`OpenGLFont_setScale`
     picks it before a view is drawn or handles input). Entity names in the views are one texture for all
     views, so they are small on a display of a higher scale than the one they were made for.
-  - With viewports on, ImGui's coordinates are the screen's; a view keeps its place in its system window
-    separately (`ImGuiViewWindow::m_windowX`).
+  - With viewports on, ImGui's coordinates are the screen's.
   - The default layout is applied only when `imgui.ini` has no windows (before: also when at most one window
     was docked, which undid an arrangement of detached windows at the next start).
 - Entity menu of the views (`radiant/imgui/entitymenu.cpp`): right click in a 2D view (or the 3D view's

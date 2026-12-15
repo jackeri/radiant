@@ -66,19 +66,16 @@ void ImGuiViewWindow::freezePointer( std::function<void( int, int, const ViewMou
 	m_focusOut = std::move( focusOut );
 	if ( !m_frozen ) {
 		m_frozen = true;
-		m_frozenThisFrame = true;
-		Viewports_capturePointer( Viewports_window( m_viewport ) );
+		Viewports_capturePointer( Viewports_window( m_viewport ), m_viewport );
 	}
 }
 
-void ImGuiViewWindow::unfreezePointer( bool centerize ){
+void ImGuiViewWindow::unfreezePointer( bool ){ // not centred as in Qt: the pointer stays where it was
 	m_motionDelta = nullptr;
 	m_focusOut = nullptr;
 	if ( m_frozen ) {
 		m_frozen = false;
-		GLFWwindow* window = Viewports_releasePointer();
-		if ( centerize && window != nullptr )
-			glfwSetCursorPos( window, m_windowX + m_width / m_scale / 2, m_windowY + m_height / m_scale / 2 );
+		Viewports_releasePointer();
 	}
 }
 
@@ -203,8 +200,6 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 		m_scale = viewport->FramebufferScale.x;
 		m_screenX = pos.x;
 		m_screenY = pos.y;
-		m_windowX = pos.x - viewport->Pos.x;
-		m_windowY = pos.y - viewport->Pos.y;
 		OpenGLFont_setScale( m_scale * UI_glFontScale );
 		const int width = std::max( 1, int( size.x * m_scale ) );
 		const int height = std::max( 1, int( size.y * m_scale ) );
@@ -252,7 +247,7 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 		// the input area: an active item, so dragging in the view does not move the window
 		ImGui::InvisibleButton( "##view", ImVec2( std::max( size.x, 1.f ), std::max( size.y, 1.f ) ),
 		                        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle );
-		const bool hovered = ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByActiveItem );
+		const bool hovered = m_frozen || ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByActiveItem );
 		m_hovered = hovered;
 		if ( hovered && m_clipperCursor && !m_frozen )
 			ImGui::SetMouseCursor( ImGuiMouseCursor_Hand );
@@ -266,16 +261,16 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 		event.modifiers = currentModifiers();
 
 		if ( m_frozen ) {
-			// pointer hidden and unbounded: report motion as deltas in logical pixels
-			const int dx = int( io.MouseDelta.x ), dy = int( io.MouseDelta.y );
-			if ( !m_frozenThisFrame && ( dx != 0 || dy != 0 ) && m_motionDelta ) {
+			// pointer hidden and locked: report motion as deltas in logical pixels
+			int dx, dy;
+			Viewports_capturedMotion( dx, dy );
+			if ( ( dx != 0 || dy != 0 ) && m_motionDelta ) {
 				event.x = m_width / 2.f;
 				event.y = m_height / 2.f;
 				event.buttons = heldViewButtons();
 				auto motionDelta = m_motionDelta;
 				post( [motionDelta, dx, dy, event](){ motionDelta( dx, dy, event ); } );
 			}
-			m_frozenThisFrame = false;
 		}
 		else if ( m_view.mouseMotion && ( hovered || m_buttonsCaptured != 0 ) && ( io.MouseDelta.x != 0 || io.MouseDelta.y != 0 ) && io.MousePos.x != -FLT_MAX ) {
 			event.buttons = heldViewButtons();

@@ -239,6 +239,7 @@ void UI_frame(){
 	Viewports_newFrame();
 	ImGui_ImplOpenGL2_NewFrame();
 	ImGui_ImplGlfw_NewFrame();
+	Viewports_platformFrame();
 	ImGui::NewFrame();
 
 	MainWindow_draw();

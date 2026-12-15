@@ -42,8 +42,6 @@ public:
 	unsigned m_viewport = 0; ///< ImGui viewport the view is in: the main window or one of its own
 	float m_screenX = 0; ///< top left corner of the view in ImGui's coordinates (ImGui::GetMousePos)
 	float m_screenY = 0;
-	float m_windowX = 0; ///< top left corner of the view in its system window (logical pixels)
-	float m_windowY = 0;
 	float m_scale = 1;   ///< device pixels per logical pixel
 	bool m_redraw = true;
 	bool m_focusRequested = false;
@@ -52,7 +50,6 @@ public:
 	bool m_clipperCursor = false; ///< the pointer is a hand over the view (clipper mode, as Qt)
 	unsigned m_buttonsCaptured = 0; ///< buttons pressed over the view: their motion and release go to it
 	bool m_frozen = false;
-	bool m_frozenThisFrame = false; ///< ignore the motion of the frame the pointer was frozen in
 	std::function<void( int, int, const ViewMouseEvent& )> m_motionDelta; ///< set while the pointer is frozen
 	std::function<void()> m_focusOut;
 	float m_place[4]{};       ///< x, y, width, height for the next draw(), if m_placePending (a floating layout)

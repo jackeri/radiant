@@ -55,10 +55,15 @@ bool Viewports_pointerMoved();
 bool Viewports_mouseButtonsDown();
 /// the window of an ImGui viewport (ImGuiID)
 GLFWwindow* Viewports_window( unsigned id );
-/// hides the pointer and locks it to \p window, which gets the focus
-void Viewports_capturePointer( GLFWwindow* window );
-/// returns the window it was locked to, null if it was not
-GLFWwindow* Viewports_releasePointer();
+/// Hides the pointer and locks it to \p window (of ImGui's \p viewport), which gets the focus. For ImGui the
+/// pointer stays where it is, so that clicks go to the view that locked it.
+void Viewports_capturePointer( GLFWwindow* window, unsigned viewport );
+/// the locked pointer's motion since the last call, whole logical pixels
+void Viewports_capturedMotion( int& x, int& y );
+/// between the GLFW backend's new frame and ImGui::NewFrame()
+void Viewports_platformFrame();
+/// shows the pointer again, where it was locked
+void Viewports_releasePointer();
 
 // menus.cpp
 /// records the main menu (after the commands and the user's shortcuts) and activates its shortcuts
