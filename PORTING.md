@@ -395,6 +395,10 @@ Done:
 - Maximize view (F12): the texture browser, a 2D view or the camera under the pointer (else the focused
   view, else the first view shown) is drawn over the whole work area; its docked window shows "maximized"; the docking
   layout is not touched. As Qt, which picks the split pane under the pointer.
+  "Maximize view, keep panels" (Option+W / Alt+W, as in 3ds Max; not in Qt) draws a view over the space of the
+  views only: the largest rectangle of the dock space without docked panels, computed every frame. Floating
+  panels stay in front. In the Split layout, where Next view (Ctrl+Tab) centers, it changes to the next 2D view
+  while one is maximized. Each of the two commands changes to its way when a view is maximized the other way.
 - No "not in the ImGui editor yet" placeholders remain (`notYet` deleted). Phase 3 is complete pending
   the user's check of each panel; the Qt code stays until then.
 - Name completion (`radiant/imgui/completion.cpp`, `InputTextCompleted`): the entity inspector's shader and

@@ -90,6 +90,7 @@ void MainMenu_create(){
 	MainMenuStyle style;
 	style.viewToggles = true;     // the camera and three 2D views, each a window to show or hide
 	style.commandPalette = true;
+	style.maximizeInViews = true;
 	style.layoutMenu = ViewLayout_menu;
 	style.consoleItem = true;     // focus the window
 	style.texturesItem = true;

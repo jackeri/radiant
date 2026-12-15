@@ -131,6 +131,69 @@ const MouseButtonMap c_mouseButtons[] = {
 namespace
 {
 ImGuiViewWindow* g_maximized = nullptr; ///< the view shown over the whole work area (View > Maximize view)
+bool g_maximizedInViews = false;        ///< over the space of the views instead: the docked panels stay
+ImGuiID g_dockspace = 0;
+
+bool isView( const ImGuiWindow* window );
+void maximizeViewInViews();
+
+/// the rectangles of the docked panels shown, with the separators around them
+void panelRects( const ImGuiDockNode* node, std::vector<ImRect>& rects ){
+	if ( node == nullptr || !node->IsVisible )
+		return;
+	if ( !node->IsLeafNode() ) {
+		panelRects( node->ChildNodes[0], rects );
+		panelRects( node->ChildNodes[1], rects );
+	}
+	else if ( node->VisibleWindow != nullptr && !isView( node->VisibleWindow ) ) {
+		ImRect rect = node->Rect();
+		rect.Expand( ImGui::GetStyle().DockingSeparatorSize );
+		rects.push_back( rect );
+	}
+}
+
+ImRect workRect(){
+	const ImGuiViewport* viewport = ImGui::GetMainViewport();
+	return ImRect( viewport->WorkPos.x, viewport->WorkPos.y, viewport->WorkPos.x + viewport->WorkSize.x, viewport->WorkPos.y + viewport->WorkSize.y );
+}
+
+/// the largest rectangle of the dock space without panels: that of the docked views, if they form one
+ImRect viewsRect(){
+	const ImRect work = workRect();
+	std::vector<ImRect> panels;
+	panelRects( ImGui::DockBuilderGetNode( g_dockspace ), panels );
+	std::vector<float> xs{ work.Min.x, work.Max.x }, ys{ work.Min.y, work.Max.y };
+	for ( const ImRect& panel : panels ) {
+		for ( float x : { panel.Min.x, panel.Max.x } )
+			xs.push_back( std::clamp( x, work.Min.x, work.Max.x ) );
+		for ( float y : { panel.Min.y, panel.Max.y } )
+			ys.push_back( std::clamp( y, work.Min.y, work.Max.y ) );
+	}
+	ImRect best( work.Min, work.Min );
+	for ( float left : xs )
+		for ( float right : xs )
+			for ( float top : ys )
+				for ( float bottom : ys ) {
+					const ImRect rect( left, top, right, bottom );
+					if ( right > left && bottom > top && rect.GetArea() > best.GetArea()
+					  && std::ranges::none_of( panels, [&rect]( const ImRect& panel ){ return panel.Overlaps( rect ); } ) )
+						best = rect;
+				}
+	const float least = ImGui::GetFontSize() * 10;
+	return best.GetWidth() < least || best.GetHeight() < least ? work : best; // panels everywhere: over them
+}
+
+/// \p window in front of the floating views, behind the floating panels
+void placeBehindPanels( ImGuiWindow* window ){
+	ImGui::BringWindowToDisplayFront( window );
+	std::vector<ImGuiWindow*> panels;
+	for ( ImGuiWindow* other : ImGui::GetCurrentContext()->Windows )
+		if ( other != window && other->Active && other->RootWindowDockTree == other && !isView( other )
+		  && !( other->Flags & ( ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_ChildWindow ) ) )
+			panels.push_back( other );
+	for ( ImGuiWindow* panel : panels )
+		ImGui::BringWindowToDisplayFront( panel );
+}
 }
 
 void ImGuiViewWindow::draw( bool* open ){
@@ -162,15 +225,18 @@ void ImGuiViewWindow::draw( bool* open ){
 	if ( maximized ) { // over the docked windows, which keep their layout
 		applyFocusRequest();
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
-		ImGui::SetNextWindowPos( viewport->WorkPos );
-		ImGui::SetNextWindowSize( viewport->WorkSize );
+		const ImRect rect = g_maximizedInViews ? viewsRect() : workRect();
+		ImGui::SetNextWindowPos( rect.Min );
+		ImGui::SetNextWindowSize( rect.GetSize() );
 		ImGui::SetNextWindowViewport( viewport->ID );
 		ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 0, 0 ) );
 		ImGui::PushStyleVar( ImGuiStyleVar_WindowBorderSize, 0 );
-		ImGui::Begin( StringStream( "###maximized ", m_name ), nullptr,
-		              ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings
+		ImGui::Begin( StringStream( g_maximizedInViews ? "###maximized in views " : "###maximized ", m_name ), nullptr,
+		              ( g_maximizedInViews ? ImGuiWindowFlags_NoBringToFrontOnFocus : 0 ) | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings
 		            | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNavInputs );
 		ImGui::PopStyleVar( 2 );
+		if ( g_maximizedInViews && ImGui::IsWindowAppearing() )
+			placeBehindPanels( ImGui::GetCurrentWindow() );
 		trackFocus();
 		const ImVec2 size = ImGui::GetContentRegionAvail();
 		drawView( size.x, size.y );
@@ -328,6 +394,12 @@ namespace
 {
 ImGuiViewWindow* const c_views[] = { &g_camWindow, &g_xyWindow, &g_xzWindow, &g_yzWindow };
 constexpr int c_viewCount = 4;
+
+bool isView( const ImGuiWindow* window ){
+	const char* id = std::strstr( window->Name, "###" );
+	return id != nullptr && std::ranges::any_of( c_views, [id]( const ImGuiViewWindow* view ){ return string_equal( id + 3, view->m_name ); } );
+}
+
 int g_viewsShown = 0b0011; ///< bit i: c_views[i] is shown (preference ImGuiViewsShown)
 
 bool View_shown( int i ){
@@ -604,6 +676,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	ViewLayout_construct( *this );
 	Viewports_construct();
 	CommandPalette_construct();
+	GlobalCommands_insert( "MaximizeViewInViews", makeCallbackF( maximizeViewInViews ), Shortcut( "Alt+W" ) );
 
 	TextureWindow_construct();
 	ModelWindow_construct();
@@ -1184,24 +1257,66 @@ void MainFrame_toggleFullscreen(){
 	glfwSetWindowMonitor( window, monitor, 0, 0, mode->width, mode->height, mode->refreshRate );
 }
 
+namespace
+{
+/// the view under the pointer, else the one with the focus, else the first one shown
+void maximizeView( bool inViews ){
+	g_maximizedInViews = inViews;
+	for ( const auto wanted : { &ImGuiViewWindow::m_hovered, &ImGuiViewWindow::m_focused } )
+		for ( int i = 0; i < c_viewCount && g_maximized == nullptr; ++i )
+			if ( View_shown( i ) && c_views[i]->*wanted )
+				g_maximized = c_views[i];
+	for ( int i = 0; i < c_viewCount && g_maximized == nullptr; ++i )
+		if ( View_shown( i ) )
+			g_maximized = c_views[i];
+	if ( g_maximized != nullptr )
+		g_maximized->setFocus();
+}
+
+/// shows the maximized view in its place again; maximized the other way, it changes to \p inViews
+void toggleMaximized( bool inViews ){
+	g_maximized->setFocus();
+	if ( g_maximizedInViews == inViews )
+		g_maximized = nullptr;
+	g_maximizedInViews = inViews;
+}
+
+void maximizeViewInViews(){
+	TextureWindow_setMaximized( false );
+	if ( g_maximized != nullptr )
+		toggleMaximized( true );
+	else
+		maximizeView( true );
+	UI_requestFrame();
+}
+}
+
+bool Maximize_nextView(){
+	// in the split layout the 2D views keep their types, Next centers them all
+	if ( g_maximized == nullptr || g_maximized == &g_camWindow || g_pParentWnd->CurrentStyle() != MainFrame::eSplit )
+		return false;
+	const int current = std::ranges::find( c_views, g_maximized ) - c_views;
+	for ( int i = 1; i < c_viewCount - 1; ++i ) {
+		const int next = 1 + ( current - 1 + i ) % ( c_viewCount - 1 );
+		if ( View_shown( next ) ) {
+			g_maximized = c_views[next];
+			g_maximized->setFocus();
+			UI_requestFrame();
+			return true;
+		}
+	}
+	return false;
+}
+
 void Maximize_View(){
 	if ( g_maximized != nullptr ) {
-		g_maximized->setFocus();
-		g_maximized = nullptr;
+		toggleMaximized( false );
 	}
 	else if ( TextureWindow_maximized() || TextureWindow_hovered() ) {
 		TextureWindow_setMaximized( !TextureWindow_maximized() );
 	}
-	else { // the view under the pointer, else the one with the focus, else the first one shown
-		for ( const auto wanted : { &ImGuiViewWindow::m_hovered, &ImGuiViewWindow::m_focused } )
-			for ( int i = 0; i < c_viewCount && g_maximized == nullptr; ++i )
-				if ( View_shown( i ) && c_views[i]->*wanted )
-					g_maximized = c_views[i];
-		for ( int i = 0; i < c_viewCount && g_maximized == nullptr; ++i )
-			if ( View_shown( i ) )
-				g_maximized = c_views[i];
-		if ( g_maximized != nullptr )
-			g_maximized->setFocus();
+	else {
+		maximizeView( false );
 	}
 	UI_requestFrame();
 }
@@ -1286,7 +1401,7 @@ void MainWindow_draw(){
 	StatusBar_draw();
 	FilterToolbar_draw();
 
-	const ImGuiID dockspace = ImGui::DockSpaceOverViewport( 0, ImGui::GetMainViewport() );
+	const ImGuiID dockspace = g_dockspace = ImGui::DockSpaceOverViewport( 0, ImGui::GetMainViewport() );
 	static bool s_layoutChecked = false;
 	if ( !s_layoutChecked && g_pParentWnd != nullptr ) {
 		s_layoutChecked = true;

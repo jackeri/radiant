@@ -318,7 +318,7 @@ static void create_grid_menu( Menu& bar ){
 	Grid_constructMenu( menu );
 }
 
-static void create_misc_menu( Menu& bar ){
+static void create_misc_menu( Menu& bar, const MainMenuStyle& style ){
 	// Misc menu
 	Menu* menu = bar.addMenu( "M&isc" );
 
@@ -333,6 +333,8 @@ static void create_misc_menu( Menu& bar ){
 	create_menu_item_with_mnemonic( menu, "Set 2D &Background image...", makeCallbackF( WXY_SetBackgroundImage ) );
 	create_menu_item_with_mnemonic( menu, "Fullscreen", "Fullscreen" );
 	create_menu_item_with_mnemonic( menu, "Maximize view", "MaximizeView" );
+	if ( style.maximizeInViews )
+		create_menu_item_with_mnemonic( menu, "Maximize view, keep panels", "MaximizeViewInViews" );
 }
 
 static void create_entity_menu( Menu& bar ){
@@ -378,7 +380,7 @@ void MainMenu_construct( Menu& bar, const MainMenuStyle& style ){
 	create_selection_menu( bar );
 	create_bsp_menu( bar );
 	create_grid_menu( bar );
-	create_misc_menu( bar );
+	create_misc_menu( bar, style );
 	create_entity_menu( bar );
 	create_brush_menu( bar );
 	if ( !string_equal( g_pGameDescription->getKeyValue( "no_patch" ), "1" ) )

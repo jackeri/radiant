@@ -345,6 +345,10 @@ public:
 
 MaximizeView g_maximizeview;
 
+bool Maximize_nextView(){ // the ImGui editor only
+	return false;
+}
+
 void Maximize_View(){
 	if( g_pParentWnd != 0 && g_pParentWnd->m_vSplit != 0 && g_pParentWnd->m_vSplit2 != 0 && g_pParentWnd->m_hSplit != 0 )
 		g_maximizeview.toggle();

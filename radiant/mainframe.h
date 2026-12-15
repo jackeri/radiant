@@ -238,6 +238,8 @@ void ModelBrowser_ToggleShow();
 void LayersBrowser_ToggleShow();
 void MainFrame_toggleFullscreen();
 void Maximize_View();
+/// with one of the four views maximized: the next 2D view in its place; false if it does not apply
+bool Maximize_nextView();
 /// Pointing hand cursor in the 2D and 3D views while the clipper is active.
 void ClipperViews_setCursor( bool isClipper );
 

@@ -1788,6 +1788,8 @@ void XY_Side(){
 }
 
 void XY_NextView(){
+	if ( Maximize_nextView() )
+		return;
 	XY_SetViewType( static_cast<VIEWTYPE>( ( g_pParentWnd->ActiveXY()->GetViewType() + 2 ) % 3 ) );
 }
 
