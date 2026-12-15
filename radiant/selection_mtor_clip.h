@@ -27,6 +27,8 @@ class ClipManipulator : public Manipulator
 {
 public:
 	virtual void reset( bool initFromFace ) = 0;
+	/// \brief Sets the points to corners of \p face.
+	virtual void matchFace( const class Face& face ) = 0;
 
 	inline static Shader* m_state;
 

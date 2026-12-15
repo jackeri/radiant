@@ -55,4 +55,7 @@ void SelectionSystem_connectTransformsCallbacks( const std::array<Callback<void(
 /// \p normal: of the brush face there, zero for the others.
 bool Scene_surfaceAt( const View& view, const Vector2& device_point, const Vector2& device_epsilon, Vector3& point, Vector3& normal );
 
+/// \brief The brush face at \p device_point; null if there is none or a patch or model is in front.
+const class Face* Scene_faceAt( const View& view, const Vector2& device_point, const Vector2& device_epsilon );
+
 void Scene_Intersect( const View& view, const Vector2& device_point, const Vector2& device_epsilon, Vector3& intersection );

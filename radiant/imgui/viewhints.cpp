@@ -15,6 +15,7 @@
 
 #include "iselection.h"
 #include "camwindow.h"
+#include "clippertool.h"
 #include "commands.h"
 #include "importexport.h"
 #include "preferencesystem.h"
@@ -120,6 +121,8 @@ void leftButtonHints( Hints& hints, const ViewHintsState& state ){
 
 	if ( tool == SelectionSystem::eClip ) {
 		hints.push_back( { "Click", "place a cut point" } );
+		if ( state.camera && Clipper_matchesFaces() )
+			hints.push_back( { "Double-click a face", "cut along it" } );
 		hints.push_back( { "Drag a point", "move it" } );
 		return;
 	}

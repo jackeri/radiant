@@ -253,13 +253,34 @@ public:
 			m_points[i].setSelected( false ); ///?
 		}
 		if( initFromFace && !g_SelectedFaceInstances.empty() && g_SelectedFaceInstances.last().getFace().contributes() ){
-			const Winding& w = g_SelectedFaceInstances.last().getFace().getWinding();
-			for( std::size_t i = 0; i < 3; ++i ){
-				m_points[i].m_set = true;
-				m_points[i].m_point = w[i].vertex;
-			}
+			setPoints( g_SelectedFaceInstances.last().getFace().getWinding() );
 		}
 		updatePlane();
+	}
+	/// three corners as far from a line as possible: neighbours can be almost on one
+	void setPoints( const Winding& w ){
+		std::size_t corners[3] = { 0, 1, 2 };
+		double best = 0;
+		for( std::size_t i = 1; i < w.numpoints; ++i )
+			for( std::size_t j = i + 1; j < w.numpoints; ++j ){
+				const double area = vector3_length( vector3_cross( w[i].vertex - w[0].vertex, w[j].vertex - w[0].vertex ) );
+				if( area > best * 1.001 ){ // of equal ones the first
+					best = area;
+					corners[1] = i;
+					corners[2] = j;
+				}
+			}
+		for( std::size_t i = 0; i < 3; ++i ){
+			m_points[i].m_set = true;
+			m_points[i].m_point = w[corners[i]].vertex;
+		}
+	}
+	void matchFace( const Face& face ) override {
+		if( face.contributes() ){
+			setPoints( face.getWinding() );
+			setSelected( false );
+			updatePlane();
+		}
 	}
 	/* Translatable */
 	void translate( const Vector3& translation ) override { //in 2d and ( 3d + m_dragXY_Z )

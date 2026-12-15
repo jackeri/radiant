@@ -422,6 +422,10 @@ Done:
   the selection) also stops where a corner gets every coordinate that changes on the grid; upstream snaps only the
   distance, so a face off the grid stays off it. Not for patches, extruding (Option+Cmd+drag), or corners where
   more than three faces meet. Cmd still snaps the bounds.
+- Clipper: a double click on a brush face in the 3D view sets the three points to corners of that face
+  (`ClipManipulator::matchFace`, Preferences > Clipper > "DoubleClick on a face in 3D sets the plane to it", on by
+  default; not in Qt). Only when its first click placed point 1: upstream (and the preference off) then merges the
+  selected brushes with that point, which Return still does. A double click on a point set before cuts, as upstream.
 - Mouse hints (`radiant/imgui/viewhints.cpp`, View > Show > Show Mouse Hints, on by default; not in Qt): a strip
   at the bottom of the view under the pointer tells what the mouse does there, by view, tool, selection and
   modifiers held, and during a drag what the modifiers do to it. The texts are written by hand: change them with
@@ -623,9 +627,9 @@ commit and is checked against what Radiant has before it is built. A change to t
 Done: grid on faces, mouse hints, corner snapping, Cmd+scroll selection, isolate, stamping a face,
 duplicating by dragging,
 problem list, entity browser, drawing shapes directly, search by property, sweep tool, UV editor, replacing
-textures by pictures.
+textures by pictures, matching the clip plane to a face.
 
-Small, whenever it suits: match the clip plane to a face (double click). Last, by far the largest: linked groups (edit one copy, all change).
+Last, by far the largest: linked groups (edit one copy, all change).
 
 ### MCP server: an AI agent helps build maps
 

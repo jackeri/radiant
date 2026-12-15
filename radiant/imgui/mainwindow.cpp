@@ -10,6 +10,7 @@
 
 #include "mainframe.h"
 #include "camwindow.h"
+#include "clippertool.h"
 #include "xywindow.h"
 #include "grid.h"
 #include "map.h"
@@ -780,6 +781,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	UVEditor_construct();
 	Select_constructIsolate();
 	SelectionSystem_constructFaceCornerSnap();
+	Clipper_constructMatchFace();
 	GlobalCommands_insert( "MaximizeViewInViews", makeCallbackF( maximizeViewInViews ), Shortcut( "Alt+W" ) );
 
 	TextureWindow_construct();

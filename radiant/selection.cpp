@@ -1505,6 +1505,10 @@ public:
 		}
 	}
 
+	void Clipper_matchFace( const Face& face ){
+		m_clip_manipulator->matchFace( face );
+	}
+
 	/// \brief Replaces the selection with the next object under \p device_point, further away than the selected one
 	/// or closer; stops at the last one. The closest one, when none there is selected.
 	void SelectBehind( const View& view, const DeviceVector device_point, const DeviceVector device_epsilon, bool behind ){
@@ -2021,23 +2025,25 @@ void RadiantSelectionSystem::Scene_TestSelect( Selector& selector, SelectionTest
 }
 
 
+/// tests brushes, patches and models, not the boxes of entities
+class TestSurfaces : public scene::Graph::Walker
+{
+	ScenePointSelector& m_selector;
+	SelectionTest& m_test;
+public:
+	TestSurfaces( ScenePointSelector& selector, SelectionTest& test ) : m_selector( selector ), m_test( test ){
+	}
+	bool pre( const scene::Path& path, scene::Instance& instance ) const override {
+		if( BrushInstance* brush = Instance_getBrush( instance ) )
+			detail::testselect_scene_point__brush( brush, m_selector, m_test );
+		else if( path.size() > 2 ) // patches and models, not the boxes of entities
+			if( SelectionTestable* selectionTestable = Instance_getSelectionTestable( instance ) )
+				selectionTestable->testSelect( m_selector, m_test );
+		return true;
+	}
+};
+
 bool Scene_surfaceAt( const View& view, const Vector2& device_point, const Vector2& device_epsilon, Vector3& point, Vector3& normal ){
-	class TestSurfaces : public scene::Graph::Walker
-	{
-		ScenePointSelector& m_selector;
-		SelectionTest& m_test;
-	public:
-		TestSurfaces( ScenePointSelector& selector, SelectionTest& test ) : m_selector( selector ), m_test( test ){
-		}
-		bool pre( const scene::Path& path, scene::Instance& instance ) const override {
-			if( BrushInstance* brush = Instance_getBrush( instance ) )
-				detail::testselect_scene_point__brush( brush, m_selector, m_test );
-			else if( path.size() > 2 ) // patches and models, not the boxes of entities
-				if( SelectionTestable* selectionTestable = Instance_getSelectionTestable( instance ) )
-					selectionTestable->testSelect( m_selector, m_test );
-			return true;
-		}
-	};
 	View scissored( view );
 	ConstructSelectionTest( scissored, SelectionBoxForPoint( device_point, device_epsilon ) );
 	SelectionVolume test( scissored );
@@ -2054,6 +2060,15 @@ bool Scene_surfaceAt( const View& view, const Vector2& device_point, const Vecto
 		normal = plane.normal();
 	}
 	return true;
+}
+
+const Face* Scene_faceAt( const View& view, const Vector2& device_point, const Vector2& device_epsilon ){
+	View scissored( view );
+	ConstructSelectionTest( scissored, SelectionBoxForPoint( device_point, device_epsilon ) );
+	SelectionVolume test( scissored );
+	ScenePointSelector selector;
+	Scene_forEachVisible( GlobalSceneGraph(), scissored, TestSurfaces( selector, test ) );
+	return selector.isSelected() ? selector.face() : nullptr;
 }
 
 void Scene_Intersect( const View& view, const Vector2& device_point, const Vector2& device_epsilon, Vector3& intersection ){
@@ -2716,9 +2731,9 @@ public:
 		m_mouseMovedWhilePressed( false ) {
 	}
 
-	bool mouseDown( DeviceVector position ){
+	bool mouseDown( DeviceVector position, DeviceVector lastPosition ){
 		if( getSelectionSystem().ManipulatorMode() == SelectionSystem::eClip )
-			Clipper_tryDoubleclick(); // this b4 SelectManipulator() to track that latest click added no points (hence 2x click one point)
+			Clipper_tryDoubleclick( std::fabs( position.x() - lastPosition.x() ) < m_epsilon.x() && std::fabs( position.y() - lastPosition.y() ) < m_epsilon.y() ); // this b4 SelectManipulator() to track that latest click added no points (hence 2x click one point)
 		return getSelectionSystem().SelectManipulator( *m_view, position, getEpsilon() );
 	}
 
@@ -2807,7 +2822,7 @@ public:
 			if( clipper2d && getSelectionSystem().ManipulatorMode() != SelectionSystem::eClip )
 				ClipperModeQuick();
 
-			if ( button == c_button_select && m_manipulator.mouseDown( devicePosition ) ) {
+			if ( button == c_button_select && m_manipulator.mouseDown( devicePosition, m_moveStart ) ) {
 				g_mouseMovedCallback.insert( MouseEventCallback( Manipulator_::MouseMovedCaller( m_manipulator ) ) );
 				g_mouseUpCallback.insert( MouseEventCallback( Manipulator_::MouseUpCaller( m_manipulator ) ) );
 			}
@@ -2858,7 +2873,13 @@ public:
 		}
 		if( getSelectionSystem().ManipulatorMode() == SelectionSystem::eClip
 		&& button == c_button_select && ( modifiers == c_modifierNone || ClipManipulator::quickCondition( modifiers, *m_manipulator.m_view ) ) )
-			Clipper_tryDoubleclickedCut();
+		{
+			if( !m_manipulator.m_view->fill() || !Clipper_doubleclickedNewPoint() )
+				Clipper_tryDoubleclickedCut();
+			else if( !m_manipulator.m_mouseMovedWhilePressed )
+				if( const Face* face = Scene_faceAt( *m_manipulator.m_view, device( position ), m_epsilon ) )
+					getSelectionSystem().Clipper_matchFace( *face );
+		}
 
 		m_mouse_down = false; /* unconditionally drop the flag to surely not lock the onMouseDown() */
 		m_manipulator.m_moving_transformOrigin = false;

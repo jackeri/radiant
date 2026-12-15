@@ -53,5 +53,13 @@ void Clipper_Destroy();
 void Clipper_modeChanged( bool isClipper );
 bool Clipper_get2pointsIn2d();
 void ClipperModeQuick();
-void Clipper_tryDoubleclick();
+/// \param samePlace the pointer is where the press before was, in the same view
+void Clipper_tryDoubleclick( bool samePlace );
 void Clipper_tryDoubleclickedCut();
+/// \brief True after a double click whose first click placed the first point: it is not on a point set before, so it does not cut.
+/// The second click can have placed another one: snapped to the grid, the first can be away from the pointer.
+bool Clipper_doubleclickedNewPoint();
+/// \brief A double click on a brush face in 3D sets the plane to the face, on by default, and its preference;
+/// without it such a click does what one on a point does.
+void Clipper_constructMatchFace();
+bool Clipper_matchesFaces();

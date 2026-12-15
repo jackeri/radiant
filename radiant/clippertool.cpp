@@ -40,6 +40,8 @@ bool g_clipper_resetFlip = true;
 bool g_clipper_resetPoints = true;
 bool g_clipper_2pointsIn2d = true;
 int g_clipper_doubleclicked_split = 1;
+bool g_clipper_matchFace = false;
+bool g_clipper_matchFaceConstructed = false;
 
 bool Clipper_get2pointsIn2d(){
 	return g_clipper_2pointsIn2d;
@@ -140,9 +142,12 @@ void Clipper_doFlip(){
 Timer g_clipper_timer;
 bool g_clipper_doubleclicked = false;
 std::size_t g_clipper_doubleclicked_point = 0; //monitor clicking the same point twice
+bool g_clipper_doubleclicked_new = false; //the first click placed the first point
 
-void Clipper_tryDoubleclick(){	//onMouseDown
-	g_clipper_doubleclicked = g_clipper_timer.elapsed_msec() < 200;
+void Clipper_tryDoubleclick( bool samePlace ){	//onMouseDown
+	const int elapsed = g_clipper_timer.elapsed_msec();
+	g_clipper_doubleclicked = elapsed < 200;
+	g_clipper_doubleclicked_new = samePlace && elapsed < 300 && g_clipper_doubleclicked_point != 1 && g_clipper_points._count == 1;
 	g_clipper_timer.start();
 	g_clipper_doubleclicked_point = g_clipper_points._count;
 }
@@ -152,6 +157,10 @@ void Clipper_tryDoubleclickedCut(){	//onMouseUp
 		g_clipper_doubleclicked = false;
 		return g_clipper_doubleclicked_split? Clipper_doSplit() : Clipper_doClip();
 	}
+}
+
+bool Clipper_doubleclickedNewPoint(){	//onMouseUp
+	return g_clipper_matchFace && g_clipper_doubleclicked_new;
 }
 
 #include "preferencesystem.h"
@@ -174,6 +183,8 @@ void Clipper_constructPreferences( PreferencesPage& page ){
 		    IntExportCaller( g_clipper_doubleclicked_split )
 		);
 	}
+	if( g_clipper_matchFaceConstructed )
+		page.appendCheckBox( "", "DoubleClick on a face in 3D sets the plane to it", g_clipper_matchFace );
 }
 void Clipper_constructPage( PreferenceGroup& group ){
 	PreferencesPage page( group.createPage( "Clipper", "Clipper Tool Settings" ) );
@@ -181,6 +192,15 @@ void Clipper_constructPage( PreferenceGroup& group ){
 }
 void Clipper_registerPreferencesPage(){
 	PreferencesDialog_addSettingsPage( makeCallbackF( Clipper_constructPage ) );
+}
+
+bool Clipper_matchesFaces(){
+	return g_clipper_matchFace;
+}
+
+void Clipper_constructMatchFace(){
+	g_clipper_matchFace = g_clipper_matchFaceConstructed = true;
+	GlobalPreferenceSystem().registerPreference( "ClipperMatchFace", BoolImportStringCaller( g_clipper_matchFace ), BoolExportStringCaller( g_clipper_matchFace ) );
 }
 
 void Clipper_registerCommands(){

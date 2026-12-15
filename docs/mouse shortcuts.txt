@@ -30,6 +30,7 @@
                             ** 3d **
                alt + m1             alternative objects resizing
                      m1 + alt       adjust height of brush, being created; move stuff vertically
+                     m1 x2          clipper: set the clip plane to the brush face (ImGui editor)
               ctrl + m1             select brush face
               ctrl + m1 drag        paint faces selection
                      m2             enter/quit 3d mouselook mode
