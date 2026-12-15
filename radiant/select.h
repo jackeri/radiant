@@ -62,6 +62,8 @@ void FindReplaceTextures( const char* pFind, const char* pReplace, bool bSelecte
 
 void Select_ShowAllHidden();
 void Select_registerCommands();
+/// \brief Adds the toggle IsolateSelected: hides everything but the selection, then shows again what it hid.
+void Select_constructIsolate();
 
 // updating workzone to a given brush (depends on current view)
 

@@ -211,6 +211,8 @@ static void create_view_menu( Menu& bar, const MainMenuStyle& style ){
 	menu->addSeparator();
 	{
 		create_check_menu_item_with_mnemonic( menu, "Hide Selected", "HideSelected" );
+		if ( style.isolate )
+			create_check_menu_item_with_mnemonic( menu, "Isolate Selected", "IsolateSelected" );
 		create_menu_item_with_mnemonic( menu, "Show Hidden", "ShowHidden" );
 	}
 	menu->addSeparator();

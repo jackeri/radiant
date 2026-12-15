@@ -22,6 +22,7 @@
 #include "watchbsp.h"
 #include "mainloop.h"
 #include "viewhints.h"
+#include "select.h"
 #include "selection.h"
 #include "windowobservers.h"
 #include "commands.h"
@@ -748,6 +749,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	CommandPalette_construct();
 	CamWnd_constructFaceGrid();
 	ViewHints_construct();
+	Select_constructIsolate();
 	SelectionSystem_constructFaceCornerSnap();
 	GlobalCommands_insert( "MaximizeViewInViews", makeCallbackF( maximizeViewInViews ), Shortcut( "Alt+W" ) );
 

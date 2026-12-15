@@ -1005,7 +1005,68 @@ void Scene_Hide_All( bool hide ){
 	GlobalSceneGraph().traverse( HideAllWalker( hide ) );
 }
 
+
+/// Hidden by Isolate. Keeps the nodes to show them again also when an undo has taken them out of the scene meanwhile.
+std::vector<NodeSmartReference> g_isolatedNodes;
+
+bool g_isolated = false;
+ToggleItem g_isolated_item{ BoolExportCaller( g_isolated ) };
+
+class IsolateSelectedWalker : public scene::Graph::Walker
+{
+public:
+	bool pre( const scene::Path& path, scene::Instance& instance ) const override {
+		scene::Node& node = path.top();
+		if( !node.isRoot() // a model's node is shared by all of its instances
+		 && path.top().get_pointer() != Map_GetWorldspawn( g_map ) // new brushes are visible
+		 && !instance.isSelected() && !instance.childSelected() && !instance.parentSelected()
+		 && !Instance_isSelectedComponents( instance ) )
+			node.enable( scene::Node::eIsolated );
+		return true;
+	}
+	void post( const scene::Path& path, scene::Instance& instance ) const override {
+		scene::Node& node = path.top();
+		if( !node.excluded( scene::Node::eIsolated ) )
+			return;
+		// an entity with a brush kept for its selected faces
+		if( scene::Traversable* traversable = Node_getTraversable( node ) )
+			if( !Traversable_all_of_children( traversable, []( const scene::Node& child ){ return child.isRoot() || child.excluded( scene::Node::eIsolated ); } ) )
+				node.disable( scene::Node::eIsolated );
+		if( node.excluded( scene::Node::eIsolated ) )
+			g_isolatedNodes.push_back( NodeSmartReference( node ) );
+	}
+};
+
+void Isolate_end(){
+	for( const NodeSmartReference& node : g_isolatedNodes )
+		node.get().disable( scene::Node::eIsolated );
+	g_isolatedNodes.clear();
+	g_isolated = false;
+	g_isolated_item.update();
+}
+
+void IsolateSelected(){
+	if( g_isolated ){
+		Isolate_end();
+	}
+	else if( GlobalSelectionSystem().countSelected() != 0 || GlobalSelectionSystem().countSelectedComponents() != 0 ){
+		GlobalSceneGraph().traverse( IsolateSelectedWalker() );
+		g_isolated = true;
+		g_isolated_item.update();
+	}
+	else{
+		globalOutputStream() << "Isolate: nothing is selected\n";
+	}
+	SceneChangeNotify();
+}
+
+void Select_constructIsolate(){
+	GlobalToggles_insert( "IsolateSelected", makeCallbackF( IsolateSelected ), ToggleItem::AddCallbackCaller( g_isolated_item ), Shortcut( "Alt+H" ) );
+}
+
+
 void Select_ShowAllHidden(){
+	Isolate_end();
 	Scene_Hide_All( false );
 	SceneChangeNotify();
 	g_nodes_be_hidden = false;

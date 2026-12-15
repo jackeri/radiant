@@ -399,6 +399,9 @@ Done:
   views only: the largest rectangle of the dock space without docked panels, computed every frame. Floating
   panels stay in front. In the Split layout, where Next view (Ctrl+Tab) centers, it changes to the next 2D view
   while one is maximized. Each of the two commands changes to its way when a view is maximized the other way.
+- View > Isolate Selected (Option+H, `Select_constructIsolate` in `select.cpp`; not in Qt): hides everything but the
+  selection, and again shows what it hid. It has its own node flag (`eIsolated`), so objects hidden before stay
+  hidden; Show Hidden ends it too. Saving is not affected.
 - Cmd+scroll in the 3D view selects through objects (`RadiantSelectionSystem::SelectBehind`; not in Qt): up the
   next object under the pointer behind the selected one, down the one in front, stopping at the ends. Upstream
   zooms as without Cmd; that stays while flying or orbiting, in component modes and with the Clipper and Build
@@ -551,6 +554,24 @@ is then deleted, and Qt leaves CMake once nothing uses it.
 ## Future tasks
 
 Ideas with a plan, not started. Each needs the user's go-ahead first.
+
+### Ideas from TrenchBroom
+
+Reimplement the behaviour, copy no code (TrenchBroom is GPL version 3 or later). The agreed order; each is its own
+commit and is checked against what Radiant has before it is built. A change to the mouse controls is asked first.
+Done: grid on faces, mouse hints, corner snapping, Cmd+scroll selection, isolate.
+
+1. Stamp a face: extrude straight out instead of continuing the slopes of the brush.
+2. Duplicate by dragging: copy and move in one drag (needs a free key combination).
+3. Problem list: live list of map mistakes, click to go there, some with a fix.
+4. Entity browser: pictures of the entities to drag into the map, placed on the surface under the pointer.
+5. Draw shapes directly: drag out stairs, arches and hollow cylinders like a box.
+6. Search by property, for example every light brighter than 300.
+7. Sweep tool: a face into an arch, pipe, S-bend or spiral stair, with a preview.
+8. UV editor panel: the selected face shown flat, with its texture to drag, scale and rotate.
+
+Small, whenever it suits: match the clip plane to a face (double click), replace textures by picking both from
+pictures. Last, by far the largest: linked groups (edit one copy, all change).
 
 ### MCP server: an AI agent helps build maps
 

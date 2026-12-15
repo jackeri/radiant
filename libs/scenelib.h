@@ -159,6 +159,7 @@ public:
 		eFiltered = 1 << 1,
 		eExcluded = 1 << 2,
 		eLayerHidden = 1 << 3,
+		eIsolated = 1 << 4, ///< hidden to show only what was selected: Select_constructIsolate
 	};
 
 	class Symbiot
