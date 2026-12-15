@@ -9,6 +9,7 @@
 #include "ui.h"
 #include "menutree.h"
 #include "viewwindow.h"
+#include "texturepictures.h"
 #include "texturequickbar.h"
 
 #include "texwindow.h"
@@ -582,11 +583,12 @@ void TextureWindow_construct(){
 
 	TextureBrowser_attachWindow( &g_texWindow ); // opens the tag file
 	TagBuilder.GetAllTags( g_TexBro.m_all_tags );
+	TexturePictures_construct();
 	TextureQuickBar_construct();
 }
 
 void TextureWindow_destroy(){
-	TextureQuickBar_destroy();
+	TexturePictures_destroy();
 	if ( g_contextShader != nullptr ) {
 		g_contextShader->DecRef();
 		g_contextShader = nullptr;

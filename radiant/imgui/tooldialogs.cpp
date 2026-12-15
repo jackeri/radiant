@@ -1,16 +1,12 @@
 /*
-   The small tool dialogs of the ImGui editor (Qt: findtexturedialog.cpp, qtdialogs.cpp): Find / Replace
-   textures, the CSG tool, arbitrary rotation and scale (windows that stay open: Apply keeps them, OK
-   closes them), and
-   the modal Find Entity/Brush, Map Info and light intensity dialogs.
+   The small tool dialogs of the ImGui editor (Qt: qtdialogs.cpp): the CSG tool, arbitrary rotation and
+   scale (windows that stay open: Apply keeps them, OK closes them), and the modal Find Entity/Brush, Map Info and light intensity dialogs.
 
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
 
 #include "ui.h"
-#include "completion.h"
 
-#include "findtexturedialog.h"
 #include "csg.h"
 #include "mainframe.h"
 #include "preferences.h"
@@ -56,59 +52,6 @@ int okCancel( const char* ok = "OK", const char* cancel = "Cancel" ){
 			result = eIDCANCEL;
 	}
 	return result;
-}
-
-// ---- find / replace textures ---------------------------------------------------------------------------
-
-bool g_findShown = false;
-bool g_findFocus = false;
-char g_find[256];
-char g_replace[256];
-bool g_selectedOnly = false;
-bool g_findActive = true; ///< the find entry had the focus last: a texture clicked in the browser goes there
-
-void findShow(){
-	g_findShown = true;
-	g_findFocus = true;
-	UI_requestFrame();
-}
-
-void drawFindReplace(){
-	if ( !g_findShown )
-		return;
-	if ( std::exchange( g_findFocus, false ) )
-		ImGui::SetNextWindowFocus();
-	ImGui::SetNextWindowSize( ImVec2( 420, 0 ), ImGuiCond_FirstUseEver );
-	if ( ImGui::Begin( "Find / Replace Texture(s)", &g_findShown, ImGuiWindowFlags_NoDocking ) ) {
-		const float label = ImGui::CalcTextSize( "Replace:" ).x + ImGui::GetStyle().ItemSpacing.x;
-		ImGui::AlignTextToFramePadding();
-		ImGui::TextUnformatted( "Find:" );
-		ImGui::SameLine( label + ImGui::GetStyle().WindowPadding.x );
-		ImGui::SetNextItemWidth( -FLT_MIN );
-		InputTextCompleted( "##find", g_find, sizeof( g_find ), NameList::textures );
-		if ( ImGui::IsItemActivated() )
-			g_findActive = true;
-		ImGui::AlignTextToFramePadding();
-		ImGui::TextUnformatted( "Replace:" );
-		ImGui::SameLine( label + ImGui::GetStyle().WindowPadding.x );
-		ImGui::SetNextItemWidth( -FLT_MIN );
-		InputTextCompleted( "##replace", g_replace, sizeof( g_replace ), NameList::textures, 0, nullptr, "Empty = search mode" );
-		if ( ImGui::IsItemActivated() )
-			g_findActive = false;
-		ImGui::Checkbox( "Within selected brushes only", &g_selectedOnly );
-		if ( ImGui::Button( "Apply" ) ) {
-			UI_postCall( [find = CopiedString( g_find ), replace = CopiedString( g_replace ), selected = g_selectedOnly](){
-				FindReplaceTextures( StringStream<64>( "textures/", find.c_str() ),
-				                     StringStream<64>( "textures/", PathCleaned( replace.c_str() ) ), selected );
-			} );
-		}
-		if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
-			ImGui::SetTooltip( "A texture clicked in the texture browser goes to the last entry clicked" );
-		ImGui::SameLine();
-		if ( ImGui::Button( "Close" ) )
-			g_findShown = false;
-	}
-	ImGui::End();
 }
 
 // ---- arbitrary rotation and scale ----------------------------------------------------------------------
@@ -269,22 +212,6 @@ void CSG_Tool(){
 
 // ---- the core's hooks ----------------------------------------------------------------------------------
 
-void FindTextureDialog_Construct(){
-	GlobalCommands_insert( "FindReplaceTextures", makeCallbackF( findShow ) );
-}
-void FindTextureDialog_Destroy(){
-}
-bool FindTextureDialog_isOpen(){
-	return g_findShown;
-}
-void FindTextureDialog_selectTexture( const char* name ){
-	if ( !g_findShown || !string_equal_prefix( name, "textures/" ) )
-		return;
-	char* target = g_findActive ? g_find : g_replace;
-	strncpy( target, name + strlen( "textures/" ), sizeof( g_find ) - 1 );
-	UI_requestFrame();
-}
-
 void DoRotateDlg(){
 	g_rotate.show();
 }
@@ -394,7 +321,6 @@ bool DoLightIntensityDlg( int *intensity ){
 }
 
 void ToolDialogs_draw(){
-	drawFindReplace();
 	drawCsgTool();
 	g_rotate.draw();
 	g_scale.draw();

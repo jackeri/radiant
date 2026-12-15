@@ -164,6 +164,10 @@ void drawList(){
 
 } // namespace
 
+bool NameList_contains( NameList names, const char* name ){
+	return std::ranges::any_of( names_get( names ), [name]( const std::string& other ){ return string_equal_nocase( other.c_str(), name ); } );
+}
+
 void setNextListPlace( const ImGuiViewport* viewport, float x, float top, float bottom, ImVec2 size ){
 	ImRect area( viewport->WorkPos, viewport->WorkPos + viewport->WorkSize );
 	const bool detachable = ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable;

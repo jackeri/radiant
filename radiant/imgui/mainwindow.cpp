@@ -28,6 +28,7 @@
 #include "entityfigures.h"
 #include "shapes.h"
 #include "sweep.h"
+#include "texturereplace.h"
 #include "uveditor.h"
 #include "select.h"
 #include "selection.h"
@@ -691,6 +692,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	ProblemList_create();
 	Search_create();
 	Sweep_create();
+	TextureReplace_create();
 	SurfaceInspector_create();
 
 	m_pCamWnd = CamWnd_new();
@@ -1546,6 +1548,7 @@ void MainWindow_draw(){
 		FeedbackWindow_draw();
 		SurfaceInspector_draw();
 		LayersWindow_draw();
+		TextureReplace_draw();
 		ToolDialogs_draw();
 		ShaderEditor_draw();
 		PluginWindows_draw();

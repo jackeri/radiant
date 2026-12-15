@@ -296,11 +296,17 @@ Done:
   used by the Qt window too. Drag and drop: onto the middle of a row, the last sub layer; onto its upper
   or lower quarter, the sibling before or after it (a line shows where); below the list, the last top
   layer. Layers can be collapsed.
-- Tool dialogs (`radiant/imgui/tooldialogs.cpp`): Find / Replace textures (window; "Find" button in the
-  texture browser; a texture clicked in the browser goes to the entry clicked last), arbitrary rotation
-  and scale (windows: Apply keeps them, OK closes them, Return/Escape while focused), and the modal Find
-  Entity/Brush, Map Info (sortable entity breakdown) and light intensity dialogs. Find / Replace complete
-  texture names.
+- Tool dialogs (`radiant/imgui/tooldialogs.cpp`): arbitrary rotation and scale (windows: Apply keeps them,
+  OK closes them, Return/Escape while focused), and the modal Find Entity/Brush, Map Info (sortable entity
+  breakdown) and light intensity dialogs.
+- Find / Replace textures (`radiant/imgui/texturereplace.cpp`; "Find" button in the texture browser), with
+  pictures, beyond Qt: both textures are shown, and below them all textures of the map or of the selection
+  with the number of their surfaces. A click there or in the texture browser, or a middle click on a surface
+  in the 3D view, picks the marked one of the two; after the first the second is marked. Names can be typed,
+  with completion. The Replace button says how many surfaces it changes. Differences from Qt: a Select button
+  instead of "empty = search mode", and it selects only what it finds (Qt adds to the selection); it can be
+  docked, and takes the browser's clicks only while it can be seen. As Qt: hidden brushes are changed too,
+  hidden patches not. The quick bar and this window share the pictures (`texturepictures.cpp`).
 - Model browser (`radiant/imgui/modelbrowser.cpp`, the "Models" window, View > Model Browser or "/"): folder
   tree with a Refresh button, the models view with its scroll bar; click, double click, drag to rotate,
   right click to reset and the wheel work as in Qt. Deviation: the folders are scanned when the window is
@@ -616,10 +622,10 @@ Reimplement the behaviour, copy no code (TrenchBroom is GPL version 3 or later).
 commit and is checked against what Radiant has before it is built. A change to the mouse controls is asked first.
 Done: grid on faces, mouse hints, corner snapping, Cmd+scroll selection, isolate, stamping a face,
 duplicating by dragging,
-problem list, entity browser, drawing shapes directly, search by property, sweep tool, UV editor.
+problem list, entity browser, drawing shapes directly, search by property, sweep tool, UV editor, replacing
+textures by pictures.
 
-Small, whenever it suits: match the clip plane to a face (double click), replace textures by picking both from
-pictures. Last, by far the largest: linked groups (edit one copy, all change).
+Small, whenever it suits: match the clip plane to a face (double click). Last, by far the largest: linked groups (edit one copy, all change).
 
 ### MCP server: an AI agent helps build maps
 

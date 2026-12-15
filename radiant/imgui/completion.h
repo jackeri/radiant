@@ -17,6 +17,9 @@ enum class NameList
 	shaders,    ///< shaders, full names (ShaderList)
 };
 
+/// is \p name in the list, ignoring case?
+bool NameList_contains( NameList names, const char* name );
+
 /// Places the next window, a list of \p size, under a line of text from \p top to \p bottom at \p x, or above
 /// it without room below. The list may reach out of the text's window \p viewport where windows can.
 void setNextListPlace( const ImGuiViewport* viewport, float x, float top, float bottom, ImVec2 size );

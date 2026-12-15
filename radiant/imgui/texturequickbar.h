@@ -7,7 +7,6 @@
 #pragma once
 
 void TextureQuickBar_construct();
-void TextureQuickBar_destroy();
 /// once a frame: notices the browser's selected texture changing (the recent list)
 void TextureQuickBar_update();
 /// the bar, at the cursor, the width of the window; nothing if it is hidden or empty
