@@ -399,6 +399,9 @@ Done:
   views only: the largest rectangle of the dock space without docked panels, computed every frame. Floating
   panels stay in front. In the Split layout, where Next view (Ctrl+Tab) centers, it changes to the next 2D view
   while one is maximized. Each of the two commands changes to its way when a view is maximized the other way.
+- Shift+Option+drag on the selection with the Drag tool leaves it in place and moves a copy, as one undo step. The
+  copy is made as Space makes it, when the drag starts to move. The two keys act on the move (one axis, up and
+  down) only after they have been released. In the shared code, so in Qt too.
 - Shift while extruding a face (Option+Cmd+drag) extrudes it straight out along its normal instead of continuing the
   slopes of the brush; it can be pressed and released during the drag. In the shared code, so in Qt too.
 - View > Isolate Selected (Option+H, `Select_constructIsolate` in `select.cpp`; not in Qt): hides everything but the
@@ -561,15 +564,15 @@ Ideas with a plan, not started. Each needs the user's go-ahead first.
 
 Reimplement the behaviour, copy no code (TrenchBroom is GPL version 3 or later). The agreed order; each is its own
 commit and is checked against what Radiant has before it is built. A change to the mouse controls is asked first.
-Done: grid on faces, mouse hints, corner snapping, Cmd+scroll selection, isolate, stamping a face.
+Done: grid on faces, mouse hints, corner snapping, Cmd+scroll selection, isolate, stamping a face,
+duplicating by dragging.
 
-1. Duplicate by dragging: copy and move in one drag (needs a free key combination).
-2. Problem list: live list of map mistakes, click to go there, some with a fix.
-3. Entity browser: pictures of the entities to drag into the map, placed on the surface under the pointer.
-4. Draw shapes directly: drag out stairs, arches and hollow cylinders like a box.
-5. Search by property, for example every light brighter than 300.
-6. Sweep tool: a face into an arch, pipe, S-bend or spiral stair, with a preview.
-7. UV editor panel: the selected face shown flat, with its texture to drag, scale and rotate.
+1. Problem list: live list of map mistakes, click to go there, some with a fix.
+2. Entity browser: pictures of the entities to drag into the map, placed on the surface under the pointer.
+3. Draw shapes directly: drag out stairs, arches and hollow cylinders like a box.
+4. Search by property, for example every light brighter than 300.
+5. Sweep tool: a face into an arch, pipe, S-bend or spiral stair, with a preview.
+6. UV editor panel: the selected face shown flat, with its texture to drag, scale and rotate.
 
 Small, whenever it suits: match the clip plane to a face (double click), replace textures by picking both from
 pictures. Last, by far the largest: linked groups (edit one copy, all change).

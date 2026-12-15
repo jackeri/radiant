@@ -27,9 +27,16 @@ class DragManipulator : public Manipulator
 {
 public:
 	inline static Shader* m_state_wire;
+	/// moves the selection on after it was replaced during a drag, as deselecting ends it
+	virtual void continueDragSelected() = 0;
 };
 
 DragManipulator* New_DragManipulator( Translatable& translatable, AllTransformable& transformable );
+
+/// with the Drag tool, dragging a selected object leaves it in place and moves a copy
+inline bool modifiers_duplicate( const ModifierFlags& modifiers ){
+	return modifiers == ( c_modifierShift | c_modifierAlt );
+}
 
 inline bool g_bTmpComponentMode = false;
 inline bool g_3DCreateBrushes = true;

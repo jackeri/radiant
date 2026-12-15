@@ -387,8 +387,8 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 			if ( hovered && ImGui::IsMouseClicked( b.imgui ) ) {
 				m_buttonsCaptured |= b.view;
 				if ( b.view == c_viewButtonLeft && m_view.mouseHints ) {
-					m_plainDrag = event.modifiers == c_modifierNone;
-					m_newBrushDrag = m_plainDrag && ViewHints_startsBrush( m_view.camera );
+					m_newBrushDrag = event.modifiers == c_modifierNone && ViewHints_startsBrush( m_view.camera );
+					m_plainDrag = event.modifiers == c_modifierNone || ViewHints_duplicates( event.modifiers );
 				}
 				ViewMouseEvent press = event;
 				press.button = b.id;

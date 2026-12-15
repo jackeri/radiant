@@ -214,6 +214,9 @@ void idleHints( Hints& hints, const ViewHintsState& state ){
 			}
 		}
 	}
+	else if ( ViewHints_duplicates( state.modifiers ) ) {
+		hints.push_back( { "Shift+" + alt + "+drag the selection", "move a copy" } );
+	}
 	else if ( state.modifiers == ( c_modifierShift | c_modifierControl ) ) {
 		if ( state.camera )
 			hints.push_back( { ctrl + "+Shift+middle-click", "project the texture" } );
@@ -226,6 +229,12 @@ bool ViewHints_startsBrush( bool camera ){
 	const SelectionSystem::EManipulatorMode tool = selection.ManipulatorMode();
 	return selection.countSelected() == 0 && tool != SelectionSystem::eClip
 	    && ( !camera || ( tool == SelectionSystem::eDrag && selection.Mode() == SelectionSystem::ePrimitive && g_3DCreateBrushes ) );
+}
+
+bool ViewHints_duplicates( ModifierFlags modifiers ){
+	const SelectionSystem& selection = GlobalSelectionSystem();
+	return modifiers_duplicate( modifiers ) && selection.countSelected() != 0
+	    && selection.ManipulatorMode() == SelectionSystem::eDrag && selection.Mode() == SelectionSystem::ePrimitive;
 }
 
 void ViewHints_draw( ImDrawList& drawList, const ImVec2& min, const ImVec2& max, const ViewHintsState& state ){

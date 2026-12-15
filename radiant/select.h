@@ -61,6 +61,11 @@ void Select_FitTexture( float horizontal = 1, float vertical = 1, bool only_dime
 void FindReplaceTextures( const char* pFind, const char* pReplace, bool bSelected );
 
 void Select_ShowAllHidden();
+
+namespace scene { class Graph; }
+/// \brief Copies the selected objects in place and selects the copies.
+void Scene_Clone_Selected( scene::Graph& graph, bool makeUnique );
+
 void Select_registerCommands();
 /// \brief Adds the toggle IsolateSelected: hides everything but the selection, then shows again what it hid.
 void Select_constructIsolate();

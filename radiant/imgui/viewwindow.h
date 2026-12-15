@@ -54,7 +54,7 @@ public:
 	bool m_clipperCursor = false; ///< the pointer is a hand over the view (clipper mode, as Qt)
 	unsigned m_buttonsCaptured = 0; ///< buttons pressed over the view: their motion and release go to it
 	bool m_frozen = false;
-	bool m_plainDrag = false;    ///< the left button was pressed without modifiers (ViewHintsState)
+	bool m_plainDrag = false;    ///< the left button was pressed without modifiers or to duplicate (ViewHintsState)
 	bool m_newBrushDrag = false; ///< and started a new brush
 	std::function<void( int, int, const ViewMouseEvent& )> m_motionDelta; ///< set while the pointer is frozen
 	std::function<void()> m_focusOut;

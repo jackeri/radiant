@@ -424,7 +424,7 @@ public:
 						m_selected = selection_selectVerticesOrFaceVertices( test );
 					}
 				}
-				else if( g_modifiers == c_modifierNone ){
+				else if( g_modifiers == c_modifierNone || modifiers_duplicate( g_modifiers ) ){
 					BooleanSelector booleanSelector;
 					Scene_TestSelect_Primitive( booleanSelector, test, view );
 
@@ -433,7 +433,7 @@ public:
 						test.BeginMesh( g_matrix4_identity, true );
 						m_freeDragXY_Z.set0( vector4_projected( matrix4_transformed_vector4( test.getScreen2world(), Vector4( 0, 0, booleanSelector.bestIntersection().depth(), 1 ) ) ) );
 					}
-					else{ /* haven't hit a primitive */
+					else if( g_modifiers == c_modifierNone ){ /* haven't hit a primitive */
 						m_selected = Scene_forEachPlaneSelectable_selectPlanes( GlobalSceneGraph(), selector, test ); /* select faces on planeSelectables */
 					}
 				}
@@ -494,6 +494,9 @@ public:
 		m_selected2 = select;
 		m_newBrush = select;
 		m_extrudeFaces = select;
+	}
+	void continueDragSelected() override {
+		m_dragSelected = true;
 	}
 	bool isSelected() const override {
 		return m_dragSelected || m_selected || m_selected2 || m_newBrush || m_extrudeFaces;

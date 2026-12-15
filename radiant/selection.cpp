@@ -27,6 +27,7 @@
 #include "selection_selector.h"
 #include "selection_mtor_clip.h"
 #include "selection_mtor_drag.h"
+#include "select.h"
 #include "selection_mtor_rotate.h"
 #include "selection_mtor_scale.h"
 #include "selection_mtor_skew.h"
@@ -1033,6 +1034,8 @@ private:
 
 // state
 	bool m_undo_begun;
+	bool m_duplicate = false; ///< copy the selection when the drag starts to move
+	ModifierFlags m_startModifiers = c_modifierNone; ///< held since a duplicating drag began: they do not act on the move
 	EMode m_mode;
 	EComponentMode m_componentmode;
 
@@ -1302,6 +1305,8 @@ public:
 				if( m_pivot_moving ){
 					m_manipulator->GetManipulatable()->Construct( device2manip, device_point, m_bounds, GetPivot2World().t().vec3() );
 					m_undo_begun = false;
+					m_duplicate = modifiers_duplicate( g_modifiers ) && ManipulatorMode() == eDrag && Mode() == ePrimitive;
+					m_startModifiers = m_duplicate? static_cast<const ModifierFlags&>( g_modifiers ) : c_modifierNone;
 				}
 				else if( movingOrigin ){
 					m_transformOrigin_manipulator.GetManipulatable()->Construct( device2manip, device_point, m_bounds, GetPivot2World().t().vec3() );
@@ -1790,11 +1795,22 @@ public:
 			if ( !m_undo_begun ) {
 				m_undo_begun = true;
 				GlobalUndoSystem().start();
+				if( m_duplicate ){
+					Scene_Clone_Selected( GlobalSceneGraph(), false );
+					m_drag_manipulator->continueDragSelected();
+				}
 			}
+
+			for( const ModifierFlags modifier : { c_modifierShift, c_modifierAlt } )
+				if( !bitfield_enabled( g_modifiers, modifier ) )
+					m_startModifiers = bitfield_disable( m_startModifiers, modifier );
+			const ModifierFlagsExt modifiers = g_modifiers;
+			g_modifiers = bitfield_disable( static_cast<const ModifierFlags&>( modifiers ), m_startModifiers );
 
 			Matrix4 device2manip;
 			ConstructDevice2Manip( device2manip, m_pivot2world_start, view.GetModelview(), view.GetProjection(), view.GetViewport() );
 			m_manipulator->GetManipulatable()->Transform( m_manip2pivot_start, device2manip, device_point );
+			g_modifiers = modifiers;
 		}
 		else if( m_transformOrigin_manipulator.isSelected() ){
 			Matrix4 device2manip;
@@ -2092,7 +2108,7 @@ bool RadiantSelectionSystem::endMove(){
 //			outputScale( command );
 		}
 		else if ( ManipulatorMode() == eDrag ) {
-			command << "dragTool";
+			command << ( m_duplicate? "dragDuplicate" : "dragTool" );
 		}
 		else if ( ManipulatorMode() == eUV ) {
 			command << "UVTool";
