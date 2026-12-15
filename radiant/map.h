@@ -101,6 +101,8 @@ const float g_MaxWorldCoord = 64 * 1024;
 const float g_MinWorldCoord = -64 * 1024;
 
 void Map_LoadFile( const char* filename );
+/// gives the open map another name, as Save As does, without writing it
+void Map_RenameAbsolute( const char* absolute );
 bool Map_SaveFile( const char* filename );
 
 void Map_New();

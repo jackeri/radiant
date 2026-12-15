@@ -13,6 +13,7 @@
 #include "xywindow.h"
 #include "grid.h"
 #include "map.h"
+#include "recovery.h"
 #include "ientity.h"
 #include "texturebrowser.h"
 #include "texwindow.h"
@@ -644,7 +645,8 @@ void MainFrame::RedrawStatusText(){
 /// the map's name; on Windows and Linux after the editor's name, which the taskbar shows (on macOS the
 /// menu bar and the Dock show the bundle's name)
 void Sys_SetTitle( const char* text, bool modified ){
-	OpenFiles_noteRecent( text ); // called when a map is loaded, renamed or saved: a recent document
+	if ( !Recovery_opening() )
+		OpenFiles_noteRecent( text ); // called when a map is loaded, renamed or saved: a recent document
 	if ( UI_window() != nullptr )
 #ifdef __APPLE__
 		glfwSetWindowTitle( UI_window(), StringStream( text, modified ? " *" : "" ) );

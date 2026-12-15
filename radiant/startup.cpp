@@ -64,6 +64,7 @@
 #include "main.h"
 
 #include "version.h"
+#include "recovery.h"
 
 #include "debugging/debugging.h"
 
@@ -400,7 +401,11 @@ void Startup_core(){
 }
 
 void Startup_openMap(){
-	if( !g_openMapByCmd.empty() ){
+	Recovery_begin();
+	if ( Recovery_offer() ) {
+		// instead of the map asked for or the last one
+	}
+	else if( !g_openMapByCmd.empty() ){
 		Map_LoadFile( g_openMapByCmd.c_str() );
 	}
 	else if ( g_bLoadLastMap && !g_strLastMap.empty() ) {
@@ -415,6 +420,7 @@ void Startup_openMap(){
 }
 
 void Shutdown_map(){
+	Recovery_end(); // the changes are saved or given up
 	Map_Free();
 
 	if ( !Map_Unnamed( g_map ) ) {

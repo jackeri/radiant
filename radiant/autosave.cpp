@@ -20,6 +20,7 @@
  */
 
 #include "autosave.h"
+#include "recovery.h"
 #include "uidialogs.h"
 
 #include "os/file.h"
@@ -75,7 +76,8 @@ void Map_Snapshot(){
 		}
 
 		// save in the next available slot
-		Map_SaveFile( snapshotFilename );
+		if ( Map_SaveFile( snapshotFilename ) )
+			Recovery_setCopy( snapshotFilename );
 
 		if ( lSize > 50 * 1024 * 1024 ) { // total size of saves > 50 mb
 			globalOutputStream() << "The snapshot files in " << snapshotsDir << " total more than 50 megabytes. You might consider cleaning up.";
@@ -145,14 +147,16 @@ void QE_CheckAutoSave(){
 					auto autosave = StringStream( g_qeglobals.m_userGamePath, "maps/" );
 					Q_mkdir( autosave );
 					autosave << "autosave.map";
-					Map_SaveFile( autosave );
+					if ( Map_SaveFile( autosave ) )
+						Recovery_setCopy( autosave );
 				}
 				else
 				{
 					const char* name = Map_Name( g_map );
 					const char* extension = path_get_filename_base_end( name );
 					const auto autosave = StringStream( StringRange( name, extension ), ".autosave", extension );
-					Map_SaveFile( autosave );
+					if ( Map_SaveFile( autosave ) )
+						Recovery_setCopy( autosave );
 				}
 			}
 		}

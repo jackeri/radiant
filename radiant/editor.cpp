@@ -29,6 +29,7 @@
 #include <glib.h>
 #include "moduleobservers.h"
 #include "autosave.h"
+#include "recovery.h"
 #include "build.h"
 #include "brushmanip.h"
 #include "camwindow.h"
@@ -613,6 +614,7 @@ void OpenBugReportURL(){
 
 // autosave check, every second while no mouse button is down (not during drags)
 static MainLoopTimer s_qe_every_second_timer( makeCallbackF( +[](){
+	Recovery_check();
 	if ( !MainFrame_mouseButtonsDown() ) {
 		QE_CheckAutoSave();
 	}

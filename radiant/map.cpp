@@ -266,6 +266,7 @@ public:
 	CopiedString m_name;
 	Resource* m_resource;
 	bool m_valid;
+	bool m_renaming = false; ///< Map_RenameAbsolute attaches the resource
 
 	bool m_modified;
 	void ( *m_modified_changed )( const Map& );
@@ -279,7 +280,10 @@ public:
 
 	void realise() override {
 		if ( m_resource != 0 ) {
-			if ( Map_Unnamed( *this ) ) {
+			if ( m_renaming ) {
+				// the resource has the renamed map already; unnamed.map (recovery) is no file to load
+			}
+			else if ( Map_Unnamed( *this ) ) {
 				g_map.m_resource->setNode( NewMapRoot( "" ).get_pointer() );
 				MapFile* map = Node_getMapFile( *g_map.m_resource->getNode() );
 				if ( map != 0 ) {
@@ -1146,7 +1150,9 @@ void Map_RenameAbsolute( const char* absolute ){
 	g_map.m_name = absolute;
 	Map_UpdateTitle( g_map );
 
+	g_map.m_renaming = true;
 	g_map.m_resource->attach( g_map );
+	g_map.m_renaming = false;
 }
 
 void Map_Rename( const char* filename ){

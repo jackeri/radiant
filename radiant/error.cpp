@@ -20,6 +20,7 @@
  */
 
 #include "error.h"
+#include "recovery.h"
 
 #include "debugging/debugging.h"
 #include "igl.h"
@@ -125,6 +126,8 @@ void Error( const char *error, ... ){
 #endif
 
 	strcat( text, "An unrecoverable error has occurred.\n" );
+
+	Recovery_emergencySave();
 
 	ERROR_MESSAGE( text );
 
