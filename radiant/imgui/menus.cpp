@@ -97,6 +97,7 @@ void MainMenu_create(){
 	style.entityBrowser = true;
 	style.shapes = true;
 	style.sweep = true;
+	style.uvEditor = true;
 	style.entityModels = true;
 	style.faceGrid = true;
 	style.mouseHints = true;

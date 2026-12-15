@@ -472,6 +472,14 @@ Done:
   at right angles, fractions between. The sides continue the textures of the source brush; a texture both rotated and
   stretched unequally does not meet exactly, as the classic texture format cannot hold it. New brushes go to the
   source's entity and keep detail.
+- UV editor (View > UV Editor, `radiant/imgui/uveditor.cpp`, not in Qt): the last selected face shown flat, seen from its
+  front, with its texture. Drag the texture to move it, a line between its repeats to stretch it, the ring to turn it
+  around the pivot (the dot, which can be dragged too); right drag and scroll move and zoom the picture. Corners, lines and
+  edges snap, with the keys of the UV tool in the 3D view: Shift for one direction, even stretching or 15 degree steps,
+  Cmd to always snap; Option to never snap is new. Escape cancels a drag; each drag is one undo step. It uses the UV
+  tool's calls (`Face::transform_texdef`), so the views follow during the drag. Only the shown face changes, also by the
+  buttons, where the surface inspector changes all selected ones. Not here, but in the UV tool: patches and skewing (which
+  the classic texture format cannot hold).
 - No "not in the ImGui editor yet" placeholders remain (`notYet` deleted). Phase 3 is complete pending
   the user's check of each panel; the Qt code stays until then.
 - Name completion (`radiant/imgui/completion.cpp`, `InputTextCompleted`): the entity inspector's shader and
@@ -608,9 +616,7 @@ Reimplement the behaviour, copy no code (TrenchBroom is GPL version 3 or later).
 commit and is checked against what Radiant has before it is built. A change to the mouse controls is asked first.
 Done: grid on faces, mouse hints, corner snapping, Cmd+scroll selection, isolate, stamping a face,
 duplicating by dragging,
-problem list, entity browser, drawing shapes directly, search by property, sweep tool.
-
-1. UV editor panel: the selected face shown flat, with its texture to drag, scale and rotate.
+problem list, entity browser, drawing shapes directly, search by property, sweep tool, UV editor.
 
 Small, whenever it suits: match the clip plane to a face (double click), replace textures by picking both from
 pictures. Last, by far the largest: linked groups (edit one copy, all change).

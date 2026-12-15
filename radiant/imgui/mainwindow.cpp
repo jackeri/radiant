@@ -28,6 +28,7 @@
 #include "entityfigures.h"
 #include "shapes.h"
 #include "sweep.h"
+#include "uveditor.h"
 #include "select.h"
 #include "selection.h"
 #include "windowobservers.h"
@@ -774,6 +775,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	EntityFigures_construct();
 	Shapes_construct();
 	Sweep_construct();
+	UVEditor_construct();
 	Select_constructIsolate();
 	SelectionSystem_constructFaceCornerSnap();
 	GlobalCommands_insert( "MaximizeViewInViews", makeCallbackF( maximizeViewInViews ), Shortcut( "Alt+W" ) );
@@ -1540,6 +1542,7 @@ void MainWindow_draw(){
 		EntityBrowser_draw();
 		Shapes_draw();
 		Sweep_draw();
+		UVEditor_draw();
 		FeedbackWindow_draw();
 		SurfaceInspector_draw();
 		LayersWindow_draw();

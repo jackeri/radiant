@@ -137,6 +137,9 @@ static void create_view_menu( Menu& bar, const MainMenuStyle& style ){
 		create_menu_item_with_mnemonic( menu, "Shapes", "ToggleShapes" );
 	}
 	create_menu_item_with_mnemonic( menu, "&Surface Inspector", "SurfaceInspector" );
+	if ( style.uvEditor ) {
+		create_menu_item_with_mnemonic( menu, "UV Editor", "ToggleUVEditor" );
+	}
 	create_menu_item_with_mnemonic( menu, "Entity List", "ToggleEntityList" );
 	if ( style.problemList ) {
 		create_menu_item_with_mnemonic( menu, "Problems", "ToggleProblemList" );

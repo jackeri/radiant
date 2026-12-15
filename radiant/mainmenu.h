@@ -20,6 +20,7 @@ struct MainMenuStyle
 	bool entityModels = false; ///< Show entity models, show see-through boxes
 	bool shapes = false; ///< Shapes; Brush > Draw Shape
 	bool sweep = false;       ///< Brush > Sweep Faces
+	bool uvEditor = false;    ///< UV Editor
 	bool entityBrowser = false; ///< Entity Browser
 	bool search = false;      ///< Search Entities
 	bool problemList = false; ///< Problems
