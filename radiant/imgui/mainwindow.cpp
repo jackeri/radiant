@@ -1511,9 +1511,11 @@ void MainWindow_draw(){
 	if ( !g_waiting )
 		Shortcuts_frame();
 	MainMenu_draw();
-	Toolbar_draw();
-	StatusBar_draw();
-	FilterToolbar_draw();
+	if ( g_pParentWnd != nullptr ) { // else a question at the start, as after a failed one: the icons need the OpenGL module
+		Toolbar_draw();
+		StatusBar_draw();
+		FilterToolbar_draw();
+	}
 
 	const ImGuiID dockspace = g_dockspace = ImGui::DockSpaceOverViewport( 0, ImGui::GetMainViewport() );
 	static bool s_layoutChecked = false;
