@@ -343,6 +343,10 @@ Done:
   (camera movement), which need a held key. The last 12 run from it come first (preference
   `ImGuiPaletteRecent`). With panels in windows of their own it gets one too, in front of them. The key that closes it is kept from the shortcuts until released: Return clips and
   Escape deselects.
+- Ctrl+Tab (next 2D view type) and Ctrl+Shift+Tab (center): on macOS these shortcuts are Cmd+Tab in Qt, which
+  the system takes to switch applications. The ImGui editor takes the Control key for shortcuts with Tab there
+  (`heldModifiers` in `shortcuts.cpp`) and shows "Ctrl+Tab"; `shortcuts.ini` is unchanged. ImGui's own window
+  switcher on Ctrl+Tab is off.
 - Shortcuts dialog (`radiant/imgui/commandlist.cpp`, Help > Shortcuts...): filter by name or keys, Edit or
   double click takes the next key pressed (any key, Escape too; Stop cancels), Clear, Reset, Reset All,
   conflict question as in Qt; changed keys are marked "*" (Qt: an icon). Writes commandlist.txt as Qt.

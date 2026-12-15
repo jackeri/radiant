@@ -17,6 +17,7 @@
 #include "stream/textstream.h"
 
 #include "imgui.h"
+#include "imgui_internal.h" // SetKeyOwner
 
 #include <map>
 #include <set>
@@ -90,6 +91,23 @@ bool isNavigationKey( ImGuiKey key ){
 	}
 }
 
+/// The modifiers held (Shortcut::Modifier) for \p mapping. macOS keeps Cmd+Tab ("Ctrl+Tab") for switching
+/// applications: there the Control key stands for it with Tab.
+unsigned int heldModifiers( const KeyMapping& mapping ){
+	const ImGuiIO& io = ImGui::GetIO();
+	unsigned int modifiers = 0;
+	if ( io.KeyCtrl ) modifiers |= Shortcut::Ctrl;
+	if ( io.KeyAlt ) modifiers |= Shortcut::Alt;
+	if ( io.KeyShift ) modifiers |= Shortcut::Shift;
+	if ( io.KeySuper ) modifiers |= Shortcut::Meta;
+	if ( mapping.keypad ) modifiers |= Shortcut::Keypad;
+#if defined( __APPLE__ )
+	if ( mapping.key == Shortcut::Tab && ( modifiers & Shortcut::Meta ) )
+		modifiers = ( modifiers & ~Shortcut::Meta ) | Shortcut::Ctrl;
+#endif
+	return modifiers;
+}
+
 void runAfterFrame( const Callback<void()>& callback ){
 	UI_postCall( [callback](){ callback(); } );
 }
@@ -147,17 +165,10 @@ void Shortcuts_reserveKey( int key ){
 }
 
 Shortcut Shortcuts_pressed(){
-	const ImGuiIO& io = ImGui::GetIO();
 	for ( const KeyMapping& mapping : keyMappings() ) {
 		if ( !ImGui::IsKeyPressed( mapping.imgui, false ) )
 			continue;
-		unsigned int modifiers = 0;
-		if ( io.KeyCtrl ) modifiers |= Shortcut::Ctrl;
-		if ( io.KeyAlt ) modifiers |= Shortcut::Alt;
-		if ( io.KeyShift ) modifiers |= Shortcut::Shift;
-		if ( io.KeySuper ) modifiers |= Shortcut::Meta;
-		if ( mapping.keypad ) modifiers |= Shortcut::Keypad;
-		return Shortcut( mapping.key, modifiers );
+		return Shortcut( mapping.key, heldModifiers( mapping ) );
 	}
 	return {};
 }
@@ -165,6 +176,10 @@ Shortcut Shortcuts_pressed(){
 void Shortcuts_frame(){
 	const ImGuiIO& io = ImGui::GetIO();
 	g_reservedKeys = std::exchange( g_reservedNow, {} );
+#if defined( __APPLE__ )
+	if ( io.KeySuper ) // Control: Tab is a shortcut then (heldModifiers), and does not move to a panel's next entry
+		ImGui::SetKeyOwner( ImGuiKey_Tab, ImGui::GetID( "##shortcuts tab" ) );
+#endif
 
 	// key ups: also while typing, so that no movement goes on
 	for ( auto it = g_heldKeys.begin(); it != g_heldKeys.end(); ) {
@@ -208,13 +223,7 @@ void Shortcuts_frame(){
 		if ( io.NavActive && isNavigationKey( mapping.imgui ) && !io.KeyCtrl && !io.KeyAlt && !io.KeySuper )
 			continue;
 
-		unsigned int modifiers = 0;
-		if ( io.KeyCtrl ) modifiers |= Shortcut::Ctrl;
-		if ( io.KeyAlt ) modifiers |= Shortcut::Alt;
-		if ( io.KeyShift ) modifiers |= Shortcut::Shift;
-		if ( io.KeySuper ) modifiers |= Shortcut::Meta;
-		if ( mapping.keypad ) modifiers |= Shortcut::Keypad;
-		const Shortcut shortcut( mapping.key, modifiers );
+		const Shortcut shortcut( mapping.key, heldModifiers( mapping ) );
 		for ( const auto& [name, command] : g_connected ) {
 			if ( command->m_accelerator == shortcut ) {
 				runAfterFrame( command->m_callback );

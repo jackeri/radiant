@@ -136,6 +136,8 @@ bool createWindow(){
 	ImGuiIO& io = ImGui::GetIO();
 	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+	// no window switcher of ImGui's on Ctrl+Tab: it is a shortcut of the editor (NextView)
+	ImGui::GetCurrentContext()->ConfigNavWindowingKeyNext = ImGui::GetCurrentContext()->ConfigNavWindowingKeyPrev = ImGuiKey_None;
 	g_iniPath = StringStream( SettingsPath_get(), "imgui.ini" );
 	io.IniFilename = g_iniPath.c_str();
 

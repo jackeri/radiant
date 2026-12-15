@@ -75,7 +75,7 @@ std::string Shortcut_displayText( const Shortcut& shortcut ){
 	if ( m & Shortcut::Meta ) shown += "Ctrl+";
 	if ( m & Shortcut::Alt ) shown += "Option+";
 	if ( m & Shortcut::Shift ) shown += "Shift+";
-	if ( m & Shortcut::Ctrl ) shown += "Cmd+";
+	if ( m & Shortcut::Ctrl ) shown += shortcut.key() == Shortcut::Tab ? "Ctrl+" : "Cmd+"; // Cmd+Tab is the system's (shortcuts.cpp)
 #else
 	if ( m & Shortcut::Ctrl ) shown += "Ctrl+";
 	if ( m & Shortcut::Alt ) shown += "Alt+";
