@@ -215,7 +215,7 @@ void OpenHelpURL();
 void OpenUpdateURL();
 void GlobalGL_sharedContextCreated();
 /// the views are drawn at \p scale device pixels per logical pixel: the GL font is sized for it
-/// (the ImGui editor; the Qt editor keeps 1)
+/// (the ImGui editor sets it before a view is drawn or handles input; the Qt editor keeps 1)
 void OpenGLFont_setScale( float scale );
 void GlobalGL_sharedContextDestroyed();
 

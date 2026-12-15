@@ -18,6 +18,7 @@
  */
 
 #include "texteditor.h"
+#include "completion.h"
 #include "ui.h"
 
 #include "imgui_internal.h"
@@ -794,13 +795,8 @@ bool TextEditor::draw( const char* id, const ImVec2& size ){
 		const int rows = std::min( c_completionRows, int( m_completions.size() ) );
 		const ImGuiStyle& style = ImGui::GetStyle();
 		const ImVec2 listSize( width + style.WindowPadding.x * 2 + style.ScrollbarSize, rows * lineHeight + style.WindowPadding.y * 2 );
-		ImVec2 pos( origin.x + visualColumn( m_cursor.line, m_cursor.col ) * charWidth, origin.y + cursorY + lineHeight );
-		const ImGuiViewport* viewport = window->Viewport;
-		if ( pos.y + listSize.y > viewport->WorkPos.y + viewport->WorkSize.y )
-			pos.y -= listSize.y + lineHeight;
-		ImGui::SetNextWindowPos( pos );
-		ImGui::SetNextWindowSize( listSize );
-		ImGui::SetNextWindowViewport( viewport->ID );
+		setNextListPlace( window->Viewport, origin.x + visualColumn( m_cursor.line, m_cursor.col ) * charWidth,
+		                  origin.y + cursorY, origin.y + cursorY + lineHeight, listSize );
 		ImGui::Begin( "##texteditor completion", nullptr,
 		              ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings
 		            | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoMouseInputs );

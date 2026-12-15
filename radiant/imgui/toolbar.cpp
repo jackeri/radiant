@@ -238,7 +238,7 @@ bool UI_iconButton( const char* id, const char* icon, float size, bool selected,
 	if ( selected )
 		ImGui::PushStyleColor( ImGuiCol_Button, style.Colors[ImGuiCol_ButtonActive] );
 	bool clicked;
-	if ( const GLuint texture = Icon_texture( icon, int( std::ceil( size * ImGui::GetIO().DisplayFramebufferScale.x ) ) ) )
+	if ( const GLuint texture = Icon_texture( icon, int( std::ceil( size * ImGui::GetWindowViewport()->FramebufferScale.x ) ) ) )
 		clicked = ImGui::ImageButton( id, ImTextureRef( ImTextureID( texture ) ), ImVec2( size, size ) );
 	else
 		clicked = ImGui::Button( StringStream<64>( fallback, "##", id ) );
@@ -248,7 +248,7 @@ bool UI_iconButton( const char* id, const char* icon, float size, bool selected,
 }
 
 bool UI_icon( const char* icon, float size ){
-	const GLuint texture = Icon_texture( icon, int( std::ceil( size * ImGui::GetIO().DisplayFramebufferScale.x ) ) );
+	const GLuint texture = Icon_texture( icon, int( std::ceil( size * ImGui::GetWindowViewport()->FramebufferScale.x ) ) );
 	if ( texture != 0 )
 		ImGui::Image( ImTextureRef( ImTextureID( texture ) ), ImVec2( size, size ) );
 	return texture != 0;

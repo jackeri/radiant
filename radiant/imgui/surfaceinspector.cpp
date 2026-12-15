@@ -187,7 +187,7 @@ void drawValues(){
 		ImGui::TextUnformatted( labels[i] );
 		if ( i == 2 || i == 3 ) { // invert
 			ImGui::SameLine();
-			if ( ImGui::SmallButton( "-" ) )
+			if ( ImGui::SmallButton( "-##flip" ) )
 				UI_postCall( i == 2 ? SurfaceInspector_InvertTextureHorizontally : SurfaceInspector_InvertTextureVertically );
 			if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
 				ImGui::SetTooltip( "Flip the texture" );

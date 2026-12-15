@@ -41,6 +41,9 @@ void Theme_apply(){
 	case Classic: ImGui::StyleColorsClassic(); break;
 	default: ImGui::StyleColorsDark(); break;
 	}
+	// opaque: a window with a system window of its own has nothing behind it
+	ImGui::GetStyle().Colors[ImGuiCol_WindowBg].w = 1;
+	ImGui::GetStyle().Colors[ImGuiCol_PopupBg].w = 1;
 }
 
 bool Theme_lightIcons(){

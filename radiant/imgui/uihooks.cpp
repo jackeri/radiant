@@ -41,13 +41,7 @@
 // ---- main window ---------------------------------------------------------------------------------------
 
 bool MainFrame_mouseButtonsDown(){
-	GLFWwindow* window = UI_window();
-	if ( window == nullptr )
-		return false;
-	for ( int button = GLFW_MOUSE_BUTTON_1; button <= GLFW_MOUSE_BUTTON_LAST; ++button )
-		if ( glfwGetMouseButton( window, button ) == GLFW_PRESS )
-			return true;
-	return false;
+	return UI_window() != nullptr && Viewports_mouseButtonsDown();
 }
 void MainFrame_constructUI(){
 }

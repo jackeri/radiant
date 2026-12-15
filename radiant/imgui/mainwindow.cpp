@@ -53,7 +53,7 @@ void ImGuiViewWindow::setFocus(){
 
 void ImGuiViewWindow::activate(){
 	if ( UI_window() != nullptr )
-		glfwFocusWindow( UI_window() );
+		glfwFocusWindow( Viewports_window( m_viewport ) );
 	setFocus();
 }
 
@@ -67,9 +67,7 @@ void ImGuiViewWindow::freezePointer( std::function<void( int, int, const ViewMou
 	if ( !m_frozen ) {
 		m_frozen = true;
 		m_frozenThisFrame = true;
-		glfwSetInputMode( UI_window(), GLFW_CURSOR, GLFW_CURSOR_DISABLED );
-		if ( glfwRawMouseMotionSupported() )
-			glfwSetInputMode( UI_window(), GLFW_RAW_MOUSE_MOTION, GLFW_TRUE );
+		Viewports_capturePointer( Viewports_window( m_viewport ) );
 	}
 }
 
@@ -78,16 +76,21 @@ void ImGuiViewWindow::unfreezePointer( bool centerize ){
 	m_focusOut = nullptr;
 	if ( m_frozen ) {
 		m_frozen = false;
-		if ( glfwRawMouseMotionSupported() )
-			glfwSetInputMode( UI_window(), GLFW_RAW_MOUSE_MOTION, GLFW_FALSE );
-		glfwSetInputMode( UI_window(), GLFW_CURSOR, GLFW_CURSOR_NORMAL ); // GLFW puts the pointer back where it was
-		if ( centerize )
-			glfwSetCursorPos( UI_window(), m_screenX + m_width / m_scale / 2, m_screenY + m_height / m_scale / 2 );
+		GLFWwindow* window = Viewports_releasePointer();
+		if ( centerize && window != nullptr )
+			glfwSetCursorPos( window, m_windowX + m_width / m_scale / 2, m_windowY + m_height / m_scale / 2 );
 	}
 }
 
 void ImGuiViewWindow::setTitle( const char* title ){
 	m_title = title;
+}
+
+void ImGuiViewWindow::post( std::function<void()> call ){
+	UI_postCall( [scale = m_scale, call = std::move( call )](){
+		OpenGLFont_setScale( scale * UI_glFontScale );
+		call();
+	} );
 }
 
 void ImGuiViewWindow::focusLost(){
@@ -163,6 +166,7 @@ void ImGuiViewWindow::draw( bool* open ){
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
 		ImGui::SetNextWindowPos( viewport->WorkPos );
 		ImGui::SetNextWindowSize( viewport->WorkSize );
+		ImGui::SetNextWindowViewport( viewport->ID );
 		ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 0, 0 ) );
 		ImGui::PushStyleVar( ImGuiStyleVar_WindowBorderSize, 0 );
 		ImGui::Begin( StringStream( "###maximized ", m_name ), nullptr,
@@ -186,7 +190,7 @@ void ImGuiViewWindow::applyFocusRequest(){
 void ImGuiViewWindow::trackFocus(){
 	const bool focused = ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows );
 	if ( focused && !m_focused && m_view.focusIn )
-		UI_postCall( m_view.focusIn );
+		post( m_view.focusIn );
 	m_focused = focused;
 }
 
@@ -194,9 +198,14 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 	{
 		const ImVec2 size( sizeX, sizeY );
 		const ImVec2 pos = ImGui::GetCursorScreenPos();
-		m_scale = ImGui::GetIO().DisplayFramebufferScale.x;
+		const ImGuiViewport* viewport = ImGui::GetWindowViewport();
+		m_viewport = viewport->ID;
+		m_scale = viewport->FramebufferScale.x;
 		m_screenX = pos.x;
 		m_screenY = pos.y;
+		m_windowX = pos.x - viewport->Pos.x;
+		m_windowY = pos.y - viewport->Pos.y;
+		OpenGLFont_setScale( m_scale * UI_glFontScale );
 		const int width = std::max( 1, int( size.x * m_scale ) );
 		const int height = std::max( 1, int( size.y * m_scale ) );
 		if ( width != m_width || height != m_height ) {
@@ -264,13 +273,13 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 				event.y = m_height / 2.f;
 				event.buttons = heldViewButtons();
 				auto motionDelta = m_motionDelta;
-				UI_postCall( [motionDelta, dx, dy, event](){ motionDelta( dx, dy, event ); } );
+				post( [motionDelta, dx, dy, event](){ motionDelta( dx, dy, event ); } );
 			}
 			m_frozenThisFrame = false;
 		}
 		else if ( m_view.mouseMotion && ( hovered || m_buttonsCaptured != 0 ) && ( io.MouseDelta.x != 0 || io.MouseDelta.y != 0 ) && io.MousePos.x != -FLT_MAX ) {
 			event.buttons = heldViewButtons();
-			UI_postCall( [f = m_view.mouseMotion, event](){ f( event ); } );
+			post( [f = m_view.mouseMotion, event](){ f( event ); } );
 		}
 
 		for ( const MouseButtonMap& b : c_mouseButtons ) {
@@ -280,9 +289,9 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 				press.button = b.id;
 				press.buttons = heldViewButtons();
 				if ( m_view.doubleClick && ImGui::IsMouseDoubleClicked( b.imgui ) )
-					UI_postCall( [f = m_view.doubleClick, press](){ f( press ); } );
+					post( [f = m_view.doubleClick, press](){ f( press ); } );
 				else if ( m_view.mousePress )
-					UI_postCall( [f = m_view.mousePress, press](){ f( press ); } );
+					post( [f = m_view.mousePress, press](){ f( press ); } );
 			}
 			if ( ( m_buttonsCaptured & b.view ) && ImGui::IsMouseReleased( b.imgui ) ) {
 				m_buttonsCaptured &= ~b.view;
@@ -294,7 +303,7 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 					release.y = m_height / 2.f;
 				}
 				if ( m_view.mouseRelease )
-					UI_postCall( [f = m_view.mouseRelease, release](){ f( release ); } );
+					post( [f = m_view.mouseRelease, release](){ f( release ); } );
 			}
 		}
 
@@ -305,7 +314,7 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 			wheel.angleDeltaX = int( io.MouseWheelH * 120 );
 			wheel.angleDeltaY = int( io.MouseWheel * 120 );
 			wheel.modifiers = event.modifiers;
-			UI_postCall( [f = m_view.wheel, wheel](){ f( wheel ); } );
+			post( [f = m_view.wheel, wheel](){ f( wheel ); } );
 		}
 	}
 }
@@ -520,6 +529,8 @@ void ViewLayout_menu( Menu& view ){
 	Menu* menu = view.addMenu( "Layout" );
 	for ( const ViewLayoutInfo& layout : c_layouts )
 		create_check_menu_item_with_mnemonic( menu, layout.label, layout.toggle );
+	menu->addSeparator();
+	create_check_menu_item_with_mnemonic( menu, "Windows Outside the Main Window", "DetachedWindows" );
 	view.addSeparator();
 }
 
@@ -595,6 +606,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	GlobalToggles_insert( "ToggleSideView", makeCallbackF( View_toggleShown<3> ), ToggleItem::AddCallbackCaller( g_viewShownItems[3] ) );
 	GlobalPreferenceSystem().registerPreference( "ImGuiViewsShown", IntImportStringCaller( g_viewsShown ), IntExportStringCaller( g_viewsShown ) );
 	ViewLayout_construct( *this );
+	Viewports_construct();
 
 	TextureWindow_construct();
 	ModelWindow_construct();
@@ -827,6 +839,7 @@ struct Modal
 	int result = 0;
 	std::function<int()> body = {}; ///< draws the contents of a dialog, in place of text and buttons
 	float width = 0, height = 0;     ///< first size of a dialog
+	bool ownWindow = Viewports_detached(); ///< in a system window, in front of the detached panels
 };
 /// the open dialogs, the last on top: a dialog can open another (by UI_postCall from its contents)
 std::vector<Modal*> g_modals;
@@ -852,6 +865,10 @@ void drawModal( std::size_t level ){
 	if ( !ImGui::IsPopupOpen( id ) )
 		ImGui::OpenPopup( id );
 	ImGui::SetNextWindowPos( ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2( 0.5f, 0.5f ) );
+	ImGuiWindowClass windowClass;
+	if ( modal.ownWindow )
+		windowClass.ViewportFlagsOverrideSet = ImGuiViewportFlags_NoAutoMerge;
+	ImGui::SetNextWindowClass( &windowClass );
 	if ( modal.body ) {
 		const bool fit = modal.width == 0 && modal.height == 0; // the size of the contents
 		if ( !fit )
@@ -1005,7 +1022,7 @@ void BuildResult_noticed( const BuildResult& result ){
 	g_resultExpiry.start();
 	if ( result.outcome == BuildResult::failed )
 		Console_ToggleShow();
-	if ( result.outcome != BuildResult::stopped && !glfwGetWindowAttrib( UI_window(), GLFW_FOCUSED ) )
+	if ( result.outcome != BuildResult::stopped && !UI_focused() )
 		glfwRequestWindowAttention( UI_window() ); // macOS: the Dock icon bounces; Windows: the taskbar button flashes
 }
 
@@ -1246,7 +1263,6 @@ void WaitWindow_hide(){
 }
 
 void MainWindow_draw(){
-	OpenGLFont_setScale( ImGui::GetIO().DisplayFramebufferScale.x * UI_glFontScale ); // the window moved to a display of another scale
 	if ( !g_waiting )
 		Shortcuts_frame();
 	MainMenu_draw();
@@ -1258,8 +1274,9 @@ void MainWindow_draw(){
 	static bool s_layoutChecked = false;
 	if ( !s_layoutChecked && g_pParentWnd != nullptr ) {
 		s_layoutChecked = true;
-		// imgui.ini has no layout (the first start): the chosen one
-		if ( ImGui::DockBuilderGetNode( dockspace ) == nullptr || ImGui::DockBuilderGetNode( dockspace )->IsLeafNode() )
+		// imgui.ini has no windows (the first start): the chosen layout. The dock space may hold one window or
+		// none later too, with the others detached.
+		if ( ImGui::FindWindowSettingsByID( ImHashStr( "Console" ) ) == nullptr )
 			g_layoutPending = g_viewLayout;
 	}
 	// not in the first frames: the work area leaves out the menu and tool bars from the next frame on

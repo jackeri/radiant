@@ -10,6 +10,7 @@
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
 
+#define IMGUI_DEFINE_MATH_OPERATORS
 #include "completion.h"
 
 #include "imgui_internal.h"
@@ -136,11 +137,7 @@ void drawList(){
 	const ImVec2 entryMax = ImGui::GetItemRectMax();
 	const int rows = std::min( c_visibleRows, int( s_state.matches.size() ) );
 	const float height = rows * ImGui::GetTextLineHeightWithSpacing() - style.ItemSpacing.y + style.WindowPadding.y * 2;
-	const ImGuiViewport* viewport = ImGui::GetWindowViewport();
-	const bool below = entryMax.y + height <= viewport->WorkPos.y + viewport->WorkSize.y || entryMin.y - height < viewport->WorkPos.y;
-	ImGui::SetNextWindowPos( below ? ImVec2( entryMin.x, entryMax.y ) : ImVec2( entryMin.x, entryMin.y - height ) );
-	ImGui::SetNextWindowSize( ImVec2( entryMax.x - entryMin.x, height ) );
-	ImGui::SetNextWindowViewport( viewport->ID );
+	setNextListPlace( ImGui::GetWindowViewport(), entryMin.x, entryMin.y, entryMax.y, ImVec2( entryMax.x - entryMin.x, height ) );
 	const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove
 	                             | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav
 	                             | ImGuiWindowFlags_NoDocking;
@@ -166,6 +163,21 @@ void drawList(){
 }
 
 } // namespace
+
+void setNextListPlace( const ImGuiViewport* viewport, float x, float top, float bottom, ImVec2 size ){
+	ImRect area( viewport->WorkPos, viewport->WorkPos + viewport->WorkSize );
+	const bool detachable = ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable;
+	if ( detachable ) { // the display
+		const ImGuiPlatformMonitor* monitor = ImGui::GetViewportPlatformMonitor( const_cast<ImGuiViewport*>( viewport ) );
+		area = ImRect( monitor->WorkPos, monitor->WorkPos + monitor->WorkSize );
+	}
+	const bool below = bottom + size.y <= area.Max.y || top - size.y < area.Min.y;
+	const ImVec2 pos( x, below ? bottom : top - size.y );
+	ImGui::SetNextWindowPos( pos );
+	ImGui::SetNextWindowSize( size );
+	if ( !detachable || ImRect( viewport->Pos, viewport->Pos + viewport->Size ).Contains( ImRect( pos, pos + size ) ) )
+		ImGui::SetNextWindowViewport( viewport->ID );
+}
 
 bool InputTextCompleted( const char* label, char* buffer, std::size_t size, NameList names,
                          ImGuiInputTextFlags flags, ImGuiInputTextCallback filter, const char* hint ){

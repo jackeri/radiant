@@ -180,7 +180,6 @@ template<typename Functor>
 bool chooser_draw( const char* current, const char* emptyText, CopiedString& chosen, const Functor& drawExtra ){
 	bool result = false;
 	ImGui::SetNextWindowSize( ImVec2( ImGui::GetFontSize() * 32, ImGui::GetFontSize() * 24 ), ImGuiCond_Appearing );
-	ImGui::SetNextWindowBgAlpha( 1 );
 	if ( !ImGui::BeginPopup( "##chooser" ) )
 		return false;
 	if ( ImGui::IsWindowAppearing() )
@@ -491,7 +490,6 @@ void drawColor( const char* key, const char* value, const char* hint ){
 		ImGui::OpenPopup( "##color picker" );
 	}
 	ImGui::SetItemTooltip( "Choose the colour" );
-	ImGui::SetNextWindowBgAlpha( 1 );
 	if ( ImGui::BeginPopup( "##color picker" ) ) {
 		ImGui::SetNextItemWidth( ImGui::GetFontSize() * 14 );
 		s_edited |= ImGui::ColorPicker3( "##picker", s_color, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_PickerHueWheel );

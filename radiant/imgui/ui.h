@@ -35,6 +35,31 @@ void MainWindow_draw();
 /// the main window lost the input focus (releases frozen pointers)
 void MainWindow_focusLost();
 
+// viewports.cpp: ImGui windows outside the main window, each in a system window of its own
+/// after the ImGui backends are initialized
+void Viewports_install();
+/// the preference and its toggle (View > Layout)
+void Viewports_construct();
+/// before ImGui::NewFrame(): on or off, as set
+void Viewports_newFrame();
+/// after the main window is drawn: updates and draws the other windows
+void Viewports_render();
+/// some ImGui window is in a window of its own
+bool Viewports_detached();
+/// one of the editor's windows has the keyboard focus
+bool UI_focused();
+/// after events: notices that the editor got or lost the focus
+void Viewports_updateFocus();
+/// the pointer moved over one of the windows since the last call
+bool Viewports_pointerMoved();
+bool Viewports_mouseButtonsDown();
+/// the window of an ImGui viewport (ImGuiID)
+GLFWwindow* Viewports_window( unsigned id );
+/// hides the pointer and locks it to \p window, which gets the focus
+void Viewports_capturePointer( GLFWwindow* window );
+/// returns the window it was locked to, null if it was not
+GLFWwindow* Viewports_releasePointer();
+
 // menus.cpp
 /// records the main menu (after the commands and the user's shortcuts) and activates its shortcuts
 void MainMenu_create();

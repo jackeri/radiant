@@ -310,6 +310,28 @@ Done:
 - CSG tool (`tooldialogs.cpp`, a window): thickness with "Grid->", the exclude modes, caulk and remove
   inner, Shrink / Expand and the four hollows, with Qt's pictures (`UI_iconButton`, the toolbar's SVG
   icons); caulk and remove inner are buttons shown pressed while on.
+- Texture directories: one named like a group ("chat" beside "chat_...") is listed in the group; upstream
+  shows two entries of the same name.
+- Windows outside the main window (`radiant/imgui/viewports.cpp`, ImGui's multi-viewports through its GLFW
+  backend): a panel or view dragged out, or a menu or dialog reaching over the edge, gets a system window of
+  its own. View > Layout > Windows Outside the Main Window (toggle `DetachedWindows`, preference
+  `ImGuiDetachedWindows`; on by default except on Linux, where Wayland does not let windows place themselves).
+  Switched off, the windows are pulled into the main window.
+  - The views are drawn in the main window's GL context, which is current except while the other windows are
+    drawn (`Viewports_render`, after the main window's swap); the windows share its textures.
+  - The editor has the focus while any of its windows has it (`UI_focused`, `Viewports_updateFocus`).
+  - Stacking: on macOS window levels above the main window (panels, then dialogs, then menus), lowered to
+    just above it while another application is active; on Windows the main window owns them (not tested).
+  - The pointer is looked at 60 times a second while windows are detached: macOS sends no motion to a window
+    without the focus.
+  - Locking the pointer (camera) focuses and locks the window the view is in.
+  - Scales: each view is drawn at the scale of its display, with a GL font per scale (`OpenGLFont_setScale`
+    picks it before a view is drawn or handles input). Entity names in the views are one texture for all
+    views, so they are small on a display of a higher scale than the one they were made for.
+  - With viewports on, ImGui's coordinates are the screen's; a view keeps its place in its system window
+    separately (`ImGuiViewWindow::m_windowX`).
+  - The default layout is applied only when `imgui.ini` has no windows (before: also when at most one window
+    was docked, which undid an arrangement of detached windows at the next start).
 - Entity menu of the views (`radiant/imgui/entitymenu.cpp`): right click in a 2D view (or the 3D view's
   command) opens the classes, "prefix_" groups in submenus as in Qt. Click creates; Cmd+click creates and
   keeps the menu open; right click converts the selected entities (Cmd held: the menu stays).

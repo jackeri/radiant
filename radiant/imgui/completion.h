@@ -17,6 +17,10 @@ enum class NameList
 	shaders,    ///< shaders, full names (ShaderList)
 };
 
+/// Places the next window, a list of \p size, under a line of text from \p top to \p bottom at \p x, or above
+/// it without room below. The list may reach out of the text's window \p viewport where windows can.
+void setNextListPlace( const ImGuiViewport* viewport, float x, float top, float bottom, ImVec2 size );
+
 /// ImGui::InputText offering the names of \p names that start with the typed text (ignoring case) in a
 /// list under the entry, shown after typing. Up / Down select a name, Return or a click takes it: it
 /// replaces the text in \p buffer and the entry is left. \p filter is a character filter

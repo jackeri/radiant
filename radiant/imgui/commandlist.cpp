@@ -150,7 +150,7 @@ int draw(){
 		const Shortcut pressed = Shortcuts_pressed();
 		if ( pressed.isValid() ) {
 			UI_postCall( [name = g_captureFor, pressed](){ alter( name, pressed ); } );
-			g_captureFor = {};
+			g_captureFor = CopiedString();
 		}
 	}
 	else if ( g_captureFor.empty() && !ImGui::IsAnyItemActive() && ImGui::IsKeyPressed( ImGuiKey_Escape ) ) {
@@ -163,7 +163,7 @@ int draw(){
 
 void DoCommandListDlg(){
 	writeCommandList();
-	g_captureFor = {};
+	g_captureFor = CopiedString();
 	UI_dialog( "Mapped Commands", 640, 560, draw, 1 );
-	g_captureFor = {};
+	g_captureFor = CopiedString();
 }

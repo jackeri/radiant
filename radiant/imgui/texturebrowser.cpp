@@ -103,9 +103,16 @@ void constructDirectories(){
 		const StringRange dirRoot( dirName, ( firstUnderscore == 0 ) ? dirName : firstUnderscore + 1 );
 		const auto next = std::next( i );
 		if ( firstUnderscore != 0 && next != groups.end() && string_equal_start( next->c_str(), dirRoot ) ) {
-			DirectoryNode& root = g_directories.emplace_back( DirectoryNode{ std::string( dirName, firstUnderscore ), "", {} } );
+			DirectoryNode root{ std::string( dirName, firstUnderscore ), "", {} };
+			// a directory with the group's name ("chat" and "chat_...") goes into the group (Qt: two equal entries)
+			const auto same = std::ranges::find_if( g_directories, [&root]( const DirectoryNode& node ){ return node.children.empty() && node.label == root.label; } );
+			if ( same != g_directories.end() ) {
+				root.children.push_back( *same );
+				g_directories.erase( same );
+			}
 			for ( ; i != groups.end() && string_equal_start( i->c_str(), dirRoot ); ++i )
 				root.children.push_back( { i->c_str(), i->c_str(), {} } );
+			g_directories.push_back( std::move( root ) );
 		}
 		else {
 			g_directories.push_back( { dirName, dirName, {} } );
@@ -120,7 +127,7 @@ void drawDirectory( const DirectoryNode& node ){
 		ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
 		if ( !g_TexBro.m_searchedTags && string_equal( g_TextureBrowser_currentDirectory.c_str(), directory ) )
 			flags |= ImGuiTreeNodeFlags_Selected;
-		ImGui::TreeNodeEx( node.label.c_str(), flags );
+		ImGui::TreeNodeEx( node.path.c_str(), flags, "%s", node.label.c_str() ); // wads of different folders can have the same name
 		if ( ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen() ) {
 			UI_postCall( [directory = CopiedString( directory )](){
 				g_TexBro.m_searchedTags = false;
@@ -648,6 +655,7 @@ void TextureWindow_draw(){
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
 		ImGui::SetNextWindowPos( viewport->WorkPos );
 		ImGui::SetNextWindowSize( viewport->WorkSize );
+		ImGui::SetNextWindowViewport( viewport->ID );
 		ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 0, 0 ) );
 		ImGui::PushStyleVar( ImGuiStyleVar_WindowBorderSize, 0 );
 		ImGui::Begin( "###maximized Textures", nullptr,

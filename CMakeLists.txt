@@ -196,7 +196,7 @@ if(glfw3_FOUND)
 	target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
 
 	add_executable(radiant-imgui radiant/imgui/appicon.cpp radiant/imgui/build.cpp radiant/imgui/commandlist.cpp radiant/imgui/completion.cpp radiant/imgui/main.cpp radiant/imgui/entityinspector.cpp radiant/imgui/entitylist.cpp radiant/imgui/entitymenu.cpp radiant/imgui/filedialog.cpp radiant/imgui/layers.cpp radiant/imgui/mainwindow.cpp radiant/imgui/menus.cpp radiant/imgui/modelbrowser.cpp radiant/imgui/openfiles.cpp radiant/imgui/patchdialogs.cpp radiant/imgui/plugins.cpp radiant/imgui/preferences.cpp radiant/imgui/shadereditor.cpp
-		radiant/imgui/shortcuts.cpp radiant/imgui/surfaceinspector.cpp radiant/imgui/texteditor.cpp radiant/imgui/theme.cpp radiant/imgui/toolbar.cpp radiant/imgui/tooldialogs.cpp radiant/imgui/texturebrowser.cpp radiant/imgui/texturequickbar.cpp radiant/imgui/uihooks.cpp)
+		radiant/imgui/shortcuts.cpp radiant/imgui/surfaceinspector.cpp radiant/imgui/texteditor.cpp radiant/imgui/theme.cpp radiant/imgui/toolbar.cpp radiant/imgui/tooldialogs.cpp radiant/imgui/texturebrowser.cpp radiant/imgui/texturequickbar.cpp radiant/imgui/uihooks.cpp radiant/imgui/viewports.cpp)
 	target_include_directories(radiant-imgui PRIVATE ${CMAKE_SOURCE_DIR}/radiant)
 	target_link_libraries(radiant-imgui PRIVATE radiantcore imgui)
 	set(RADIANT_ICO ${CMAKE_SOURCE_DIR}/setup/data/tools/bitmaps/radiant.ico)

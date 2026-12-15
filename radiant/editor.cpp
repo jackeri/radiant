@@ -19,6 +19,7 @@
 #include "igl.h"
 #include "moduleobserver.h"
 #include <ctime>
+#include <map>
 #include "commandlib.h"
 #include "scenelib.h"
 #include "stream/stringstream.h"
@@ -884,16 +885,35 @@ CopiedString g_OpenGLFont( "Myriad Pro" );
 float g_OpenGLFontScale = 1; ///< device pixels per logical pixel (OpenGLFont_setScale)
 int g_OpenGLFontSize = 8;
 
+namespace
+{
+std::map<float, GLFont*> g_OpenGLFonts; ///< the font by scale: windows can be on displays of different scales
+
+/// the font at the current scale, made when first used
+void OpenGLFont_use(){
+	GLFont*& font = g_OpenGLFonts[g_OpenGLFontScale];
+	if ( font == nullptr )
+		font = glfont_create( g_OpenGLFont.c_str(), g_OpenGLFontSize, g_strAppPath.c_str(), g_OpenGLFontScale );
+	GlobalOpenGL().m_font = font;
+}
+void OpenGLFont_clear(){
+	for ( const auto& [scale, font] : g_OpenGLFonts )
+		delete font;
+	g_OpenGLFonts.clear();
+	GlobalOpenGL().m_font = nullptr;
+}
+}
+
 void OpenGLFont_select(){
 	CopiedString newfont;
 	int newsize;
 	if( OpenGLFont_dialog( g_OpenGLFont.c_str(), g_OpenGLFontSize, newfont, newsize ) ){
 		{
 			ScopeDisableScreenUpdates disableScreenUpdates( "Processing...", "Changing OpenGL Font" );
-			delete GlobalOpenGL().m_font;
+			OpenGLFont_clear();
 			g_OpenGLFont = newfont;
 			g_OpenGLFontSize = newsize;
-			GlobalOpenGL().m_font = glfont_create( g_OpenGLFont.c_str(), g_OpenGLFontSize, g_strAppPath.c_str(), g_OpenGLFontScale );
+			OpenGLFont_use();
 		}
 		UpdateAllWindows();
 	}
@@ -904,11 +924,8 @@ void OpenGLFont_setScale( float scale ){
 	if ( scale <= 0 || scale == g_OpenGLFontScale )
 		return;
 	g_OpenGLFontScale = scale;
-	if ( GlobalOpenGL().m_font != nullptr && GlobalOpenGL().contextValid ) { // made again at the new size
-		delete GlobalOpenGL().m_font;
-		GlobalOpenGL().m_font = glfont_create( g_OpenGLFont.c_str(), g_OpenGLFontSize, g_strAppPath.c_str(), g_OpenGLFontScale );
-		UpdateAllWindows();
-	}
+	if ( GlobalOpenGL().m_font != nullptr && GlobalOpenGL().contextValid )
+		OpenGLFont_use();
 }
 
 void GlobalGL_sharedContextCreated(){
@@ -925,7 +942,7 @@ void GlobalGL_sharedContextCreated(){
 	GlobalShaderCache().realise();
 	Textures_Realise();
 
-	GlobalOpenGL().m_font = glfont_create( g_OpenGLFont.c_str(), g_OpenGLFontSize, g_strAppPath.c_str(), g_OpenGLFontScale );
+	OpenGLFont_use();
 }
 
 void GlobalGL_sharedContextDestroyed(){

@@ -49,11 +49,7 @@ void onEvent(){
 // Installed before the ImGui backend, which chains to them: they only note that something happened.
 void cb_windowRefresh( GLFWwindow* ){ onEvent(); }
 void cb_windowSize( GLFWwindow*, int, int ){ onEvent(); }
-void cb_windowFocus( GLFWwindow*, int focused ){
-	onEvent();
-	if ( !focused )
-		MainWindow_focusLost();
-}
+void cb_windowFocus( GLFWwindow*, int ){ onEvent(); } // Viewports_updateFocus: it may go to another window of the editor
 void cb_cursorPos( GLFWwindow*, double, double ){ onEvent(); }
 void cb_cursorEnter( GLFWwindow*, int ){ onEvent(); }
 void cb_mouseButton( GLFWwindow*, int, int, int ){ onEvent(); }
@@ -151,6 +147,7 @@ bool createWindow(){
 
 	ImGui_ImplGlfw_InitForOpenGL( g_window, true ); // chains to the callbacks above
 	ImGui_ImplOpenGL2_Init();
+	Viewports_install();
 	return true;
 }
 
@@ -183,6 +180,9 @@ void glContextDestroyed(){
 	GlobalOpenGL().contextValid = false;
 }
 
+/// while windows are detached: how often the pointer is looked at (Viewports_pointerMoved)
+constexpr int c_pointerCheckMsec = 16;
+
 /// waits for events or the next timer, runs the due timers
 void waitAndRunTimers(){
 	constexpr int c_signalCheckMsec = 500; // the signal handler cannot wake the loop
@@ -191,8 +191,12 @@ void waitAndRunTimers(){
 		glfwPollEvents();
 	}
 	else {
-		glfwWaitEventsTimeout( ( timerMsec > 0 ? std::min( timerMsec, c_signalCheckMsec ) : c_signalCheckMsec ) / 1000.0 );
+		const int checkMsec = Viewports_detached() && UI_focused() ? c_pointerCheckMsec : c_signalCheckMsec;
+		glfwWaitEventsTimeout( ( timerMsec > 0 ? std::min( timerMsec, checkMsec ) : checkMsec ) / 1000.0 );
 	}
+	if ( Viewports_detached() && Viewports_pointerMoved() )
+		onEvent();
+	Viewports_updateFocus();
 	MainLoop_run();
 	runPostedCalls();
 	if ( g_terminate ) {
@@ -232,6 +236,7 @@ void UI_postCall( std::function<void()> call ){
 }
 
 void UI_frame(){
+	Viewports_newFrame();
 	ImGui_ImplOpenGL2_NewFrame();
 	ImGui_ImplGlfw_NewFrame();
 	ImGui::NewFrame();
@@ -247,6 +252,7 @@ void UI_frame(){
 	g_glFunctions.glClear( GL_COLOR_BUFFER_BIT );
 	ImGui_ImplOpenGL2_RenderDrawData( ImGui::GetDrawData() );
 	glfwSwapBuffers( g_window );
+	Viewports_render(); // after the swap: it flushes what the views drew, for the other windows' contexts
 }
 
 bool UI_runModal( const std::function<bool()>& done ){
@@ -254,7 +260,8 @@ bool UI_runModal( const std::function<bool()>& done ){
 		return false;
 	}
 	while ( !done() ) {
-		glfwWaitEventsTimeout( 0.1 );
+		glfwWaitEventsTimeout( Viewports_detached() ? c_pointerCheckMsec / 1000.0 : 0.1 );
+		Viewports_updateFocus();
 		UI_frame();
 		runPostedCalls(); // a dialog's contents can open another dialog
 		if ( g_terminate ) // the dialogs see the closed window and cancel

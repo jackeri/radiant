@@ -39,8 +39,11 @@ public:
 	ViewFBO m_fbo;
 	int m_width = 0;  ///< size in device pixels
 	int m_height = 0;
-	float m_screenX = 0; ///< top left corner of the view in window coordinates (logical pixels)
+	unsigned m_viewport = 0; ///< ImGui viewport the view is in: the main window or one of its own
+	float m_screenX = 0; ///< top left corner of the view in ImGui's coordinates (ImGui::GetMousePos)
 	float m_screenY = 0;
+	float m_windowX = 0; ///< top left corner of the view in its system window (logical pixels)
+	float m_windowY = 0;
 	float m_scale = 1;   ///< device pixels per logical pixel
 	bool m_redraw = true;
 	bool m_focusRequested = false;
@@ -74,6 +77,9 @@ public:
 	void applyFocusRequest();
 	void trackFocus();
 	void drawView( float sizeX, float sizeY );
-	/// the main window lost focus
+	/// the editor lost the focus
 	void focusLost();
+private:
+	/// after the frame, with the GL font at the view's scale: calls of the core view
+	void post( std::function<void()> call );
 };
