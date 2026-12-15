@@ -16,6 +16,7 @@ struct MainMenuStyle
 	bool texturesItem = true;     ///< View: Texture Browser
 	bool orthoViewTypes = true;   ///< View > Orthographic: switch the type of the single 2D view
 	bool commandPalette = false;  ///< Edit: Command Palette
+	bool mouseHints = false; ///< Show mouse hints
 	bool faceGrid = false; ///< Show grid on 3D faces
 	bool maximizeInViews = false; ///< Maximize view over the views only
 	void ( *pluginsMenu )( Menu& bar ) = nullptr; ///< adds the Plugins menu; null: none

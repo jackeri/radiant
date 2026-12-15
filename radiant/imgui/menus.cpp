@@ -92,6 +92,7 @@ void MainMenu_create(){
 	style.commandPalette = true;
 	style.maximizeInViews = true;
 	style.faceGrid = true;
+	style.mouseHints = true;
 	style.layoutMenu = ViewLayout_menu;
 	style.consoleItem = true;     // focus the window
 	style.texturesItem = true;

@@ -21,6 +21,8 @@
 #include "uidialogs.h"
 #include "watchbsp.h"
 #include "mainloop.h"
+#include "viewhints.h"
+#include "windowobservers.h"
 #include "commands.h"
 #include "uimenu.h"
 #include "toggleitem.h"
@@ -335,7 +337,6 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 			ImGui::SetMouseCursor( ImGuiMouseCursor_Hand );
 		drawList.AddImage( ImTextureRef( ImTextureID( m_fbo.texture() ) ), pos, ImVec2( pos.x + size.x, pos.y + size.y ),
 		                                      ImVec2( 0, 1 ), ImVec2( 1, 0 ) ); // GL textures are bottom up
-		drawList.ChannelsMerge();
 
 		const ImGuiIO& io = ImGui::GetIO();
 		ViewMouseEvent event;
@@ -363,6 +364,10 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 		for ( const MouseButtonMap& b : c_mouseButtons ) {
 			if ( hovered && ImGui::IsMouseClicked( b.imgui ) ) {
 				m_buttonsCaptured |= b.view;
+				if ( b.view == c_viewButtonLeft && m_view.mouseHints ) {
+					m_plainDrag = event.modifiers == c_modifierNone;
+					m_newBrushDrag = m_plainDrag && ViewHints_startsBrush( m_view.camera );
+				}
 				ViewMouseEvent press = event;
 				press.button = b.id;
 				press.buttons = heldViewButtons();
@@ -384,6 +389,18 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 					post( [f = m_view.mouseRelease, release](){ f( release ); } );
 			}
 		}
+
+		if ( m_view.mouseHints && ( hovered || m_buttonsCaptured != 0 ) ) {
+			ViewHintsState state;
+			state.camera = m_view.camera;
+			state.flying = m_frozen;
+			state.dragging = m_buttonsCaptured == c_viewButtonLeft && m_plainDrag;
+			state.newBrush = m_newBrushDrag;
+			state.otherButton = m_buttonsCaptured != 0;
+			state.modifiers = event.modifiers;
+			ViewHints_draw( drawList, pos, ImVec2( pos.x + size.x, pos.y + size.y ), state );
+		}
+		drawList.ChannelsMerge();
 
 		if ( m_view.wheel && hovered && ( io.MouseWheel != 0 || io.MouseWheelH != 0 ) ) {
 			ViewWheelEvent wheel;
@@ -651,6 +668,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 		v.sizeChanged = [&cam]( int w, int h ){ CamWnd_onSizeChanged( cam, w, h ); };
 		v.msaa = CamWnd_getMSAA;
 		v.hasDepth = true;
+		v.mouseHints = v.camera = true;
 		v.drawScene = [&cam](){ CamWnd_drawScene( cam ); };
 		v.drawOverlay = [&cam](){ CamWnd_drawOverlay( cam ); };
 		v.mousePress = [&cam]( const ViewMouseEvent& e ){ CamWnd_onMousePress( cam, e ); };
@@ -678,6 +696,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 		v.sizeChanged = [&xy]( int w, int h ){ XYWnd_onSizeChanged( xy, w, h ); };
 		v.msaa = XYWnd_getMSAA;
 		v.hasDepth = false;
+		v.mouseHints = true;
 		v.drawScene = [&xy](){ XYWnd_drawScene( xy ); };
 		v.drawOverlay = [&xy](){ xy.overlayDraw(); };
 		v.mousePress = [&xy]( const ViewMouseEvent& e ){ XYWnd_onMousePress( xy, e ); };
@@ -702,6 +721,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	Viewports_construct();
 	CommandPalette_construct();
 	CamWnd_constructFaceGrid();
+	ViewHints_construct();
 	GlobalCommands_insert( "MaximizeViewInViews", makeCallbackF( maximizeViewInViews ), Shortcut( "Alt+W" ) );
 
 	TextureWindow_construct();
@@ -1441,6 +1461,12 @@ void MainWindow_draw(){
 		ViewLayout_apply( dockspace, std::exchange( g_layoutPending, -1 ) );
 
 	if ( g_pParentWnd != nullptr ) {
+		// the selection code keeps the modifiers held (g_modifiers): tell it before the views' mouse events
+		static ModifierFlags s_modifiers = c_modifierNone;
+		if ( const ModifierFlags modifiers = currentModifiers(); modifiers != s_modifiers ) {
+			s_modifiers = modifiers;
+			UI_postCall( [modifiers](){ GlobalWindowObservers_updateModifiers( modifiers ); } );
+		}
 		for ( int i = 0; i < c_viewCount; ++i ) {
 			if ( !View_shown( i ) )
 				continue;

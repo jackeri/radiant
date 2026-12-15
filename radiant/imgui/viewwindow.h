@@ -19,6 +19,8 @@ struct ViewCallbacks
 	std::function<void( int, int )> sizeChanged; ///< device pixels
 	std::function<int()> msaa;
 	bool hasDepth = true;
+	bool mouseHints = false;     ///< shows ViewHints: the camera and 2D views
+	bool camera = false;
 	std::function<void()> drawScene;
 	std::function<void()> drawOverlay;
 	std::function<void( const ViewMouseEvent& )> mousePress;
@@ -52,6 +54,8 @@ public:
 	bool m_clipperCursor = false; ///< the pointer is a hand over the view (clipper mode, as Qt)
 	unsigned m_buttonsCaptured = 0; ///< buttons pressed over the view: their motion and release go to it
 	bool m_frozen = false;
+	bool m_plainDrag = false;    ///< the left button was pressed without modifiers (ViewHintsState)
+	bool m_newBrushDrag = false; ///< and started a new brush
 	std::function<void( int, int, const ViewMouseEvent& )> m_motionDelta; ///< set while the pointer is frozen
 	std::function<void()> m_focusOut;
 	float m_place[4]{};       ///< x, y, width, height for the next draw(), if m_placePending (a floating layout)

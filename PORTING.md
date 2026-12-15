@@ -399,6 +399,12 @@ Done:
   views only: the largest rectangle of the dock space without docked panels, computed every frame. Floating
   panels stay in front. In the Split layout, where Next view (Ctrl+Tab) centers, it changes to the next 2D view
   while one is maximized. Each of the two commands changes to its way when a view is maximized the other way.
+- Mouse hints (`radiant/imgui/viewhints.cpp`, View > Show > Show Mouse Hints, on by default; not in Qt): a strip
+  at the bottom of the view under the pointer tells what the mouse does there, by view, tool, selection and
+  modifiers held, and during a drag what the modifiers do to it. The texts are written by hand: change them with
+  the code that handles the mouse (listed at the top of the file).
+- Modifier tracking: `MainWindow_draw` tells `windowobservers.cpp` the modifiers held when they change, before the
+  views' mouse events (Qt: `windowobservers_qt.cpp`). It was missing at first: the selection code saw no modifiers.
 - Flat shading button in the top right corner of the 3D view (`ViewCallbacks::cornerButton`, not in Qt): switches
   to the flat mode and back to the mode before it. It is submitted before the view, so its clicks do not reach it.
 - Grid on brush faces in the 3D view (View > Show > Show Grid on 3D Faces, on by default; not in Qt, which does
