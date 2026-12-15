@@ -850,6 +850,13 @@ int runModal( Modal& modal ){
 	return modal.result;
 }
 
+bool beginMessageBox( const char* id ){
+	ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( ImGui::GetFontSize() * 1.25f, ImGui::GetFontSize() * 0.75f ) );
+	const bool open = ImGui::BeginPopupModal( id, nullptr, ImGuiWindowFlags_AlwaysAutoResize );
+	ImGui::PopStyleVar();
+	return open;
+}
+
 /// draws dialog \p level, the ones above it inside it (ImGui stacks modal popups by nesting)
 void drawModal( std::size_t level ){
 	if ( level >= g_modals.size() )
@@ -881,17 +888,28 @@ void drawModal( std::size_t level ){
 		if ( !open && modal.result == 0 )
 			modal.result = modal.cancelValue;
 	}
-	else if ( ImGui::BeginPopupModal( id, nullptr, ImGuiWindowFlags_AlwaysAutoResize ) ) {
-		ImGui::PushTextWrapPos( ImGui::GetFontSize() * 40.f );
+	else if ( beginMessageBox( id ) ) {
+		// the text and the row of buttons, each in the middle
+		const ImGuiStyle& style = ImGui::GetStyle();
+		const float wrap = ImGui::GetFontSize() * 40.f;
+		const float textWidth = ImGui::CalcTextSize( modal.text.c_str(), nullptr, false, wrap ).x;
+		const float buttonWidth = ImGui::GetFontSize() * 6.f;
+		const float buttonsWidth = modal.buttons.size() * ( buttonWidth + style.ItemSpacing.x ) - style.ItemSpacing.x;
+		const float width = std::max( { textWidth, buttonsWidth, ImGui::CalcTextSize( modal.title.c_str() ).x } );
+		const float left = ImGui::GetCursorPosX();
+		ImGui::Dummy( ImVec2( width, 0 ) );
+		ImGui::SetCursorPosX( left + std::floor( ( width - textWidth ) / 2 ) );
+		ImGui::PushTextWrapPos( ImGui::GetCursorPosX() + wrap );
 		ImGui::TextUnformatted( modal.text.c_str() );
 		ImGui::PopTextWrapPos();
-		ImGui::Spacing();
+		ImGui::Dummy( ImVec2( 0, ImGui::GetFontSize() * 0.5f ) );
+		ImGui::SetCursorPosX( left + std::floor( ( width - buttonsWidth ) / 2 ) );
 		for ( std::size_t i = 0; i < modal.buttons.size(); ++i ) {
 			if ( i != 0 )
 				ImGui::SameLine();
 			if ( i == 0 && ImGui::IsWindowAppearing() )
 				ImGui::SetKeyboardFocusHere();
-			if ( ImGui::Button( modal.buttons[i].label, ImVec2( ImGui::GetFontSize() * 6.f, 0 ) ) ) {
+			if ( ImGui::Button( modal.buttons[i].label, ImVec2( buttonWidth, 0 ) ) ) {
 				modal.result = modal.buttons[i].value;
 			}
 		}
