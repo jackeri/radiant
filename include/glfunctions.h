@@ -152,6 +152,7 @@ public:
 			{ "glUniform1f", reinterpret_cast<void**>( &p_glUniform1f ) },
 			{ "glUniform1i", reinterpret_cast<void**>( &p_glUniform1i ) },
 			{ "glUniform3f", reinterpret_cast<void**>( &p_glUniform3f ) },
+			{ "glUniformMatrix4fv", reinterpret_cast<void**>( &p_glUniformMatrix4fv ) },
 			{ "glUseProgram", reinterpret_cast<void**>( &p_glUseProgram ) },
 			{ "glValidateProgram", reinterpret_cast<void**>( &p_glValidateProgram ) },
 			{ "glVertex2f", reinterpret_cast<void**>( &p_glVertex2f ) },
@@ -317,6 +318,7 @@ public:
 	void glTranslatef( GLfloat x, GLfloat y, GLfloat z ){ p_glTranslatef( x, y, z ); }
 	void glUniform1f( GLint location, GLfloat v0 ){ p_glUniform1f( location, v0 ); }
 	void glUniform1i( GLint location, GLint v0 ){ p_glUniform1i( location, v0 ); }
+	void glUniformMatrix4fv( GLint location, GLsizei count, GLboolean transpose, const GLfloat* value ){ p_glUniformMatrix4fv( location, count, transpose, value ); }
 	void glUniform3f( GLint location, GLfloat v0, GLfloat v1, GLfloat v2 ){ p_glUniform3f( location, v0, v1, v2 ); }
 	void glUseProgram( GLuint program ){ p_glUseProgram( program ); }
 	void glValidateProgram( GLuint program ){ p_glValidateProgram( program ); }
@@ -454,6 +456,7 @@ private:
 	void ( RADIANT_GLAPIENTRY *p_glTranslatef )( GLfloat x, GLfloat y, GLfloat z ) = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glUniform1f )( GLint location, GLfloat v0 ) = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glUniform1i )( GLint location, GLint v0 ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glUniformMatrix4fv )( GLint location, GLsizei count, GLboolean transpose, const GLfloat* value ) = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glUniform3f )( GLint location, GLfloat v0, GLfloat v1, GLfloat v2 ) = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glUseProgram )( GLuint program ) = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glValidateProgram )( GLuint program ) = nullptr;

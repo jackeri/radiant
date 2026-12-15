@@ -38,6 +38,7 @@ public:
 		ePrimitive = 1 << 1,
 		ePrimitiveWire = 1 << 2, //always draw wire for primitives
 		eFaceWire = 1 << 3,	//wire for selected faces
+		eFaceGrid = 1 << 4,	//the editing grid may be drawn on it
 	};
 
 	enum EStyle

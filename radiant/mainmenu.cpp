@@ -190,6 +190,8 @@ static void create_view_menu( Menu& bar, const MainMenuStyle& style ){
 		create_check_menu_item_with_mnemonic( submenu, "Show 3D Size Info", "ShowSize3d" );
 		create_check_menu_item_with_mnemonic( submenu, "Show Crosshair", "ToggleCrosshairs" );
 		create_check_menu_item_with_mnemonic( submenu, "Show Grid", "ToggleGrid" );
+		if ( style.faceGrid )
+			create_check_menu_item_with_mnemonic( submenu, "Show Grid on 3D Faces", "ShowFaceGrid" );
 		create_check_menu_item_with_mnemonic( submenu, "Show Blocks", "ShowBlocks" );
 		create_check_menu_item_with_mnemonic( submenu, "Show C&oordinates", "ShowCoordinates" );
 		create_check_menu_item_with_mnemonic( submenu, "Show Window Outline", "ShowWindowOutline" );

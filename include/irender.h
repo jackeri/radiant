@@ -51,7 +51,8 @@ const unsigned int RENDER_BUMP           = 1 << 17;
 const unsigned int RENDER_PROGRAM        = 1 << 18;
 const unsigned int RENDER_SCREEN         = 1 << 19;
 const unsigned int RENDER_TEXT           = 1 << 20; // override: globalstate |= RENDER_TEXTURE | RENDER_BLEND | RENDER_FILL
-const unsigned int RENDER_OVERRIDE       = 1 << 21; // override: globalstate |= RENDER_FILL
+const unsigned int RENDER_OVERRIDE       = 1 << 21; // override: globalstate |= RENDER_FILL, and RENDER_PROGRAM if the state has it
+const unsigned int RENDER_BATCH          = 1 << 22; // brush faces are appended to g_faceBatch instead of drawn
 typedef unsigned int RenderStateFlags;
 
 

@@ -399,6 +399,12 @@ Done:
   views only: the largest rectangle of the dock space without docked panels, computed every frame. Floating
   panels stay in front. In the Split layout, where Next view (Ctrl+Tab) centers, it changes to the next 2D view
   while one is maximized. Each of the two commands changes to its way when a view is maximized the other way.
+- Grid on brush faces in the 3D view (View > Show > Show Grid on 3D Faces, on by default; not in Qt, which does
+  not call `CamWnd_constructFaceGrid`): an extra pass, state `$CAM_FACEGRID`, program `gl/facegrid_*.glsl`.
+  The lines are those of the current grid size on the two axes the face lies along, every 8th one stronger, and
+  fade out where they get dense. The faces are collected (`RENDER_BATCH`, `g_faceBatch`) and drawn at once: one
+  draw call per face cost 20 ms a frame on goldrush. Translucent faces (clip, triggers) have it only while their
+  brush is selected; patches, models and the wireframe mode have none.
 - No "not in the ImGui editor yet" placeholders remain (`notYet` deleted). Phase 3 is complete pending
   the user's check of each panel; the Qt code stays until then.
 - Name completion (`radiant/imgui/completion.cpp`, `InputTextCompleted`): the entity inspector's shader and

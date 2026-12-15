@@ -145,6 +145,7 @@ struct camwindow_globals_private_t
 	int m_MSAA = 8;
 	bool m_bShowWorkzone = true;
 	bool m_bShowSize = true;
+	bool m_bFaceGrid = false; ///< CamWnd_constructFaceGrid
 };
 
 camwindow_globals_private_t g_camwindow_globals_private;
@@ -921,6 +922,7 @@ class CamWnd
 	static Shader* m_state_select1;
 	static Shader* m_state_wire;
 	static Shader* m_state_facewire;
+	static Shader* m_state_facegrid;
 	static Shader* m_state_workzone;
 	static Shader* m_state_text;
 
@@ -962,6 +964,7 @@ public:
 	static void captureStates(){
 		m_state_text = GlobalShaderCache().capture( "$TEXT" );
 		m_state_workzone = GlobalShaderCache().capture( "$CAM_WORKZONE" );
+		m_state_facegrid = GlobalShaderCache().capture( "$CAM_FACEGRID" );
 		m_state_facewire = GlobalShaderCache().capture( "$CAM_FACEWIRE" );
 		m_state_wire = GlobalShaderCache().capture( "$CAM_WIRE" );
 		m_state_select0 = GlobalShaderCache().capture( "$CAM_OVERLAY" );
@@ -972,6 +975,7 @@ public:
 		GlobalShaderCache().release( "$CAM_OVERLAY" );
 		GlobalShaderCache().release( "$CAM_WIRE" );
 		GlobalShaderCache().release( "$CAM_FACEWIRE" );
+		GlobalShaderCache().release( "$CAM_FACEGRID" );
 		GlobalShaderCache().release( "$CAM_WORKZONE" );
 		GlobalShaderCache().release( "$TEXT" );
 	}
@@ -1006,6 +1010,7 @@ Shader* CamWnd::m_state_select0 = 0;
 Shader* CamWnd::m_state_select1 = 0;
 Shader* CamWnd::m_state_wire = 0;
 Shader* CamWnd::m_state_facewire = 0;
+Shader* CamWnd::m_state_facegrid = 0;
 Shader* CamWnd::m_state_workzone = 0;
 Shader* CamWnd::m_state_text = 0;
 
@@ -1750,15 +1755,17 @@ class CamRenderer : public Renderer
 	std::vector<state_type> m_state_stack;
 	RenderStateFlags m_globalstate;
 	Shader* m_state_facewire;
+	Shader* m_state_facegrid;
 	Shader* m_state_wire;
 	Shader* m_state_select0;
 	Shader* m_state_select1;
 	const Vector3& m_viewer;
 
 public:
-	CamRenderer( RenderStateFlags globalstate, Shader* facewire, Shader* wire, Shader* select0, Shader* select1, const Vector3& viewer ) :
+	CamRenderer( RenderStateFlags globalstate, Shader* facewire, Shader* facegrid, Shader* wire, Shader* select0, Shader* select1, const Vector3& viewer ) :
 		m_globalstate( globalstate ),
 		m_state_facewire( facewire ),
+		m_state_facegrid( facegrid ),
 		m_state_wire( wire ),
 		m_state_select0( select0 ),
 		m_state_select1( select1 ),
@@ -1804,6 +1811,10 @@ public:
 		}
 		if ( m_state_facewire && m_state_stack.back().m_highlight & eFaceWire ) {
 			m_state_facewire->addRenderable( renderable, world, m_state_stack.back().m_lights );
+		}
+
+		if ( m_state_facegrid && m_state_stack.back().m_highlight & eFaceGrid ) {
+			m_state_facegrid->addRenderable( renderable, world );
 		}
 
 		m_state_stack.back().m_state->addRenderable( renderable, world, m_state_stack.back().m_lights );
@@ -1852,6 +1863,22 @@ ToggleItem g_show_size3d( BoolExportCaller( g_camwindow_globals_private.m_bShowS
 void ShowSize3dToggle(){
 	g_camwindow_globals_private.m_bShowSize ^= 1;
 	g_show_size3d.update();
+	if ( g_camwnd != 0 ) {
+		CamWnd_Update( *g_camwnd );
+	}
+}
+
+static ToggleItem g_show_facegrid( BoolExportCaller( g_camwindow_globals_private.m_bFaceGrid ) );
+
+static void FaceGrid_update(){
+	if ( g_camwnd != 0 && g_camwindow_globals_private.m_bFaceGrid ) {
+		CamWnd_Update( *g_camwnd );
+	}
+}
+
+static void FaceGridToggle(){
+	g_camwindow_globals_private.m_bFaceGrid ^= 1;
+	g_show_facegrid.update();
 	if ( g_camwnd != 0 ) {
 		CamWnd_Update( *g_camwnd );
 	}
@@ -1966,6 +1993,7 @@ void CamWnd::Cam_Draw(){
 	{
 		CamRenderer renderer( globalstate,
 		                      g_camwindow_globals_private.m_bFaceWire ? m_state_facewire : 0,
+		                      g_camwindow_globals_private.m_bFaceGrid && m_Camera.draw_mode != cd_wire ? m_state_facegrid : 0,
 		                      m_Camera.draw_mode == cd_texture_plus_wire ? m_state_wire : 0,
 		                      m_state_select0,
 		                      g_camwindow_globals_private.m_bFaceFill ? m_state_select1 : 0,
@@ -2497,4 +2525,11 @@ void CamWnd_Construct(){
 }
 void CamWnd_Destroy(){
 	CamWnd_destroyStatic();
+}
+
+void CamWnd_constructFaceGrid(){
+	g_camwindow_globals_private.m_bFaceGrid = true;
+	GlobalToggles_insert( "ShowFaceGrid", makeCallbackF( FaceGridToggle ), ToggleItem::AddCallbackCaller( g_show_facegrid ) );
+	GlobalPreferenceSystem().registerPreference( "CameraFaceGrid", BoolImportStringCaller( g_camwindow_globals_private.m_bFaceGrid ), BoolExportStringCaller( g_camwindow_globals_private.m_bFaceGrid ) );
+	AddGridChangeCallback( FreeCaller<void(), FaceGrid_update>() );
 }

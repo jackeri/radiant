@@ -30,6 +30,8 @@
 #include "iglrender.h"
 #include "renderable.h"
 #include "qerplugin.h"
+#include "grid.h"
+#include "brush.h"
 
 #include <set>
 #include <vector>
@@ -437,6 +439,59 @@ public:
 };
 
 GLSLSkyboxProgram g_skyboxGLSL;
+
+
+/// the editing grid on brush faces
+class GLSLFaceGridProgram : public GLProgram
+{
+	GLuint m_program = 0;
+	GLint u_local_to_world;
+	GLint u_origin;
+	GLint u_grid;
+public:
+	void create(){
+		m_program = gl().glCreateProgram();
+
+		StringOutputStream filename( 256 );
+		createShader( m_program, filename( GlobalRadiant().getAppPath(), "gl/facegrid_vp.glsl" ), GL_VERTEX_SHADER );
+		createShader( m_program, filename( GlobalRadiant().getAppPath(), "gl/facegrid_fp.glsl" ), GL_FRAGMENT_SHADER );
+
+		GLSLProgram_link( m_program );
+		GLSLProgram_validate( m_program );
+
+		u_local_to_world = gl().glGetUniformLocation( m_program, "u_local_to_world" );
+		u_origin = gl().glGetUniformLocation( m_program, "u_origin" );
+		u_grid = gl().glGetUniformLocation( m_program, "u_grid" );
+
+		GlobalOpenGL_debugAssertNoErrors();
+	}
+
+	void destroy(){
+		gl().glDeleteProgram( m_program );
+		m_program = 0;
+	}
+
+	void enable() override {
+		gl().glUseProgram( m_program );
+		GlobalOpenGL_debugAssertNoErrors();
+	}
+
+	void disable() override {
+		gl().glUseProgram( 0 );
+		GlobalOpenGL_debugAssertNoErrors();
+	}
+
+	void setParameters( const Vector3& viewer, const Matrix4& localToWorld, const Vector3& origin, const Vector3& colour, const Matrix4& world2light ) override {
+		const float grid = GetGridSize();
+		const Vector3 near( vector3_snapped( viewer, grid * 8 ) );
+		gl().glUniformMatrix4fv( u_local_to_world, 1, GL_FALSE, reinterpret_cast<const float*>( &localToWorld ) );
+		gl().glUniform3f( u_origin, near.x(), near.y(), near.z() );
+		gl().glUniform1f( u_grid, grid );
+		GlobalOpenGL_debugAssertNoErrors();
+	}
+};
+
+GLSLFaceGridProgram g_faceGridGLSL;
 
 
 
@@ -993,6 +1048,7 @@ public:
 			}
 
 			g_skyboxGLSL.create();
+			g_faceGridGLSL.create();
 
 			for ( auto& shader : m_shaders )
 			{
@@ -1014,8 +1070,10 @@ public:
 				g_bumpGLSL.destroy();
 				g_depthFillGLSL.destroy();
 			}
-			if( GlobalOpenGL().contextValid )
+			if( GlobalOpenGL().contextValid ){
 				g_skyboxGLSL.destroy();
+				g_faceGridGLSL.destroy();
+			}
 		}
 	}
 	bool realised(){
@@ -1224,7 +1282,7 @@ void OpenGLState_apply( const OpenGLState& self, OpenGLState& current, unsigned 
 	count_state();
 
 	if ( self.m_state & RENDER_OVERRIDE ) {
-		globalstate |= RENDER_FILL;
+		globalstate |= RENDER_FILL | ( self.m_state & RENDER_PROGRAM );
 	}
 	if ( self.m_state & RENDER_TEXT ) {
 		globalstate |= RENDER_TEXTURE | RENDER_BLEND | RENDER_FILL | RENDER_TEXT;
@@ -1546,6 +1604,16 @@ void Renderables_flush( OpenGLStateBucket::Renderables& renderables, OpenGLState
 	const Matrix4* transform = 0;
 	gl().glPushMatrix();
 
+	const bool batch = current.m_program == &g_faceGridGLSL;
+	const auto flushBatch = [](){
+		if ( !g_faceBatch.empty() ) {
+			gl().glVertexPointer( 3, GL_FLOAT, sizeof( FaceBatchVertex ), &g_faceBatch.data()->vertex );
+			gl().glNormalPointer( GL_FLOAT, sizeof( FaceBatchVertex ), &g_faceBatch.data()->normal );
+			gl().glDrawArrays( GL_TRIANGLES, 0, GLsizei( g_faceBatch.size() ) );
+			g_faceBatch.clear();
+		}
+	};
+
 	if ( current.m_program != 0 && current.m_textureSkyBox != 0 && globalstate & RENDER_PROGRAM ) {
 		current.m_program->setParameters( viewer, g_matrix4_identity, g_vector3_identity, g_vector3_identity, g_matrix4_identity );
 	}
@@ -1555,11 +1623,15 @@ void Renderables_flush( OpenGLStateBucket::Renderables& renderables, OpenGLState
 		//qglLoadMatrixf( i->m_transform );
 		if ( !transform || ( transform != rend.m_transform && !matrix4_affine_equal( *transform, *rend.m_transform ) ) ) {
 			count_transform();
+			flushBatch(); // of the previous transform
 			transform = rend.m_transform;
 			gl().glPopMatrix();
 			gl().glPushMatrix();
 			gl().glMultMatrixf( reinterpret_cast<const float*>( transform ) );
 			gl().glFrontFace( ( ( current.m_state & RENDER_CULLFACE ) != 0 && matrix4_handedness( *transform ) == MATRIX4_RIGHTHANDED ) ? GL_CW : GL_CCW );
+			if ( batch ) {
+				g_faceGridGLSL.setParameters( viewer, *transform, g_vector3_identity, g_vector3_identity, g_matrix4_identity );
+			}
 		}
 
 		count_prim();
@@ -1607,8 +1679,9 @@ void Renderables_flush( OpenGLStateBucket::Renderables& renderables, OpenGLState
 			}
 		}
 
-		rend.m_renderable->render( current.m_state );
+		rend.m_renderable->render( batch ? current.m_state | RENDER_BATCH : current.m_state );
 	}
+	flushBatch();
 	gl().glPopMatrix();
 	renderables.clear();
 }
@@ -1823,6 +1896,13 @@ void OpenGLShader::construct( const char* name ){
 			state.m_state = RENDER_FILL | RENDER_DEPTHTEST | RENDER_CULLFACE | RENDER_BLEND | RENDER_COLOURWRITE/* | RENDER_DEPTHWRITE*/;
 			state.m_sort = OpenGLState::eSortHighlight;
 			state.m_depthfunc = GL_LEQUAL;
+		}
+		else if ( string_equal( name + 1, "CAM_FACEGRID" ) ) {
+			// RENDER_LIGHTING for the normals; RENDER_OVERRIDE for the program in the flat shaded mode too
+			state.m_state = RENDER_FILL | RENDER_DEPTHTEST | RENDER_CULLFACE | RENDER_BLEND | RENDER_COLOURWRITE | RENDER_LIGHTING | RENDER_PROGRAM | RENDER_OVERRIDE;
+			state.m_sort = OpenGLState::eSortHighlight;
+			state.m_depthfunc = GL_LEQUAL;
+			state.m_program = &g_faceGridGLSL;
 		}
 		else if ( string_equal( name + 1, "CAM_OVERLAY" ) ) {
 #if 0

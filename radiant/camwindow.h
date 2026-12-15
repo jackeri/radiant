@@ -104,3 +104,5 @@ void CamWnd_reconstructStatic();
 
 void CamWnd_Construct();
 void CamWnd_Destroy();
+/// the grid on brush faces: its toggle and preference, on by default; not called (the Qt editor): no grid
+void CamWnd_constructFaceGrid();

@@ -676,6 +676,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	ViewLayout_construct( *this );
 	Viewports_construct();
 	CommandPalette_construct();
+	CamWnd_constructFaceGrid();
 	GlobalCommands_insert( "MaximizeViewInViews", makeCallbackF( maximizeViewInViews ), Shortcut( "Alt+W" ) );
 
 	TextureWindow_construct();

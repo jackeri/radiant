@@ -81,7 +81,22 @@ inline void Winding_DrawWireframe( const Winding& winding ){
 	gl().glDrawArrays( GL_LINE_LOOP, 0, GLsizei( winding.numpoints ) );
 }
 
+struct FaceBatchVertex
+{
+	Vector3 vertex;
+	Vector3 normal;
+};
+/// the triangles of the faces rendered with RENDER_BATCH, to be drawn at once
+inline std::vector<FaceBatchVertex> g_faceBatch;
+
 inline void Winding_Draw( const Winding& winding, const Vector3& normal, RenderStateFlags state ){
+	if ( state & RENDER_BATCH ) {
+		for ( std::size_t i = 2; i < winding.numpoints; ++i )
+			for ( std::size_t point : { std::size_t( 0 ), i - 1, i } )
+				g_faceBatch.push_back( { Vector3( winding[point].vertex ), normal } );
+		return;
+	}
+
 	gl().glVertexPointer( 3, GL_DOUBLE, sizeof( WindingVertex ), &winding.points.data()->vertex );
 
 	Vector3 normals[c_brush_maxFaces];
@@ -2798,6 +2813,9 @@ public:
 		if ( !m_face->isFiltered() && m_face->contributes() && intersectVolume( volume, localToWorld ) ) {
 			renderer.PushState();
 			renderer.Highlight( Renderer::ePrimitiveWire );
+			if ( !( m_face->getShader().shaderFlags() & QER_TRANS ) ) { // else the grids of clips, triggers.. pile up
+				renderer.Highlight( Renderer::eFaceGrid );
+			}
 			if ( selectedComponents() ) {
 				renderer.Highlight( Renderer::EHighlightMode( Renderer::eFace | Renderer::eFaceWire ) );
 			}
@@ -3616,11 +3634,13 @@ public:
 
 		m_lightList->evaluateLights();
 
+		renderer.Highlight( Renderer::eFaceGrid, parentSelected() ); // translucent faces too
 		for ( const auto& fi : m_faceInstances )
 		{
 			renderer.setLights( fi.m_lights );
 			fi.render( renderer, volume, localToWorld );
 		}
+		renderer.Highlight( Renderer::eFaceGrid, false );
 
 		renderComponentsSelected( renderer, volume, localToWorld );
 	}
