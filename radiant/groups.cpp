@@ -1,4 +1,6 @@
 #include "groups.h"
+#include "groups_.h"
+#include "linkedgroups.h"
 
 #include "commands.h"
 #include "entity.h"
@@ -20,14 +22,10 @@
 #include <optional>
 #include <set>
 
+using namespace groups;
+
 namespace
 {
-constexpr const char c_type[] = "_tb_type";
-constexpr const char c_typeGroup[] = "_tb_group";
-constexpr const char c_id[] = "_tb_id";
-constexpr const char c_name[] = "_tb_name";
-constexpr const char c_parent[] = "_tb_group"; ///< the key of what is in a group
-
 bool g_enabled = false;
 std::optional<NodeSmartReference> g_open;
 
@@ -35,44 +33,10 @@ std::optional<NodeSmartReference> g_open;
 bool g_undoActive = false;
 std::vector<NodeSmartReference> g_inserted; ///< in this command, while a group is open
 
-const char* keyValue( scene::Node& node, const char* key ){
-	const Entity* entity = Node_getEntity( node );
-	return entity != nullptr ? entity->getKeyValue( key ) : "";
-}
-
 int toId( const char* text ){
 	int id = 0;
 	std::from_chars( text, text + std::strlen( text ), id );
 	return id;
-}
-
-template<typename Functor>
-void forEachChild( scene::Node& parent, const Functor& functor ){
-	class Children : public scene::Traversable::Walker
-	{
-		const Functor& m_functor;
-	public:
-		Children( const Functor& functor ) : m_functor( functor ){
-		}
-		bool pre( scene::Node& node ) const override {
-			m_functor( node );
-			return false;
-		}
-	};
-	if ( scene::Traversable* traversable = Node_getTraversable( parent ) )
-		traversable->traverse( Children( functor ) );
-}
-
-template<typename Functor>
-void forEachEntity( const Functor& functor ){
-	if ( Map_Valid( g_map ) )
-		forEachChild( GlobalSceneGraph().root(), functor );
-}
-
-std::vector<scene::Node*> children( scene::Node& node ){
-	std::vector<scene::Node*> nodes;
-	forEachChild( node, [&]( scene::Node& child ){ nodes.push_back( &child ); } );
-	return nodes;
 }
 
 bool inScene( const scene::Node& entity ){
@@ -317,7 +281,7 @@ void ungroupSelected(){
 		} keys;
 		Node_getEntity( *group )->forEachKeyValue( keys );
 		if ( keys.m_found ) { // it compiles with these: leave an ordinary func_group
-			for ( const char* key : { c_type, c_id, c_name, "_tb_linked_group_id", "_tb_transformation" } )
+			for ( const char* key : { c_type, c_id, c_name, c_linkId, c_linkTransform } )
 				Node_getEntity( *group )->setKeyValue( key, "" );
 			contents.push_back( group );
 		}
@@ -504,6 +468,11 @@ std::vector<scene::Node*> Groups_selected(){
 	return groups;
 }
 
+void Groups_select( scene::Node& group ){
+	GroupIndex index;
+	selectWhole( index, group );
+}
+
 bool Groups_canCreate(){
 	GroupIndex index;
 	const SelectedObjects objects( index );
@@ -550,6 +519,7 @@ void Groups_rename( const char* name ){
 void Groups_construct(){
 	g_enabled = true;
 	GlobalCommands_insert( "GroupUngroup", makeCallbackF( ungroupSelected ), Shortcut( "Ctrl+Alt+G" ) );
+	LinkedGroups_construct();
 	GlobalCommands_insert( "GroupOpen", makeCallbackF( openSelected ) );
 	GlobalCommands_insert( "GroupClose", makeCallbackF( close ) );
 	GlobalSelectionSystem().addSelectionChangeCallback( FreeCaller<void( const Selectable& ), selectionChanged>() );
@@ -606,6 +576,8 @@ void Groups_importing( scene::Node& root ){
 void Groups_undoStart(){
 	g_undoActive = g_enabled;
 	g_inserted.clear();
+	if ( g_enabled )
+		LinkedGroups_undoStart();
 }
 
 void Groups_undoFinish(){
@@ -616,6 +588,7 @@ void Groups_undoFinish(){
 		deleteEmptyGroups();
 		if ( adopted ) // pasted groups
 			Groups_completeSelection();
+		LinkedGroups_undoFinish();
 	}
 	g_undoActive = false;
 	g_inserted.clear();

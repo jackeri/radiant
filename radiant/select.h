@@ -27,6 +27,7 @@
 void Select_GetBounds( Vector3& mins, Vector3& maxs );
 
 void Select_Delete();
+void Selection_cloneAndNudge( bool makeUnique );
 void deleteSelection();
 
 void Scene_BrushPatchSelectByShader( const char *shader );

@@ -10,6 +10,7 @@
 
 #include "commands.h"
 #include "groups.h"
+#include "linkedgroups.h"
 #include "iselection.h"
 #include "map.h"
 #include "signal/isignal.h"
@@ -26,6 +27,14 @@ namespace
 char g_name[128] = "group";
 bool g_dialogRequested = false;
 bool g_renaming = false;
+
+/// the name and the number of linked copies
+std::string groupTitle( scene::Node& group ){
+	std::string title( Group_getName( group ) );
+	if ( const std::size_t count = LinkedGroups_count( group ); count > 1 )
+		title += " (linked, " + std::to_string( count ) + " copies)";
+	return title;
+}
 
 /// of the selection, for the strip and the mouse hints; found again when the selection changed, and a little
 /// later when the map did
@@ -54,7 +63,7 @@ const Selected& selected(){
 			const std::vector<scene::Node*> groups = Groups_selected();
 			g_selected.count = groups.size();
 			if ( groups.size() == 1 )
-				g_selected.name = Group_getName( *groups.front() );
+				g_selected.name = groupTitle( *groups.front() );
 		}
 	}
 	return g_selected;
@@ -122,7 +131,7 @@ bool Grouping_drawStrip( const ImVec2& pos, const ImVec2& size, bool camera ){
 	const Selected& selection = selected();
 	std::string text;
 	if ( open != nullptr )
-		text = std::string( "Open group: " ) + Group_getName( *open );
+		text = "Open group: " + groupTitle( *open );
 	if ( selection.count == 1 )
 		text += ( text.empty() ? "Group: " : "   Selected: " ) + selection.name;
 	else if ( selection.count > 1 )

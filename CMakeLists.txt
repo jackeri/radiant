@@ -160,7 +160,7 @@ radiant_static_lib(mathlib SOURCES ${MATHLIB_SOURCES})
 set(RADIANTCORE_SOURCES
 	autosave brush brush_primit brushmanip brushmodule brushnode brushtokens brushxml build camwindow
 	clippertool colors commands console csg drawshape eclass eclass_def eclass_doom3 eclass_fgd eclass_xml editor entity entityinspectorcore
-	environment error feedback filetypes filters gamecombo groups layerops glwidget grid help image mainmenu maintoolbar map modelwindow mru nullmodel parse shadersyntax
+	environment error feedback filetypes filters gamecombo groups layerops glwidget grid help image linkedgroups mainmenu maintoolbar map modelwindow mru nullmodel parse shadersyntax
 	patch patchmanip patchmodule plugin pluginapi pluginmanager points preferencedictionary preferences qe3 qgl
 	recovery referencecache renderer renderstate scenegraph select selection selection_mtor_clip selection_mtor_drag
 	selection_mtor_rotate selection_mtor_scale selection_mtor_skew selection_mtor_translate selection_mtor_uv

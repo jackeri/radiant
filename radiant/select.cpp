@@ -1434,29 +1434,26 @@ void NudgeSelection( ENudgeDirection direction, float fAmount, VIEWTYPE viewtype
 	GlobalSelectionSystem().NudgeManipulator( nudge, view_direction );
 }
 
+void Selection_cloneAndNudge( bool makeUnique ){
+	Scene_Clone_Selected( GlobalSceneGraph(), makeUnique );
+
+	if( g_bNudgeAfterClone ){
+		NudgeSelection( eNudgeRight, GetGridSize(), GlobalXYWnd_getCurrentViewType() );
+		NudgeSelection( eNudgeDown, GetGridSize(), GlobalXYWnd_getCurrentViewType() );
+	}
+}
+
 void Selection_Clone(){
 	if ( GlobalSelectionSystem().Mode() == SelectionSystem::ePrimitive ) {
 		UndoableCommand undo( "cloneSelected" );
-
-		Scene_Clone_Selected( GlobalSceneGraph(), false );
-
-		if( g_bNudgeAfterClone ){
-			NudgeSelection( eNudgeRight, GetGridSize(), GlobalXYWnd_getCurrentViewType() );
-			NudgeSelection( eNudgeDown, GetGridSize(), GlobalXYWnd_getCurrentViewType() );
-		}
+		Selection_cloneAndNudge( false );
 	}
 }
 
 void Selection_Clone_MakeUnique(){
 	if ( GlobalSelectionSystem().Mode() == SelectionSystem::ePrimitive ) {
 		UndoableCommand undo( "cloneSelectedMakeUnique" );
-
-		Scene_Clone_Selected( GlobalSceneGraph(), true );
-
-		if( g_bNudgeAfterClone ){
-			NudgeSelection( eNudgeRight, GetGridSize(), GlobalXYWnd_getCurrentViewType() );
-			NudgeSelection( eNudgeDown, GetGridSize(), GlobalXYWnd_getCurrentViewType() );
-		}
+		Selection_cloneAndNudge( true );
 	}
 }
 

@@ -433,6 +433,15 @@ Done:
   and groups in it have `_tb_group` with its id. q3map2 compiles it as any `func_group`; func_groups without these
   keys are no groups and work as before. The Qt editor keeps the keys but does not act on them. Groups
   of entities only are empty func_groups, which `mapq3` writes when they have `_tb_type`.
+- Linked groups (`radiant/linkedgroups.cpp`, not in Qt): Edit > Group > Make Linked Copy (Cmd+Option+D) copies the
+  selected groups; from then on a change to the brushes or patches of one is made in all its copies, in the same undo
+  step. Moving, turning, mirroring or scaling a closed copy as a whole changes only its placement; duplicated and
+  pasted copies stay linked, and pasted ones get the present contents. Select Linked Copies, Unlink. Keys:
+  `_tb_linked_group_id` and `_tb_transformation` (TrenchBroom's). Contents are copied with the texture lock, whatever
+  its setting; parts that did not change are left alone, or rounding errors would add up in turned copies. If copies are
+  changed in different ways in one command, the open one or else the first wins. Only groups without entities and
+  groups in them: one that gets an entity is unlinked, with a message in the console. A copy that is emptied is
+  deleted, the others stay. Axial texture projection cannot hold every turned and then scaled texture.
 - Clipper: a double click on a brush face in the 3D view sets the three points to corners of that face
   (`ClipManipulator::matchFace`, Preferences > Clipper > "DoubleClick on a face in 3D sets the plane to it", on by
   default; not in Qt). Only when its first click placed point 1: upstream (and the preference off) then merges the
@@ -640,9 +649,8 @@ duplicating by dragging,
 problem list, entity browser, drawing shapes directly, search by property, sweep tool, UV editor, replacing
 textures by pictures, matching the clip plane to a face, plain groups.
 
-Last, by far the largest: linked groups (edit one copy, all change), on top of the plain ones. First copies of
-brushes and patches: make, update after each edit in the same undo step, unlink; TrenchBroom's keys for it are
-`_tb_linked_group_id` and `_tb_transformation`. Then copies with entities, each with its own `targetname`s.
+Last: linked copies of groups with entities, each with its own `targetname`s. Linked groups of brushes and patches are
+done.
 
 ### MCP server: an AI agent helps build maps
 

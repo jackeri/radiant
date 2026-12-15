@@ -35,6 +35,7 @@
 #include "selection_mtor_uv.h"
 #include "clippertool.h"
 #include "groups.h"
+#include "linkedgroups.h"
 #include "timer.h"
 
 #include <optional>
@@ -2141,7 +2142,9 @@ public:
 };
 
 void RadiantSelectionSystem::freezeTransforms(){
+	LinkedGroups_freezing();
 	GlobalSceneGraph().traverse( FreezeTransforms() );
+	LinkedGroups_frozen();
 }
 
 

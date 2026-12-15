@@ -109,6 +109,10 @@ static void create_edit_menu( Menu& bar, const MainMenuStyle& style ){
 		submenu->addSeparator();
 		create_menu_item_with_mnemonic( submenu, "Open", "GroupOpen" );
 		create_menu_item_with_mnemonic( submenu, "Close", "GroupClose" );
+		submenu->addSeparator();
+		create_menu_item_with_mnemonic( submenu, "Make Linked Copy", "GroupLinkedCopy" );
+		create_menu_item_with_mnemonic( submenu, "Select Linked Copies", "GroupSelectLinked" );
+		create_menu_item_with_mnemonic( submenu, "Unlink", "GroupUnlink" );
 	}
 
 	menu->addSeparator();

@@ -80,6 +80,9 @@ bool Groups_close();
 /// \brief The closed groups in the selection.
 std::vector<scene::Node*> Groups_selected();
 
+/// \brief Adds a closed group with all that is in it to the selection.
+void Groups_select( scene::Node& group );
+
 /// \brief True if something is selected that can become a group.
 bool Groups_canCreate();
 void Groups_create( const char* name );
