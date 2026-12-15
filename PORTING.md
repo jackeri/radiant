@@ -517,6 +517,49 @@ above: window layouts are applied at once and then free docking; fixed toolbars;
 console). What remains is the user's check of each panel and plugin dialog; each confirmed part's Qt code
 is then deleted, and Qt leaves CMake once nothing uses it.
 
+## Future tasks
+
+Ideas with a plan, not started. Each needs the user's go-ahead first.
+
+### MCP server: an AI agent helps build maps
+
+An MCP client (Claude Code or another) works in the running editor alongside the user: "select these and make
+them a door". For writing whole maps it is not needed: an agent can write `.map` text and the editor load it.
+
+Connection (proposed):
+
+- The editor has a local socket server: off by default, switched on in a menu, reachable from this machine
+  only, perhaps with a token. The console and status bar show that an agent is connected and what it does.
+- A small program, `radiant-mcp`, is started by the client over stdio and passes the requests to the editor.
+- Requests run on the main thread between frames (`UI_postCall`): the core is not thread-safe.
+- Each editing call is one undo step. Files are written only through Save.
+
+Tools:
+
+- Read: summary of the map, entities and keys, selection, brushes in a region with the texture of each face,
+  entity classes with keys, spawnflags and descriptions, texture search, camera position. Answers are paged or
+  limited to a region, for large maps.
+- Screenshots of the camera or a 2D view, for the agent to check its work.
+- Edit: brushes from a box or planes, entities and keys, textures, CSG, move, rotate, clone, delete, group,
+  select by criteria.
+- Any registered command by name (the command palette's list), for the rest.
+- Compile: run a build; the result is finished, failed with the error, or leaked with the trail.
+- Building blocks: room (wall thickness, textures), doorway, stairs, light grid.
+
+Steps, each usable by itself:
+
+1. The connection, the read tools and screenshots.
+2. The editing tools, with undo.
+3. Compiling and the building blocks.
+
+Open questions, for the user to decide before the start:
+
+- The `radiant-mcp` program (recommended), or MCP's HTTP transport in the editor: no second program, but an
+  HTTP server to write.
+- A header-only JSON library, such as nlohmann/json: a new dependency, so it needs approval.
+
+Compile results need a compiler with `-connect`; the Rust q3map2 port had none when this was planned (December 2026).
+
 ## Running
 
 Fetch a gamepack (`PACKFILTER=ETPack BATCH=1 sh download-gamepacks.sh`); the build installs packs from
