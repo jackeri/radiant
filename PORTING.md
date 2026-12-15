@@ -643,7 +643,8 @@ user confirms the forms; then the Qt code goes):
 Status: no Qt feature is known to be missing from the ImGui editor (the deliberate differences are noted
 above: window layouts are applied at once and then free docking; fixed toolbars; line selection in the
 console). What remains is the user's check of each panel and plugin dialog; each confirmed part's Qt code
-is then deleted, and Qt leaves CMake once nothing uses it.
+is then deleted, and Qt leaves CMake once nothing uses it. The list to go through is
+`QT-CHECKLIST.md`.
 
 ## Future tasks
 

@@ -1,0 +1,152 @@
+# Checklist before Qt is removed
+
+Two editors are built now: the Qt one (`build/install/radiant`) and the ImGui one (`build/install/Radiant.app`). Qt can
+go once everything you use works in the ImGui editor. Go through this at your own pace, in any order.
+
+- Tick `[x]` what is fine. Write what is wrong under the item. Put "not used" beside what you never use.
+- Nothing is deleted before its item is ticked, and then one part at a time, as separate commits.
+- To compare, start the Qt editor: `cd build/install && ./radiant`. Do not save both over the same map file.
+- Work on a copy of a map (File > Save As).
+
+**Tested so far** says what was tried before this list was made:
+
+| | Meaning |
+|---|---|
+| **No** | It builds and the editor starts. Nobody has been recorded opening it: expect mistakes here |
+| **Partly** | Some of it was seen in pictures or tried with simulated clicks; the item says what |
+| **Yes** | Tried with simulated mouse and keys, in hidden windows. Not the same as using it |
+
+Every command that the Qt editor's windows register by name exists in the ImGui editor too. Whether each one does the
+same is what this list is for. "Different on purpose" is not a mistake, but say so if you do not like it.
+
+## 1. Everyday work
+
+A normal hour of mapping covers most of this.
+
+- [ ] **Opening and saving maps** (File menu): New, Open, Import, Save, Save as, Save selected, Save region, recent
+  files. Close with unsaved changes and try each button.
+  *Tested:* saving and loading yes; the file dialog **no**; the save question partly (pictures).
+  *Different on purpose:* the file dialog is the editor's own, not the system's; hidden files are not listed.
+- [ ] **3D view:** fly mode (right click in and out), moving, selecting, dragging, extruding, middle click painting.
+  *Tested:* yes; a real mouse wheel and trackpad no.
+- [ ] **2D views:** drawing, selecting, moving, resizing, zoom, Ctrl+Tab, the right click entity menu, the background
+  image (Misc menu). *Tested:* drawing and dragging yes; the entity menu and the background image **no**.
+- [ ] **Layouts and panels** (View > Layout): try each layout, dock and undock panels, drag one out of the main window,
+  restart and see that it is kept. *Tested:* detached windows partly; switching layouts while running **no**.
+  *Different on purpose:* a layout applies at once and everything can be moved afterwards.
+- [ ] **Menus and shortcuts:** the shortcuts you use most, above all those with Shift, Option and the arrow keys.
+  *Tested:* partly, with simulated keys.
+  *Different on purpose:* if two commands share a shortcut, the first by name runs; Qt runs neither.
+- [ ] **Toolbars:** the top bar, and the filter bar on the right, with its right clicks (detail, caulk textures).
+  Right click elsewhere on a bar chooses the buttons. *Tested:* seen in pictures; the right clicks **no**.
+  *Different on purpose:* they cannot be moved.
+- [ ] **Status bar and console** (O): selecting and copying lines in the console, its right click menu.
+  *Tested:* seen in pictures; selecting **no**. *Different on purpose:* whole lines are selected, not characters.
+- [ ] **Copy and paste** within the editor and into a second ImGui editor. *Tested:* within the editor yes.
+  *Different on purpose:* does not work between the Qt and the ImGui editor.
+
+## 2. Panels
+
+- [ ] **Texture browser** (T): folders, filter, applying, the right click menu, the View menu, favourites.
+  *Tested:* partly. *Different on purpose:* a folder opens with a single click.
+- [ ] **Texture tags** (the Tags tab): add, rename, delete, assign, search by several. *Tested:* **no**.
+- [ ] **Find / Replace textures** ("Find" in the texture browser). *Tested:* yes; docking it and the right click menu of
+  its list no. *Different on purpose:* it shows pictures, and "Select" replaces an empty replacement.
+- [ ] **Entity inspector** (N): change the class, spawnflags, add, change and delete keys, angles, colours, choose a model
+  and a sound, several entities at once. *Tested:* yes; "Browse the disk..." no.
+- [ ] **Entity list** (Shift+L): filter, click, Cmd+click, Shift+click, AutoFocus. *Tested:* **no**.
+- [ ] **Surface inspector** (S): shift, scale, rotate, fit, the steps, several faces, patches, surface flags if the game
+  has them. *Tested:* partly (pictures).
+- [ ] **Layers** (L): new, rename, colour, delete, hide, drag to reorder and nest, move the selection (Shift+Q), save and
+  reload. *Tested:* **no**.
+- [ ] **Model browser** (/): folders, turning a model, inserting one. *Tested:* **no**.
+  *Different on purpose:* the folders are read when it is first opened.
+
+## 3. Compiling
+
+- [ ] **Running a build** (Build menu): start, the progress in the status bar, Stop, the result. Compile a map that
+  leaks and follow the trail (next / previous leak spot). *Tested:* partly, with a stand-in for the compiler, never with
+  a real one.
+- [ ] **Build messages** with errors: a click shows the brush. *Tested:* **no**.
+- [ ] **Build > Customize...:** add, rename, reorder, copy and delete builds and commands; change a variable.
+  *Tested:* **no**. *Different on purpose:* empty the name to delete, drag to move, Cmd+drag to copy; Qt uses keys.
+
+## 4. Settings
+
+- [ ] **Preferences** (P): change something on each page you use, press OK, restart, see that it is kept.
+  *Tested:* partly (pictures). *Different on purpose:* no Layout page, as View > Layout replaces it.
+- [ ] **First start:** game selection and engine path. It shows with a new settings folder:
+  `HOME=$(mktemp -d) build/install/Radiant.app/Contents/MacOS/Radiant`. Your own settings are not touched.
+  *Tested:* **no**.
+- [ ] **Shortcuts...** (Edit menu): change one, cause a conflict, reset it. *Tested:* **no**.
+- [ ] **Themes and colours** (Misc > Theming): the GUI themes, the viewport themes, single colours, the OpenGL font.
+  *Tested:* each GUI theme starts; switching while running and the rest **no**.
+  *Different on purpose:* four themes of its own. Qt's seven are lost with Qt.
+
+## 5. Tool dialogs
+
+Small, but **none of these has been tested**. Each needs half a minute: open it, use it once, undo.
+
+- [ ] Map Info (M) and Find Entity/Brush (Misc menu)
+- [ ] Arbitrary rotation (Shift+R) and Arbitrary scale (Cmd+Shift+S)
+- [ ] CSG Tool (Brush > CSG)
+- [ ] Prism, Cone, Sphere, Rock, Icosahedron (Brush menu): the question for the number of sides
+- [ ] Simple Patch Mesh (Shift+P), Cap Selection (Shift+C), Deform, Thicken (Cmd+T)
+- [ ] Creating a light: the intensity question; entity colour (K)
+- [ ] Shader editor (right click a texture, shader view): colours, completion, find, save
+- [ ] Install Map Developer's Files, if your game pack has any
+- [ ] Help menu: About, the game's links
+- [ ] The small window during long operations, such as loading a large map
+
+## 6. Plugins
+
+The plugins keep two versions of each dialog until Qt goes. **None of the new ones has been opened.** Commands without
+a dialog use the same code in both editors.
+
+- [ ] **bobToolz:** Stair Builder, Aperture Door, Door Builder, Intersect, Make Chain, Path Plotter, Reset Textures, Vis
+  Viewer, Polygon Builder, and Tree Planter's settings if you use it
+- [ ] **brushexport:** Export selected as Wavefront Object
+- [ ] **meshtex:** Set S/T Scale, Get Info, General Function
+- [ ] **Portal Viewer:** load a `.prt`, show the portals in 2D and 3D, Configure
+- [ ] **SunPlug:** ET-MapCoordinator
+- [ ] **Terrain Generator:** Generate Terrain, with a brush selected
+
+shaderplug and the UFO:AI plugin have no dialogs, so nothing changes for them.
+
+## 7. Decisions before the end
+
+- [ ] **Windows and Linux.** The ImGui editor has only been run on macOS. Its Windows parts have not even been built.
+  If someone needs those systems, build and try it there first. If it is only for your Mac, write that here.
+- [ ] **What replaces the old editor's name.** On Windows and Linux the program is called `radiant-imgui`, as `radiant`
+  is the Qt one. It can take the name `radiant` afterwards.
+- [ ] **A way back.** Tag the last commit with both editors, for example `last-qt`.
+
+## What is deleted for what
+
+For whoever does the removal. Everything is in `radiant/` unless a folder is given.
+
+| Confirmed | Can go |
+|---|---|
+| Texture browser, tags | `texwidget.cpp` |
+| Find / Replace | `findtexturedialog.cpp` |
+| Entity inspector, name completion | `entityinspector.cpp`, `textureentry.h` |
+| Entity list | `entitylist.cpp`, `treemodel.cpp` |
+| Surface inspector | `surfacedialog.cpp`, `patchdialog.cpp` |
+| Layers | `layerswindow.cpp` |
+| Model browser | `modelwidget.cpp` |
+| Build messages and Customize | `feedbackdialog.cpp`, `builddialog.cpp` |
+| Preferences, first start | `preferencedialog.cpp` |
+| Shortcuts | `commandlistdialog.cpp` |
+| Tool dialogs, shader editor | `qtdialogs.cpp` |
+| Themes | `theme.cpp`, `setup/data/tools/themes/` |
+| Plugins | the Qt dialogs in `contrib/` |
+| All of sections 1 to 6, and section 7 decided | the rest: `main.cpp`, `mainframe.cpp`, `groupdialog.cpp`, `camwidget.cpp`, `xywidget.cpp`, `consolewidget.cpp`, `dialog.*`, `qtmisc.*`, `filterbar.cpp`, `pluginmenu.cpp`, `plugintoolbar.cpp`, `viewinput_qt.h`, `windowobservers_qt.cpp`, `libs/qtutil/`, Qt in `CMakeLists.txt` and `COMPILING` |
+
+Notes:
+
+- The Qt editor stops being complete with the first deletion. It links only while all its parts exist, so a removed part
+  needs an empty stand-in until the end; or everything is confirmed first and Qt goes in one series of commits.
+- Headers of the same names are shared with the core (`entitylist.h`, `surfacedialog.h`, `treemodel.h`...): only their Qt
+  parts can go.
+- `autosave.cpp` and `error.cpp` in the core, which has no Qt, still include `qtutil/messagebox.h`: take the includes
+  out before `libs/qtutil/` goes.
