@@ -50,6 +50,7 @@
 #include "grid.h"
 #include "map.h"
 #include "csg.h"
+#include "groups.h"
 
 
 
@@ -240,7 +241,7 @@ public:
 			// delete empty entities
 			if ( Node_isEntity( path.top() )
 			     && path.top().get_pointer() != Map_FindWorldspawn( g_map ) // direct worldspawn deletion is permitted, so do find it each time
-			     && Node_getTraversable( path.top() )->empty() ) {
+			     && Node_isEmptied( path.top() ) ) {
 				Path_deleteTop( path );
 			}
 		}
@@ -1307,7 +1308,7 @@ public:
 			if ( Instance_isSelected( instance ) ) {
 				return false;
 			}
-			if( m_makeUnique && instance.childSelected() ){ /* clone selected group entity primitives to new group entity */
+			if( m_makeUnique && instance.childSelected() && path.top().get_pointer() != Groups_getOpen() ){ /* clone selected group entity primitives to new group entity */
 				return false;
 			}
 		}
@@ -1330,7 +1331,7 @@ public:
 				Node_getTraversable( path.parent().get() )->insert( clone );
 				m_cloned.push_back( clone.get_pointer() );
 			}
-			else if( m_makeUnique && instance.childSelected() ){ /* clone selected group entity primitives to new group entity */
+			else if( m_makeUnique && instance.childSelected() && path.top().get_pointer() != Groups_getOpen() ){ /* clone selected group entity primitives to new group entity */
 				NodeSmartReference clone( Node_Clone_Selected( path.top() ) );
 				Map_gatherNamespaced( clone );
 				Node_getTraversable( path.parent().get() )->insert( clone );
@@ -1345,6 +1346,7 @@ void Scene_Clone_Selected( scene::Graph& graph, bool makeUnique ){
 	graph.traverse( cloneSelected );
 
 	Map_mergeClonedNames( makeUnique );
+	Groups_cloned( cloneSelected.m_cloned );
 
 	/* deselect originals */
 	GlobalSelectionSystem().setSelectedAll( false );
@@ -1480,6 +1482,12 @@ void Selection_Deselect(){
 			GlobalSelectionSystem().setSelectedAll( false );
 		}
 	}
+}
+
+static void Selection_Escape(){
+	const SelectionSystem& selection = GlobalSelectionSystem();
+	if( selection.Mode() == SelectionSystem::eComponent || selection.countSelected() != 0 || selection.countSelectedComponents() != 0 || !Groups_close() )
+		Selection_Deselect();
 }
 
 void Scene_Clone_Selected(){
@@ -1756,7 +1764,7 @@ void Select_registerCommands(){
 	GlobalCommands_insert( "RepeatTransforms", makeCallbackF( +[](){ GlobalSelectionSystem().repeatTransforms(); } ), Shortcut( "Ctrl+R" ) );
 	GlobalCommands_insert( "ResetTransforms", makeCallbackF( +[](){ GlobalSelectionSystem().resetTransforms(); } ), Shortcut( "Alt+R" ) );
 //	GlobalCommands_insert( "ParentSelection", makeCallbackF( Scene_parentSelected ) );
-	GlobalCommands_insert( "UnSelectSelection2", makeCallbackF( Selection_Deselect ), Shortcut( "Escape" ) );
+	GlobalCommands_insert( "UnSelectSelection2", makeCallbackF( Selection_Escape ), Shortcut( "Escape" ) );
 	GlobalCommands_insert( "UnSelectSelection", makeCallbackF( Selection_Deselect ), Shortcut( "C" ) );
 	GlobalCommands_insert( "InvertSelection", makeCallbackF( Select_Invert ), Shortcut( "I" ) );
 	GlobalCommands_insert( "SelectInside", makeCallbackF( Select_Inside ) );

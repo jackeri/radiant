@@ -31,6 +31,7 @@
 #include "instancelib.h"
 #include "treemodel.h"
 #include "layers.h"
+#include "groups.h"
 
 template<std::size_t SIZE>
 class TypeIdMap
@@ -221,6 +222,7 @@ public:
 	void insert( scene::Instance* instance ) override {
 		g_sceneGraph->sceneChanged();
 		graph_tree_model_insert( g_tree_model, *instance );
+		Groups_inserted( *instance );
 	}
 	void erase( scene::Instance* instance ) override {
 		g_sceneGraph->sceneChanged();

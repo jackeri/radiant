@@ -160,7 +160,7 @@ radiant_static_lib(mathlib SOURCES ${MATHLIB_SOURCES})
 set(RADIANTCORE_SOURCES
 	autosave brush brush_primit brushmanip brushmodule brushnode brushtokens brushxml build camwindow
 	clippertool colors commands console csg drawshape eclass eclass_def eclass_doom3 eclass_fgd eclass_xml editor entity entityinspectorcore
-	environment error feedback filetypes filters gamecombo layerops glwidget grid help image mainmenu maintoolbar map modelwindow mru nullmodel parse shadersyntax
+	environment error feedback filetypes filters gamecombo groups layerops glwidget grid help image mainmenu maintoolbar map modelwindow mru nullmodel parse shadersyntax
 	patch patchmanip patchmodule plugin pluginapi pluginmanager points preferencedictionary preferences qe3 qgl
 	recovery referencecache renderer renderstate scenegraph select selection selection_mtor_clip selection_mtor_drag
 	selection_mtor_rotate selection_mtor_scale selection_mtor_skew selection_mtor_translate selection_mtor_uv
@@ -195,7 +195,7 @@ if(glfw3_FOUND)
 	target_compile_definitions(imgui PRIVATE GL_SILENCE_DEPRECATION)
 	target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
 
-	add_executable(radiant-imgui radiant/imgui/appicon.cpp radiant/imgui/build.cpp radiant/imgui/commandlist.cpp radiant/imgui/commandpalette.cpp radiant/imgui/completion.cpp radiant/imgui/main.cpp radiant/imgui/entitybrowser.cpp radiant/imgui/entityfigures.cpp radiant/imgui/entityinspector.cpp radiant/imgui/entitylist.cpp radiant/imgui/entitymenu.cpp radiant/imgui/filedialog.cpp radiant/imgui/layers.cpp radiant/imgui/mainwindow.cpp radiant/imgui/menus.cpp radiant/imgui/modelbrowser.cpp radiant/imgui/openfiles.cpp radiant/imgui/patchdialogs.cpp radiant/imgui/plugins.cpp radiant/imgui/preferences.cpp radiant/imgui/problemlist.cpp radiant/imgui/shadereditor.cpp
+	add_executable(radiant-imgui radiant/imgui/appicon.cpp radiant/imgui/build.cpp radiant/imgui/commandlist.cpp radiant/imgui/commandpalette.cpp radiant/imgui/completion.cpp radiant/imgui/main.cpp radiant/imgui/entitybrowser.cpp radiant/imgui/entityfigures.cpp radiant/imgui/entityinspector.cpp radiant/imgui/entitylist.cpp radiant/imgui/entitymenu.cpp radiant/imgui/filedialog.cpp radiant/imgui/grouping.cpp radiant/imgui/layers.cpp radiant/imgui/mainwindow.cpp radiant/imgui/menus.cpp radiant/imgui/modelbrowser.cpp radiant/imgui/openfiles.cpp radiant/imgui/patchdialogs.cpp radiant/imgui/plugins.cpp radiant/imgui/preferences.cpp radiant/imgui/problemlist.cpp radiant/imgui/shadereditor.cpp
 		radiant/imgui/scenenodes.cpp radiant/imgui/search.cpp radiant/imgui/shapes.cpp radiant/imgui/shortcuts.cpp radiant/imgui/surfaceinspector.cpp radiant/imgui/sweep.cpp radiant/imgui/texteditor.cpp radiant/imgui/theme.cpp radiant/imgui/toolbar.cpp radiant/imgui/tooldialogs.cpp radiant/imgui/texturebrowser.cpp radiant/imgui/texturepictures.cpp radiant/imgui/texturequickbar.cpp radiant/imgui/texturereplace.cpp radiant/imgui/uihooks.cpp radiant/imgui/uveditor.cpp radiant/imgui/viewhints.cpp radiant/imgui/viewports.cpp)
 	target_include_directories(radiant-imgui PRIVATE ${CMAKE_SOURCE_DIR}/radiant)
 	target_link_libraries(radiant-imgui PRIVATE radiantcore imgui)

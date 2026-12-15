@@ -20,6 +20,7 @@
  */
 
 #include "map.h"
+#include "groups.h"
 #include "uidialogs.h"
 
 #include "debugging/debugging.h"
@@ -744,7 +745,9 @@ void Map_ImportSelected( TextInputStream& in, const MapFormat& format ){
 	Map_mergeLayers( node, Node_getLayers( node ) );
 	Map_gatherNamespaced( node );
 	Map_mergeClonedNames();
+	Groups_importing( node );
 	MergeMap( node );
+	Groups_completeSelection();
 }
 
 inline scene::Cloneable* Node_getCloneable( scene::Node& node ){
@@ -1095,8 +1098,37 @@ void Map_Traverse_Selected( scene::Node& root, const scene::Traversable::Walker&
 	}
 }
 
+/// brushes of the open group are written as the world's: the group itself is not what is selected
+class OpenGroupAsWorldWalker : public scene::Traversable::Walker
+{
+	const scene::Traversable::Walker& m_walker;
+	const scene::Node* m_open;
+	NodeSmartReference m_world;
+	scene::Node& written( scene::Node& node ) const {
+		return &node == m_open ? m_world.get() : node;
+	}
+public:
+	OpenGroupAsWorldWalker( const scene::Traversable::Walker& walker, const scene::Node* open )
+		: m_walker( walker ), m_open( open ),
+		  m_world( GlobalEntityCreator().createEntity( GlobalEntityClassManager().findOrInsert( "worldspawn", true ) ) ){
+	}
+	bool pre( scene::Node& node ) const override {
+		return m_walker.pre( written( node ) );
+	}
+	void post( scene::Node& node ) const override {
+		m_walker.post( written( node ) );
+	}
+};
+
+static void Map_Traverse_Export( scene::Node& root, const scene::Traversable::Walker& walker ){
+	if ( const scene::Node* open = Groups_getOpen() )
+		Map_Traverse_Selected( root, OpenGroupAsWorldWalker( walker, open ) );
+	else
+		Map_Traverse_Selected( root, walker );
+}
+
 void Map_ExportSelected( TextOutputStream& out, const MapFormat& format ){
-	format.writeGraph( GlobalSceneGraph().root(), Map_Traverse_Selected, out );
+	format.writeGraph( GlobalSceneGraph().root(), Map_Traverse_Export, out );
 }
 
 void Map_Traverse( scene::Node& root, const scene::Traversable::Walker& walker ){
@@ -1491,7 +1523,9 @@ bool Map_ImportFile( const char* filename ){
 		GlobalReferenceCache().release( filename );
 		Map_gatherNamespaced( clone );
 		Map_mergeClonedNames();
+		Groups_importing( clone );
 		MergeMap( clone );
+		Groups_completeSelection();
 		success = true;
 	}
 
@@ -1544,7 +1578,9 @@ tryDecompile:
 		GlobalReferenceCache().release( filename );
 		Map_gatherNamespaced( clone );
 		Map_mergeClonedNames();
+		Groups_importing( clone );
 		MergeMap( clone );
+		Groups_completeSelection();
 		success = true;
 	}
 
@@ -1570,7 +1606,7 @@ bool Map_SaveFile( const char* filename ){
 // Saves selected world brushes and whole entities with partial/full selections
 //
 bool Map_SaveSelected( const char* filename ){
-	return MapResource_saveFile( MapFormat_forFile( filename ), GlobalSceneGraph().root(), Map_Traverse_Selected, filename );
+	return MapResource_saveFile( MapFormat_forFile( filename ), GlobalSceneGraph().root(), Map_Traverse_Export, filename );
 }
 
 class ParentSelectedBrushesToEntityWalker : public scene::Graph::Walker
@@ -1591,7 +1627,7 @@ public:
 				scene::Traversable* parent_traversable = Node_getTraversable( path.parent() );
 				parent_traversable->erase( node );
 				Node_getTraversable( m_parent )->insert( node );
-				m_emptyOldParent = parent_traversable->empty();
+				m_emptyOldParent = Node_isEmptied( path.parent() );
 			}
 		}
 		else if ( m_emptyOldParent ){

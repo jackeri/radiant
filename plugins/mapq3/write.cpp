@@ -99,7 +99,8 @@ public:
 		Entity* entity = Node_getEntity( node );
 		if ( entity != 0 ) {
 			if( entity->isContainer() && Node_getTraversable( node )->empty() && !string_equal( entity->getClassName(), "worldspawn" )
-			 && !entity->hasKeyValue( "origin" ) ){
+			 && !entity->hasKeyValue( "origin" )
+			 && !entity->hasKeyValue( "_tb_type" ) ){ // a group of entities (radiant/groups.h): they name it
 				globalErrorStream() << "discarding empty group entity: # = " << g_count_entities << "; classname = " << entity->getClassName() << '\n';
 				return false;
 			}

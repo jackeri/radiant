@@ -397,6 +397,7 @@ void post( const scene::Path& path, scene::Instance& instance ) const override {
 };
 */
 #include "ientity.h"
+#include "groups.h"
 
 class BrushDeleteSelected : public scene::Graph::Walker
 {
@@ -416,7 +417,7 @@ public:
 			  && path.top().get_pointer() != m_keepNode ) {
 				scene::Node& parent = path.parent();
 				Path_deleteTop( path );
-				m_eraseParent = Node_getTraversable( parent )->empty();
+				m_eraseParent = Node_isEmptied( parent );
 			}
 		}
 		else if( m_eraseParent ){
@@ -687,7 +688,7 @@ public:
 					}
 					scene::Node& parent = path.parent();
 					Path_deleteTop( path );
-					m_eraseParent = Node_getTraversable( parent )->empty();
+					m_eraseParent = Node_isEmptied( parent );
 				}
 			}
 		}

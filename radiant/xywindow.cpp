@@ -44,6 +44,7 @@
 
 #include "eclasslib.h"
 #include "renderer.h"
+#include <optional>
 #include "moduleobserver.h"
 
 #include "toggleitem.h"
@@ -1633,6 +1634,34 @@ void XYWnd::XY_Draw(){
 
 	m_backgroundImage.render( m_viewType );
 
+	unsigned int globalstate = RENDER_COLOURARRAY | RENDER_COLOURWRITE;
+	if ( !g_xywindow_globals.m_bNoStipple ) {
+		globalstate |= RENDER_LINESTIPPLE;
+	}
+
+	std::optional<GroupIndex> groups;
+	if ( Groups_getOpen() != nullptr ) { // the grid comes over what is dimmed
+		groups.emplace();
+		gl().glPushAttrib( GL_ALL_ATTRIB_BITS );
+		gl().glPushClientAttrib( GL_CLIENT_ALL_ATTRIB_BITS );
+		gl().glMatrixMode( GL_PROJECTION );
+		gl().glPushMatrix();
+		gl().glMatrixMode( GL_MODELVIEW );
+		gl().glPushMatrix();
+
+		XYRenderer renderer( globalstate, m_state_selected );
+		Scene_RenderLocked( renderer, m_view, *groups );
+		renderer.render( m_modelview, m_projection );
+		Groups_drawDim( g_xywindow_globals.color_gridback );
+
+		gl().glMatrixMode( GL_PROJECTION );
+		gl().glPopMatrix();
+		gl().glMatrixMode( GL_MODELVIEW );
+		gl().glPopMatrix();
+		gl().glPopClientAttrib();
+		gl().glPopAttrib();
+	}
+
 	XY_DrawGrid();
 
 	if ( g_xywindow_globals_private.show_blocks ) {
@@ -1641,15 +1670,13 @@ void XYWnd::XY_Draw(){
 
 	gl().glLoadMatrixf( reinterpret_cast<const float*>( &m_modelview ) );
 
-	unsigned int globalstate = RENDER_COLOURARRAY | RENDER_COLOURWRITE;
-	if ( !g_xywindow_globals.m_bNoStipple ) {
-		globalstate |= RENDER_LINESTIPPLE;
-	}
-
 	{
 		XYRenderer renderer( globalstate, m_state_selected );
 
-		Scene_Render( renderer, m_view );
+		if ( groups )
+			Scene_RenderUnlocked( renderer, m_view, *groups );
+		else
+			Scene_Render( renderer, m_view );
 
 		GlobalOpenGL_debugAssertNoErrors();
 		renderer.render( m_modelview, m_projection );

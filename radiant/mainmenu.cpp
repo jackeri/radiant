@@ -101,6 +101,16 @@ static void create_edit_menu( Menu& bar, const MainMenuStyle& style ){
 	create_menu_item_with_mnemonic( menu, "&Expand Selection To Layers", "ExpandSelectionToLayers" );
 	create_menu_item_with_mnemonic( menu, "Select Connected Entities", "SelectConnectedEntities" );
 
+	if ( style.groups ) {
+		Menu* submenu = menu->addMenu( "Group" );
+		create_menu_item_with_mnemonic( submenu, "Group Selected...", "GroupCreate" );
+		create_menu_item_with_mnemonic( submenu, "Ungroup", "GroupUngroup" );
+		create_menu_item_with_mnemonic( submenu, "Rename...", "GroupRename" );
+		submenu->addSeparator();
+		create_menu_item_with_mnemonic( submenu, "Open", "GroupOpen" );
+		create_menu_item_with_mnemonic( submenu, "Close", "GroupClose" );
+	}
+
 	menu->addSeparator();
 	if ( style.commandPalette )
 		create_menu_item_with_mnemonic( menu, "Command Pa&lette...", "CommandPalette" );

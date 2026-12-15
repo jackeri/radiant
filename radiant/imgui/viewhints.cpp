@@ -11,7 +11,9 @@
 #include "ui.h"
 #include "viewhints.h"
 #include "shapes.h"
+#include "grouping.h"
 #include "selection.h"
+#include "groups.h"
 
 #include "iselection.h"
 #include "camwindow.h"
@@ -163,6 +165,10 @@ void leftButtonHints( Hints& hints, const ViewHintsState& state ){
 	if ( tool == SelectionSystem::eUV && ( selected || selection.countSelectedComponents() != 0 ) )
 		hints.push_back( { "Drag", "move the texture" } );
 	hints.push_back( { "Click", "select" } );
+	if ( Grouping_isGroupSelected() )
+		hints.push_back( { "Double-click", "open the group" } );
+	if ( !selected && Groups_getOpen() != nullptr )
+		hints.push_back( { "Escape", "close the group" } );
 }
 
 void idleHints( Hints& hints, const ViewHintsState& state ){

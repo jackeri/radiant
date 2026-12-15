@@ -24,6 +24,7 @@ struct MainMenuStyle
 	bool entityBrowser = false; ///< Entity Browser
 	bool search = false;      ///< Search Entities
 	bool problemList = false; ///< Problems
+	bool groups = false;      ///< Edit > Group
 	bool isolate = false; ///< Isolate selected
 	bool faceGrid = false; ///< Show grid on 3D faces
 	bool maximizeInViews = false; ///< Maximize view over the views only

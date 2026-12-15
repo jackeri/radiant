@@ -20,6 +20,7 @@
  */
 
 #include "undo.h"
+#include "groups.h"
 
 #include "debugging/debugging.h"
 
@@ -293,8 +294,10 @@ public:
 		}
 		startUndo();
 		trackersBegin();
+		Groups_undoStart();
 	}
 	void finish( const char* command ) override {
+		Groups_undoFinish(); // its changes belong to the command
 		if ( finishUndo( command ) ) {
 			globalOutputStream() << command << '\n';
 		}
@@ -313,6 +316,7 @@ public:
 			operation->m_snapshot.restore();
 			finishRedo( operation->m_command.c_str() );
 			m_undo_stack.pop_back();
+			Groups_undone();
 		}
 	}
 	void redo() override {
@@ -329,6 +333,7 @@ public:
 			operation->m_snapshot.restore();
 			finishUndo( operation->m_command.c_str() );
 			m_redo_stack.pop_back();
+			Groups_undone();
 		}
 	}
 	void clear() override {

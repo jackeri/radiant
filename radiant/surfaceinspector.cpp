@@ -9,6 +9,7 @@
 // Surface inspector core: the selected texture values, the texture commands (fit, project, reset, invert),
 // copying and pasting textures (also by clicking in the 3D view). The window is in the UI.
 
+#include "groups.h"
 #include "surfacedialog.h"
 #include "debugging/debugging.h"
 #include "iscenegraph.h"
@@ -844,11 +845,13 @@ class BrushGetClosestFaceVisibleWalker : public scene::Graph::Walker
 	SelectionTest& m_test;
 	Texturable& m_texturable;
 	mutable SelectionIntersection m_bestIntersection;
+	GroupIndex* const m_groups;
 public:
-	BrushGetClosestFaceVisibleWalker( SelectionTest& test, Texturable& texturable ) : m_test( test ), m_texturable( texturable ){
+	/// \param groups if not null, what its open group locks is left out
+	BrushGetClosestFaceVisibleWalker( SelectionTest& test, Texturable& texturable, GroupIndex* groups ) : m_test( test ), m_texturable( texturable ), m_groups( groups ){
 	}
 	bool pre( const scene::Path& path, scene::Instance& instance ) const override {
-		if ( !path.top().get().visible() )
+		if ( !path.top().get().visible() || ( m_groups != nullptr && m_groups->locked( path ) ) )
 			return false;
 		BrushInstance* brush = Instance_getBrush( instance );
 		if ( brush != 0 ) {
@@ -888,9 +891,9 @@ public:
 	}
 };
 
-Texturable Scene_getClosestTexturable( scene::Graph& graph, SelectionTest& test ){
+Texturable Scene_getClosestTexturable( scene::Graph& graph, SelectionTest& test, GroupIndex* groups = nullptr ){
 	Texturable texturable;
-	graph.traverse( BrushGetClosestFaceVisibleWalker( test, texturable ) );
+	graph.traverse( BrushGetClosestFaceVisibleWalker( test, texturable, groups ) );
 	return texturable;
 }
 
@@ -904,7 +907,8 @@ bool Scene_getClosestTexture( scene::Graph& graph, SelectionTest& test, CopiedSt
 }
 
 void Scene_setClosestTexture( scene::Graph& graph, SelectionTest& test, const char* shader, const FaceTexture& clipboard, EPasteMode mode, bool setShader ){
-	Texturable texturable = Scene_getClosestTexturable( graph, test );
+	GroupIndex groups;
+	Texturable texturable = Scene_getClosestTexturable( graph, test, &groups );
 	if ( texturable.setTexture != SetTextureCallback() ) {
 		texturable.setTexture( shader, clipboard, mode, setShader );
 	}

@@ -422,6 +422,17 @@ Done:
   the selection) also stops where a corner gets every coordinate that changes on the grid; upstream snaps only the
   distance, so a face off the grid stays off it. Not for patches, extruding (Option+Cmd+drag), or corners where
   more than three faces meet. Cmd still snaps the bounds.
+- Groups (`radiant/groups.cpp`, `radiant/imgui/grouping.cpp`, not in Qt): objects that are selected, moved, copied
+  and deleted as one. Edit > Group: Group Selected (Cmd+Shift+G, asks for a name), Ungroup (Cmd+Option+G), Rename,
+  Open, Close. A click on any part selects the group; a double click, in 3D or 2D, opens it: the rest is dimmed and
+  cannot be selected or painted, and new, pasted and cloned objects go into the group, in the same undo step. Escape
+  with nothing selected, or Close in the view, closes it and goes to the group around it. Cmd+click still selects
+  single faces of a closed group. A group whose last object goes is deleted. Selecting an object outside by other
+  means (entity list, search) closes the group.
+  In the map a group is a `func_group` with TrenchBroom's keys (`_tb_type` "_tb_group", `_tb_id`, `_tb_name`); entities
+  and groups in it have `_tb_group` with its id. q3map2 compiles it as any `func_group`; func_groups without these
+  keys are no groups and work as before. The Qt editor keeps the keys but does not act on them. Groups
+  of entities only are empty func_groups, which `mapq3` writes when they have `_tb_type`.
 - Clipper: a double click on a brush face in the 3D view sets the three points to corners of that face
   (`ClipManipulator::matchFace`, Preferences > Clipper > "DoubleClick on a face in 3D sets the plane to it", on by
   default; not in Qt). Only when its first click placed point 1: upstream (and the preference off) then merges the
@@ -627,9 +638,11 @@ commit and is checked against what Radiant has before it is built. A change to t
 Done: grid on faces, mouse hints, corner snapping, Cmd+scroll selection, isolate, stamping a face,
 duplicating by dragging,
 problem list, entity browser, drawing shapes directly, search by property, sweep tool, UV editor, replacing
-textures by pictures, matching the clip plane to a face.
+textures by pictures, matching the clip plane to a face, plain groups.
 
-Last, by far the largest: linked groups (edit one copy, all change).
+Last, by far the largest: linked groups (edit one copy, all change), on top of the plain ones. First copies of
+brushes and patches: make, update after each edit in the same undo step, unlink; TrenchBroom's keys for it are
+`_tb_linked_group_id` and `_tb_transformation`. Then copies with entities, each with its own `targetname`s.
 
 ### MCP server: an AI agent helps build maps
 

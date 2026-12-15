@@ -9,6 +9,7 @@
  */
 
 #include "problemlist.h"
+#include "groups.h"
 #include "scenenodes.h"
 #include "ui.h"
 
@@ -254,7 +255,7 @@ class FindProblems
 			if ( eclass.unknown )
 				add( eUnknownClass, path, m_entityText );
 			const scene::Traversable* traversable = Node_getTraversable( path.top() );
-			if ( !eclass.unknown && !eclass.fixedsize && traversable != nullptr && traversable->empty() && string_empty( entity.getKeyValue( "model" ) ) )
+			if ( !eclass.unknown && !eclass.fixedsize && traversable != nullptr && Node_isEmptied( path.top() ) && string_empty( entity.getKeyValue( "model" ) ) )
 				add( eNoBrushes, path, m_entityText );
 			if ( !entity.isContainer() ) {
 				if ( isOutside( instance.worldAABB() ) )

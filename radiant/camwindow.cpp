@@ -2014,7 +2014,16 @@ void CamWnd::Cam_Draw(){
 		                      g_camwindow_globals_private.m_bFaceFill ? m_state_select1 : 0,
 		                      m_view.getViewer() );
 
-		Scene_Render( renderer, m_view );
+		if ( Groups_getOpen() != nullptr ) {
+			GroupIndex groups;
+			Scene_RenderLocked( renderer, m_view, groups );
+			renderer.render( m_Camera.modelview, m_Camera.projection );
+			Groups_drawDim( clearColour );
+			Scene_RenderUnlocked( renderer, m_view, groups );
+		}
+		else {
+			Scene_Render( renderer, m_view );
+		}
 
 		if( g_camwindow_globals_private.m_bShowWorkzone && GlobalSelectionSystem().countSelected() != 0 && GlobalSelectionSystem().ManipulatorMode() != SelectionSystem::eUV ){
 			m_draw_workzone.render( renderer, m_state_workzone );

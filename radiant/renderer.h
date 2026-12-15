@@ -26,6 +26,7 @@
 #include "iselection.h"
 #include "cullable.h"
 #include "scenelib.h"
+#include "groups.h"
 #include "math/frustum.h"
 #include <vector>
 
@@ -114,9 +115,12 @@ class RenderHighlighted
 {
 	Renderer& m_renderer;
 	const VolumeTest& m_volume;
+	GroupIndex* const m_groups;
+	const bool m_locked;
 public:
-	RenderHighlighted( Renderer& renderer, const VolumeTest& volume )
-		: m_renderer( renderer ), m_volume( volume ){
+	/// \param groups if not null, draws only what is locked by the open group or, with \p locked false, only the rest
+	RenderHighlighted( Renderer& renderer, const VolumeTest& volume, GroupIndex* groups = nullptr, bool locked = false )
+		: m_renderer( renderer ), m_volume( volume ), m_groups( groups ), m_locked( locked ){
 	}
 	void render( const Renderable& renderable ) const {
 		switch ( m_renderer.getStyle() )
@@ -133,6 +137,9 @@ public:
 
 	bool pre( const scene::Path& path, scene::Instance& instance, VolumeIntersectionValue parentVisible ) const {
 		m_renderer.PushState();
+
+		if ( m_groups != nullptr && path.size() == 2 && m_groups->locked( path ) != m_locked )
+			return false;
 
 		if ( Cullable_testVisible( instance, m_volume, parentVisible ) != c_volumeOutside ) {
 			Renderable* renderable = Instance_getRenderable( instance );
@@ -167,5 +174,15 @@ public:
 
 inline void Scene_Render( Renderer& renderer, const VolumeTest& volume ){
 	GlobalSceneGraph().traverse( ForEachVisible<RenderHighlighted>( volume, RenderHighlighted( renderer, volume ) ) );
+	GlobalShaderCache().forEachRenderable( RenderHighlighted::RenderCaller( RenderHighlighted( renderer, volume ) ) );
+}
+
+/// \brief Draws what the open group locks, to be dimmed before the rest is drawn by Scene_RenderUnlocked.
+inline void Scene_RenderLocked( Renderer& renderer, const VolumeTest& volume, GroupIndex& groups ){
+	GlobalSceneGraph().traverse( ForEachVisible<RenderHighlighted>( volume, RenderHighlighted( renderer, volume, &groups, true ) ) );
+}
+
+inline void Scene_RenderUnlocked( Renderer& renderer, const VolumeTest& volume, GroupIndex& groups ){
+	GlobalSceneGraph().traverse( ForEachVisible<RenderHighlighted>( volume, RenderHighlighted( renderer, volume, &groups, false ) ) );
 	GlobalShaderCache().forEachRenderable( RenderHighlighted::RenderCaller( RenderHighlighted( renderer, volume ) ) );
 }

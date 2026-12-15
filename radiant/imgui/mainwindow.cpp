@@ -29,6 +29,7 @@
 #include "entityfigures.h"
 #include "shapes.h"
 #include "sweep.h"
+#include "grouping.h"
 #include "texturereplace.h"
 #include "uveditor.h"
 #include "select.h"
@@ -356,6 +357,10 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 				post( m_view.cornerButtonClicked );
 			overButton = ImGui::IsItemHovered() || ImGui::IsItemActive();
 			ImGui::SetCursorScreenPos( pos );
+		}
+		if ( m_view.mouseHints && !m_frozen ) {
+			drawList.ChannelsSetCurrent( 1 );
+			overButton |= Grouping_drawStrip( pos, size, m_view.camera );
 		}
 		drawList.ChannelsSetCurrent( 0 );
 
@@ -778,6 +783,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	EntityFigures_construct();
 	Shapes_construct();
 	Sweep_construct();
+	Grouping_construct();
 	UVEditor_construct();
 	Select_constructIsolate();
 	SelectionSystem_constructFaceCornerSnap();
@@ -1555,6 +1561,7 @@ void MainWindow_draw(){
 		ShaderEditor_draw();
 		PluginWindows_draw();
 		EntityMenu_draw();
+		Grouping_draw();
 		CommandPalette_draw();
 	}
 	Console_draw();

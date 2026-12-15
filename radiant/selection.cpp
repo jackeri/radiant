@@ -34,6 +34,11 @@
 #include "selection_mtor_translate.h"
 #include "selection_mtor_uv.h"
 #include "clippertool.h"
+#include "groups.h"
+#include "timer.h"
+
+#include <optional>
+#include <set>
 #include "selection_mtable_translate.h"
 
 #include "debugging/debugging.h"
@@ -78,7 +83,6 @@ static test_quat bleh( g_vector3_axis_x, g_vector3_axis_y );
 
 void Scene_Translate_Component_Selected( scene::Graph& graph, const Vector3& translation );
 void Scene_Translate_Selected( scene::Graph& graph, const Vector3& translation );
-void Scene_TestSelect_Primitive( Selector& selector, SelectionTest& test, const VolumeTest& volume );
 void Scene_TestSelect_Component( Selector& selector, SelectionTest& test, const VolumeTest& volume, SelectionSystem::EComponentMode componentMode );
 void Scene_TestSelect_Component_Selected( Selector& selector, SelectionTest& test, const VolumeTest& volume, SelectionSystem::EComponentMode componentMode );
 void Scene_SelectAll_Component( bool select, SelectionSystem::EComponentMode componentMode );
@@ -1067,6 +1071,7 @@ private:
 	bool m_pivot_moving;
 	mutable bool m_pivotIsCustom;
 
+	std::optional<GroupIndex> m_groups; ///< of the last Scene_TestSelect: its selectables can be those of groups
 	void Scene_TestSelect( Selector& selector, SelectionTest& test, const View& view, SelectionSystem::EMode mode, SelectionSystem::EComponentMode componentMode );
 
 	bool somethingSelected() const {
@@ -1465,7 +1470,8 @@ public:
 							{
 								if ( i->second->isSelected() ) {
 									deselectComponentsOrAll( face );
-									++i;
+									for ( const Selectable* current = i->second; i != selector.end() && i->second == current; ) // a group once
+										++i;
 									if ( i != selector.end() ) {
 										i->second->setSelected( true );
 									}
@@ -1503,6 +1509,22 @@ public:
 				}
 			}
 		}
+	}
+
+	/// \brief The closed group that a double click at \p device_point opens: the selected one or the closest; null if none.
+	scene::Node* groupAt( const View& view, const DeviceVector device_point, const DeviceVector device_epsilon ){
+		if( GroupIndex().empty() )
+			return nullptr;
+		View scissored( view );
+		ConstructSelectionTest( scissored, SelectionBoxForPoint( device_point, device_epsilon ) );
+		SelectionVolume volume( scissored );
+		SelectionPool pool;
+		Scene_TestSelect( pool, volume, scissored, ePrimitive, ComponentMode() );
+		for( const auto& [ intersection, selectable ] : pool )
+			if( selectable->isSelected() )
+				if( scene::Node* group = m_groups->groupOf( selectable ) )
+					return group;
+		return pool.failed() ? nullptr : m_groups->groupOf( pool.begin()->second );
 	}
 
 	void Clipper_matchFace( const Face& face ){
@@ -1619,8 +1641,11 @@ public:
 			Scene_TestSelect( pool, volume, scissored, Mode(), ComponentMode() );
 		}
 
+		std::set<Selectable*> done; // a group comes once for each of its parts
 		for ( auto& [ intersection, selectable ] : pool )
 		{
+			if ( !done.insert( selectable ).second )
+				continue;
 			selectable->setSelected( rect.modifier == rect_t::eSelect? true
 			                       : rect.modifier == rect_t::eDeselect? false
 			                       : !selectable->isSelected() );
@@ -1896,19 +1921,21 @@ class testselect_entity_visible : public scene::Graph::Walker
 {
 	Selector& m_selector;
 	SelectionTest& m_test;
+	GroupIndex& m_groups;
 public:
-	testselect_entity_visible( Selector& selector, SelectionTest& test )
-		: m_selector( selector ), m_test( test ){
+	testselect_entity_visible( Selector& selector, SelectionTest& test, GroupIndex& groups )
+		: m_selector( selector ), m_test( test ), m_groups( groups ){
 	}
 	bool pre( const scene::Path& path, scene::Instance& instance ) const override {
 		if( path.top().get_pointer() == Map_GetWorldspawn( g_map ) ||
-		    node_is_group( path.top().get() ) ){
+		    node_is_group( path.top().get() ) ||
+		    m_groups.locked( path ) ){
 			return false;
 		}
 		Selectable* selectable = Instance_getSelectable( instance );
 		if ( selectable != 0
 		     && Node_isEntity( path.top() ) ) {
-			m_selector.pushSelectable( *selectable );
+			m_selector.pushSelectable( m_groups.selectable( path, *selectable ) );
 		}
 
 		SelectionTestable* selectionTestable = Instance_getSelectionTestable( instance );
@@ -1931,15 +1958,19 @@ class testselect_primitive_visible : public scene::Graph::Walker
 {
 	Selector& m_selector;
 	SelectionTest& m_test;
+	GroupIndex* const m_groups;
 public:
-	testselect_primitive_visible( Selector& selector, SelectionTest& test )
-		: m_selector( selector ), m_test( test ){
+	/// \param groups if not null, a click selects whole closed groups and nothing outside of the open one
+	testselect_primitive_visible( Selector& selector, SelectionTest& test, GroupIndex* groups )
+		: m_selector( selector ), m_test( test ), m_groups( groups ){
 	}
 	bool pre( const scene::Path& path, scene::Instance& instance ) const override {
 		Selectable* selectable = Instance_getSelectable( instance );
 		if ( selectable != 0 ) {
-			m_selector.pushSelectable( *selectable );
+			m_selector.pushSelectable( m_groups != nullptr ? m_groups->selectable( path, *selectable ) : *selectable );
 		}
+		if ( m_groups != nullptr && m_groups->locked( path ) )
+			return false;
 
 		SelectionTestable* selectionTestable = Instance_getSelectionTestable( instance );
 		if ( selectionTestable ) {
@@ -1961,11 +1992,14 @@ class testselect_component_visible : public scene::Graph::Walker
 	Selector& m_selector;
 	SelectionTest& m_test;
 	SelectionSystem::EComponentMode m_mode;
+	mutable GroupIndex m_groups;
 public:
 	testselect_component_visible( Selector& selector, SelectionTest& test, SelectionSystem::EComponentMode mode )
 		: m_selector( selector ), m_test( test ), m_mode( mode ){
 	}
 	bool pre( const scene::Path& path, scene::Instance& instance ) const override {
+		if ( m_groups.locked( path ) )
+			return false;
 		ComponentSelectionTestable* componentSelectionTestable = Instance_getComponentSelectionTestable( instance );
 		if ( componentSelectionTestable ) {
 			componentSelectionTestable->testSelectComponents( m_selector, m_test, m_mode );
@@ -1997,8 +2031,8 @@ public:
 	}
 };
 
-void Scene_TestSelect_Primitive( Selector& selector, SelectionTest& test, const VolumeTest& volume ){
-	Scene_forEachVisible( GlobalSceneGraph(), volume, testselect_primitive_visible( selector, test ) );
+void Scene_TestSelect_Primitive( Selector& selector, SelectionTest& test, const VolumeTest& volume, GroupIndex* groups ){
+	Scene_forEachVisible( GlobalSceneGraph(), volume, testselect_primitive_visible( selector, test, groups ) );
 }
 
 void Scene_TestSelect_Component_Selected( Selector& selector, SelectionTest& test, const VolumeTest& volume, SelectionSystem::EComponentMode componentMode ){
@@ -2010,13 +2044,14 @@ void Scene_TestSelect_Component( Selector& selector, SelectionTest& test, const 
 }
 
 void RadiantSelectionSystem::Scene_TestSelect( Selector& selector, SelectionTest& test, const View& view, SelectionSystem::EMode mode, SelectionSystem::EComponentMode componentMode ){
+	m_groups.emplace();
 	switch ( mode )
 	{
 	case eEntity:
-		Scene_forEachVisible( GlobalSceneGraph(), view, testselect_entity_visible( selector, test ) );
+		Scene_forEachVisible( GlobalSceneGraph(), view, testselect_entity_visible( selector, test, *m_groups ) );
 		break;
 	case ePrimitive:
-		Scene_TestSelect_Primitive( selector, test, view );
+		Scene_TestSelect_Primitive( selector, test, view, &*m_groups );
 		break;
 	case eComponent:
 		Scene_TestSelect_Component_Selected( selector, test, view, componentMode );
@@ -2777,6 +2812,11 @@ class RadiantWindowObserver final : public SelectionSystemWindowObserver
 	Selector_ m_selector;
 	Manipulator_ m_manipulator;
 	TexManipulator_ m_texmanipulator;
+
+	// the last click, for a double click; when it was released, as the 2D view keeps some presses to itself
+	Timer m_clickTimer;
+	DeviceVector m_clickPosition{ 0, 0 };
+	scene::Node* m_clickedGroup = nullptr;
 public:
 
 	RadiantWindowObserver() :
@@ -2869,6 +2909,21 @@ public:
 		 && !( getSelectionSystem().Mode() == SelectionSystem::eComponent && getSelectionSystem().ManipulatorMode() == SelectionSystem::eDrag )
 		 && getSelectionSystem().ManipulatorMode() != SelectionSystem::eClip
 		 && getSelectionSystem().ManipulatorMode() != SelectionSystem::eBuild ){
+			const DeviceVector clickPosition( device( position ) );
+			if( m_clickedGroup != nullptr && m_clickTimer.elapsed_msec() < 300
+			 && std::fabs( clickPosition.x() - m_clickPosition.x() ) < m_epsilon.x()
+			 && std::fabs( clickPosition.y() - m_clickPosition.y() ) < m_epsilon.y() ){
+				Groups_open( *m_clickedGroup );
+				m_clickedGroup = nullptr;
+				m_selector.m_mouseMoved = true; // the object there, not the one behind
+			}
+			else{
+				m_clickedGroup = getSelectionSystem().Mode() == SelectionSystem::ePrimitive
+					? getSelectionSystem().groupAt( *m_manipulator.m_view, device_constrained( clickPosition ), m_epsilon )
+					: nullptr;
+				m_clickPosition = clickPosition;
+				m_clickTimer.start();
+			}
 			m_selector.testSelect_simpleM1( device( position ) );
 		}
 		if( getSelectionSystem().ManipulatorMode() == SelectionSystem::eClip
