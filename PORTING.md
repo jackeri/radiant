@@ -337,6 +337,12 @@ Done:
 - Entity menu of the views (`radiant/imgui/entitymenu.cpp`): right click in a 2D view (or the 3D view's
   command) opens the classes, "prefix_" groups in submenus as in Qt. Click creates; Cmd+click creates and
   keeps the menu open; right click converts the selected entities (Cmd held: the menu stays).
+- Command palette (`radiant/imgui/commandpalette.cpp`, Edit > Command Palette..., Option+P / Alt+P; not in Qt):
+  finds commands by menu label, menu path or registered name (every typed word must match) and runs them.
+  Lists the menu items, also recent maps and builds, and the commands that are in no menu; not the key events
+  (camera movement), which need a held key. The last 12 run from it come first (preference
+  `ImGuiPaletteRecent`). With panels in windows of their own it gets one too, in front of them. The key that closes it is kept from the shortcuts until released: Return clips and
+  Escape deselects.
 - Shortcuts dialog (`radiant/imgui/commandlist.cpp`, Help > Shortcuts...): filter by name or keys, Edit or
   double click takes the next key pressed (any key, Escape too; Stop cancels), Clear, Reset, Reset All,
   conflict question as in Qt; changed keys are marked "*" (Qt: an icon). Writes commandlist.txt as Qt.
@@ -530,7 +536,8 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
   `<settings>/<game>/recovery/`, removed when it closes, which names its map and the newest copy of its unsaved
   changes: the last autosave or snapshot, or the copy the crash handler writes next to the record. The next
   start offers the copy of a record nobody has locked, if it is newer than the saved map. It opens under the
-  map's name, as modified. The copies are not deleted. Windows: no crash handler, only autosaves (not tested).
+  map's name, as modified. The copies are not deleted. macOS's own question after crashes, about reopening
+  windows, is switched off in the ImGui editor (`OpenFiles_install`). Windows: no crash handler, only autosaves (not tested).
 - JPEG/PNG through stb_image: 4-channel (CMYK) JPEGs are converted to RGB with alpha 255; the libjpeg
   loader copied the 4th channel into alpha. 12-bit and arithmetic-coded JPEGs are not supported (the
   stock libjpeg build did not support them either).

@@ -89,6 +89,7 @@ std::string Shortcut_displayText( const Shortcut& shortcut ){
 void MainMenu_create(){
 	MainMenuStyle style;
 	style.viewToggles = true;     // the camera and three 2D views, each a window to show or hide
+	style.commandPalette = true;
 	style.layoutMenu = ViewLayout_menu;
 	style.consoleItem = true;     // focus the window
 	style.texturesItem = true;
@@ -96,6 +97,10 @@ void MainMenu_create(){
 	style.pluginsMenu = PluginsMenu_construct;
 	MainMenu_construct( g_mainMenu, style );
 	g_mainMenu.connectShortcuts();
+}
+
+void MainMenu_forEach( const std::function<void(const MenuTree::Leaf&)>& visit ){
+	g_mainMenu.forEach( visit );
 }
 
 void MainMenu_draw(){

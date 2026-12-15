@@ -107,6 +107,10 @@ void OpenFiles_noteRecent( const char* path );
 /// ImGui's monospace font (the text editor)
 struct ImFont* UI_monospaceFont();
 
+// commandpalette.cpp: finds and runs commands by name
+void CommandPalette_construct();
+void CommandPalette_draw();
+
 // toolbar.cpp: the main toolbar and the plugins' buttons under the menu bar, the filter toolbar on the right
 void Toolbar_create();
 void Toolbar_destroy();

@@ -603,6 +603,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	GlobalPreferenceSystem().registerPreference( "ImGuiViewsShown", IntImportStringCaller( g_viewsShown ), IntExportStringCaller( g_viewsShown ) );
 	ViewLayout_construct( *this );
 	Viewports_construct();
+	CommandPalette_construct();
 
 	TextureWindow_construct();
 	ModelWindow_construct();
@@ -1318,6 +1319,7 @@ void MainWindow_draw(){
 		ShaderEditor_draw();
 		PluginWindows_draw();
 		EntityMenu_draw();
+		CommandPalette_draw();
 	}
 	Console_draw();
 

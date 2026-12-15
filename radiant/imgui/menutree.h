@@ -13,6 +13,7 @@
 
 #include "imgui.h"
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -101,6 +102,51 @@ public:
 		}
 	}
 
+	/// an item that runs something
+	struct Leaf
+	{
+		std::string label;
+		std::string path;   // the menus it is in, "Brush > Primitives"
+		std::string name;   // command or toggle; empty: neither
+		Shortcut shortcut;
+		bool check;         // a check item
+		bool on;
+		Callback<void()> callback;
+	};
+	/// Calls \p visit with the items that run something, those of the dynamic sections as they are now.
+	void forEach( const std::function<void(const Leaf&)>& visit, const std::string& path = {} ) const {
+		for ( const Item& item : m_items ) {
+			switch ( item.type ) {
+			case Item::Type::command: {
+				const Command& command = GlobalCommands_find( item.name.c_str() );
+				visit( { item.label, path, item.name.c_str(), command.m_accelerator, item.check != Check::none, item.check == Check::on, command.m_callback } );
+				break;
+			}
+			case Item::Type::toggle: {
+				const Command& command = GlobalToggles_find( item.name.c_str() ).m_command;
+				visit( { item.label, path, item.name.c_str(), command.m_accelerator, true, MenuTree_toggleState( item.name.c_str() ), command.m_callback } );
+				break;
+			}
+			case Item::Type::callback:
+			case Item::Type::colour:
+				visit( { item.label, path, {}, {}, item.check != Check::none, item.check == Check::on, item.callback } );
+				break;
+			case Item::Type::menu:
+				item.submenu->forEach( visit, path.empty() ? item.label : path + " > " + item.label );
+				break;
+			case Item::Type::dynamic: {
+				MenuTree section;
+				item.build( section );
+				section.forEach( visit, path );
+				break;
+			}
+			case Item::Type::label:
+			case Item::Type::separator:
+				break;
+			}
+		}
+	}
+
 	/// Draws the items into the open menu; top-level items of the menu bar are menus.
 	void draw() const {
 		for ( std::size_t i = 0; i < m_items.size(); ++i ) {
@@ -158,3 +204,6 @@ public:
 		}
 	}
 };
+
+/// the items of the main menu, see MenuTree::forEach
+void MainMenu_forEach( const std::function<void(const MenuTree::Leaf&)>& visit );

@@ -65,6 +65,13 @@ void OpenFiles_install(){
 	Class delegate = objc_getClass( "GLFWApplicationDelegate" );
 	if ( delegate == nullptr || !class_addMethod( delegate, sel_registerName( "application:openURLs:" ), reinterpret_cast<IMP>( openURLs ), "v@:@@" ) )
 		fprintf( stderr, "maps opened from Finder or the Dock are not received (GLFW's application delegate changed)\n" );
+	// After crashes macOS asks at startup whether to reopen the windows, ahead of the editor's own question
+	// about unsaved changes (recovery.cpp). The editor places its windows itself: no window state of macOS's.
+	// For this process only, nothing is written to the user's defaults.
+	const id key = send( classObject( "NSString" ), "stringWithUTF8String:", "ApplePersistenceIgnoreState" );
+	const id yes = send( classObject( "NSNumber" ), "numberWithBool:", (signed char)1 );
+	send<void>( send( classObject( "NSUserDefaults" ), "standardUserDefaults" ), "registerDefaults:",
+	            send( classObject( "NSDictionary" ), "dictionaryWithObject:forKey:", yes, key ) );
 #endif
 }
 

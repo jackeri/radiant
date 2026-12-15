@@ -68,7 +68,7 @@ static void create_file_menu( Menu& bar ){
 	create_menu_item_with_mnemonic( menu, "E&xit", "Exit" );
 }
 
-static void create_edit_menu( Menu& bar ){
+static void create_edit_menu( Menu& bar, const MainMenuStyle& style ){
 	// Edit menu
 	Menu* menu = bar.addMenu( "&Edit" );
 
@@ -100,6 +100,8 @@ static void create_edit_menu( Menu& bar ){
 	create_menu_item_with_mnemonic( menu, "Select Connected Entities", "SelectConnectedEntities" );
 
 	menu->addSeparator();
+	if ( style.commandPalette )
+		create_menu_item_with_mnemonic( menu, "Command Pa&lette...", "CommandPalette" );
 	create_menu_item_with_mnemonic( menu, "&Shortcuts...", "Shortcuts" );
 	create_menu_item_with_mnemonic( menu, "Pre&ferences...", "Preferences" );
 }
@@ -371,7 +373,7 @@ static void create_help_menu( Menu& bar ){
 
 void MainMenu_construct( Menu& bar, const MainMenuStyle& style ){
 	create_file_menu( bar );
-	create_edit_menu( bar );
+	create_edit_menu( bar, style );
 	create_view_menu( bar, style );
 	create_selection_menu( bar );
 	create_bsp_menu( bar );
