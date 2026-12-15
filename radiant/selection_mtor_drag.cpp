@@ -359,6 +359,11 @@ inline const Functor& Scene_forEachVisibleSelectedComponentSelectionTestable( co
 }
 
 
+/// with or without Shift: straight out, DragExtrudeFaces
+inline bool modifiers_extrude(){
+	return g_modifiers.alt() && g_modifiers.ctrl();
+}
+
 class ResizeTranslatable : public Translatable
 {
 	void translate( const Vector3& translation ) override {
@@ -404,7 +409,7 @@ public:
 		SelectionPool selector;
 		SelectionVolume test( view );
 
-		if( g_modifiers == ( c_modifierAlt | c_modifierControl )
+		if( modifiers_extrude()
 		 && GlobalSelectionSystem().Mode() == SelectionSystem::ePrimitive
 		 && ( GlobalSelectionSystem().countSelected() != 0 || !g_SelectedFaceInstances.empty() ) ){ // extrude
 			m_extrudeFaces = Scene_forEachBrush_setupExtrude( test, m_dragExtrudeFaces );
@@ -511,7 +516,7 @@ public:
 		SelectionVolume test( view );
 		std::vector<std::vector<Vector3>> polygons;
 		/* conditions structure respects one in testSelect() */
-		if( g_modifiers == ( c_modifierAlt | c_modifierControl )
+		if( modifiers_extrude()
 		 && GlobalSelectionSystem().Mode() == SelectionSystem::ePrimitive
 		 && ( GlobalSelectionSystem().countSelected() != 0 || !g_SelectedFaceInstances.empty() ) ){ // extrude
 			if( const auto planeData = Scene_forEachBrush_bestPlane( test ); planeData.valid() ){

@@ -203,9 +203,16 @@ void idleHints( Hints& hints, const ViewHintsState& state ){
 			hints.push_back( { alt + "+click", "select objects" } );
 		hints.push_back( { alt + "+right-drag", state.camera ? "orbit" : "zoom" } );
 	}
-	else if ( state.modifiers == ( c_modifierAlt | c_modifierControl ) ) {
-		if ( tool == SelectionSystem::eDrag && primitives && ( selected || selection.countSelectedComponents() != 0 ) )
-			hints.push_back( { ctrl + "+" + alt + "+drag", "extrude the face" } );
+	else if ( state.modifiers == ( c_modifierAlt | c_modifierControl ) || state.modifiers == ( c_modifierAlt | c_modifierControl | c_modifierShift ) ) {
+		if ( tool == SelectionSystem::eDrag && primitives && ( selected || selection.countSelectedComponents() != 0 ) ) {
+			if ( state.modifiers == ( c_modifierAlt | c_modifierControl ) ) {
+				hints.push_back( { ctrl + "+" + alt + "+drag", "extrude the face" } );
+				hints.push_back( { "Add Shift", "straight out" } );
+			}
+			else {
+				hints.push_back( { ctrl + "+" + alt + "+Shift+drag", "extrude the face straight out" } );
+			}
+		}
 	}
 	else if ( state.modifiers == ( c_modifierShift | c_modifierControl ) ) {
 		if ( state.camera )

@@ -95,15 +95,7 @@ public:
 				f->getPlane().reverse();
 				f->planeChanged();
 
-				for( const WindingVertex& vertex : face->getWinding() ){
-					if( vertex.adjacent != c_brush_maxFaces ){
-						f = brush->addFace( **std::next( source.m_brushInstance->getBrush().begin(), vertex.adjacent ) );
-
-						const DoubleVector3 cross = vector3_cross( f->plane3_().normal(), face->plane3_().normal() );
-						f->getPlane().copy( vertex.vertex, vertex.vertex + cross * 64, vertex.vertex + face->plane3_().normal() * 64 );
-						f->planeChanged();
-					}
-				}
+				addStraightSides( *brush, source.m_brushInstance->getBrush(), *face );
 			}
 		}
 	}
@@ -134,7 +126,8 @@ public:
 			}
 			for( ExtrudeSource& source : m_extrudeSources ){
 				Brush& brush0 = source.m_brushInstance->getBrush();
-				if( source.m_faces.size() > 1 ){
+				const bool straight = g_modifiers.shift();
+				if( source.m_faces.size() > 1 && !straight ){
 					auto *tmpbrush = new Brush( brush0 );
 					offsetFaces( source, *tmpbrush, offset );
 					brush_extrudeDiag( brush0, *tmpbrush, source );
@@ -154,9 +147,14 @@ public:
 						f->getPlane().reverse();
 						f->planeChanged();
 
-						for( const WindingVertex& vertex : face->getWinding() ){
-							if( vertex.adjacent != c_brush_maxFaces ){
-								brush->addFace( **std::next( brush0.begin(), vertex.adjacent ) );
+						if( straight ){
+							addStraightSides( *brush, brush0, *face );
+						}
+						else{
+							for( const WindingVertex& vertex : face->getWinding() ){
+								if( vertex.adjacent != c_brush_maxFaces ){
+									brush->addFace( **std::next( brush0.begin(), vertex.adjacent ) );
+								}
 							}
 						}
 					}
@@ -216,6 +214,18 @@ public:
 	}
 
 private:
+	/// Adds the sides of \p face, a face of \p brush0, extruded along its normal, with the textures of the faces next to it.
+	static void addStraightSides( Brush& brush, const Brush& brush0, const Face& face ){
+		for( const WindingVertex& vertex : face.getWinding() ){
+			if( vertex.adjacent != c_brush_maxFaces ){
+				Face* f = brush.addFace( **std::next( brush0.begin(), vertex.adjacent ) );
+
+				const DoubleVector3 cross = vector3_cross( f->plane3_().normal(), face.plane3_().normal() );
+				f->getPlane().copy( vertex.vertex, vertex.vertex + cross * 64, vertex.vertex + face.plane3_().normal() * 64 );
+				f->planeChanged();
+			}
+		}
+	}
 	void offsetFaces( const ExtrudeSource& source, Brush& brush, const float offset ){
 		const Brush& brush0 = source.m_brushInstance->getBrush();
 		for( Brush::const_iterator i0 = brush0.begin(); i0 != brush0.end(); ++i0 ){
