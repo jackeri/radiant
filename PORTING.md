@@ -399,6 +399,10 @@ Done:
   views only: the largest rectangle of the dock space without docked panels, computed every frame. Floating
   panels stay in front. In the Split layout, where Next view (Ctrl+Tab) centers, it changes to the next 2D view
   while one is maximized. Each of the two commands changes to its way when a view is maximized the other way.
+- Cmd+scroll in the 3D view selects through objects (`RadiantSelectionSystem::SelectBehind`; not in Qt): up the
+  next object under the pointer behind the selected one, down the one in front, stopping at the ends. Upstream
+  zooms as without Cmd; that stays while flying or orbiting, in component modes and with the Clipper and Build
+  tools. `wheelStep` (`radiant/imgui/mainwindow.cpp`) turns wheel and touchpad events into steps.
 - Corner snapping of dragged faces (`radiant/selection_facesnap.h`, Preferences > Selection > "Snap corners of
   dragged faces to the grid", on by default; not in Qt): dragging brush faces (Option+drag in 3D, dragging beside
   the selection) also stops where a corner gets every coordinate that changes on the grid; upstream snaps only the

@@ -10,6 +10,7 @@
 
 #include "ui.h"
 #include "viewhints.h"
+#include "selection.h"
 
 #include "iselection.h"
 #include "camwindow.h"
@@ -190,6 +191,8 @@ void idleHints( Hints& hints, const ViewHintsState& state ){
 	}
 	else if ( state.modifiers == c_modifierControl ) {
 		hints.push_back( { ctrl + "+click", state.camera ? "select faces" : "place a cut point" } );
+		if ( state.camera && SelectionSystem_canSelectBehind() )
+			hints.push_back( { ctrl + "+scroll", "select what is behind" } );
 		hints.push_back( { ctrl + "+right-drag", "select faces with a box" } );
 		hints.push_back( { ctrl + "+middle-click", state.camera ? "paste the texture seamlessly" : "move the 3D camera here" } );
 	}

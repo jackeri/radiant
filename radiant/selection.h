@@ -35,9 +35,14 @@ public:
 	virtual void setView( const View& view ) = 0;
 	virtual void setRectangleDrawCallback( const RectangleCallback& callback ) = 0;
 	virtual void incMouseMove( const WindowVector& delta ) = 0;
+	/// \brief Selects the next object under \p position behind the selected one, or in front of it.
+	virtual void selectBehind( const WindowVector& position, bool behind ) = 0;
 };
 
 SelectionSystemWindowObserver* NewWindowObserver();
+
+/// \brief Whether the mode and tool select objects by clicking, as selectBehind does.
+bool SelectionSystem_canSelectBehind();
 
 /// \brief Snapping of the corners of dragged faces to the grid, on by default, and its preference; without it only the distance is snapped.
 void SelectionSystem_constructFaceCornerSnap();

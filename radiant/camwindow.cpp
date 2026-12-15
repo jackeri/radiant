@@ -1606,6 +1606,17 @@ void CamWnd_onWheel( CamWnd& camwnd, const ViewWheelEvent& event ){
 	wheelmove_scroll( event, camwnd );
 }
 
+bool CamWnd_canSelectBehind( CamWnd& camwnd ){
+	const camera_t& cam = camwnd.getCamera();
+	return !camwnd.m_bFreeMove && !cam.m_orbit && !( cam.movementflags & MOVE_FOCUS ) && SelectionSystem_canSelectBehind();
+}
+
+void CamWnd_selectBehind( CamWnd& camwnd, const ViewWheelEvent& event, bool behind ){
+	camwnd.m_window->setFocus();
+	camwnd.m_window->activate();
+	camwnd.m_window_observer->selectBehind( WindowVector( event.x, event.y ), behind );
+}
+
 CamWnd::CamWnd() :
 	m_view( true ),
 	m_Camera( &m_view, ReferenceCaller<CamWnd, void(), CamWnd_Update>( *this ), CamWnd_selection_motion_freemove( *this ) ),

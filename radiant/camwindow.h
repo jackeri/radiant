@@ -50,6 +50,10 @@ void CamWnd_onMousePress( CamWnd& camwnd, const ViewMouseEvent& event );
 void CamWnd_onMouseMotion( CamWnd& camwnd, const ViewMouseEvent& event );
 void CamWnd_onMouseRelease( CamWnd& camwnd, const ViewMouseEvent& event );
 void CamWnd_onWheel( CamWnd& camwnd, const ViewWheelEvent& event );
+/// false while the wheel has another use (flying, orbiting) or a click selects no objects
+bool CamWnd_canSelectBehind( CamWnd& camwnd );
+/// selects the next object under the event's position behind the selected one, or in front of it
+void CamWnd_selectBehind( CamWnd& camwnd, const ViewWheelEvent& event, bool behind );
 
 // implemented by the UI
 CamWnd* NewCamWnd();

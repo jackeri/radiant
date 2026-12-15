@@ -1500,6 +1500,45 @@ public:
 		}
 	}
 
+	/// \brief Replaces the selection with the next object under \p device_point, further away than the selected one
+	/// or closer; stops at the last one. The closest one, when none there is selected.
+	void SelectBehind( const View& view, const DeviceVector device_point, const DeviceVector device_epsilon, bool behind ){
+		View scissored( view );
+		ConstructSelectionTest( scissored, SelectionBoxForPoint( device_point, device_epsilon ) );
+
+		SelectionVolume volume( scissored );
+		SelectionPool pool;
+		Scene_TestSelect( pool, volume, scissored, Mode(), ComponentMode() );
+		if( pool.failed() )
+			return;
+
+		// closest first; objects only near the pointer come last in the pool: they count when none is under it
+		std::vector<Selectable*> objects;
+		const bool direct = pool.begin()->first.distance() == 0;
+		for( const auto& [ intersection, selectable ] : pool )
+			if( ( intersection.distance() == 0 ) == direct && std::ranges::find( objects, selectable ) == objects.end() )
+				objects.push_back( selectable );
+
+		const auto isSelected = []( const Selectable* selectable ){ return selectable->isSelected(); };
+		Selectable* next = objects.front();
+		if( behind ){
+			const auto last = std::ranges::find_if( objects.rbegin(), objects.rend(), isSelected );
+			if( last == objects.rbegin() )
+				next = *last;
+			else if( last != objects.rend() )
+				next = *std::prev( last );
+		}
+		else{
+			const auto first = std::ranges::find_if( objects, isSelected );
+			if( first != objects.end() && first != objects.begin() )
+				next = *std::prev( first );
+		}
+		if( !next->isSelected() || countSelected() != 1 ){
+			deselectAll();
+			next->setSelected( true );
+		}
+	}
+
 	RadiantSelectionSystem::EModifier
 	SelectPoint_InitPaint( const View& view, const DeviceVector device_point, const DeviceVector device_epsilon, bool face ){
 		ASSERT_MESSAGE( std::fabs( device_point[0] ) <= 1 && std::fabs( device_point[1] ) <= 1, "point-selection error" );
@@ -2310,6 +2349,13 @@ void RadiantSelectionSystem::renderSolid( Renderer& renderer, const VolumeTest& 
 #include "preferencesystem.h"
 #include "preferences.h"
 
+bool SelectionSystem_canSelectBehind(){
+	const RadiantSelectionSystem& selection = getSelectionSystem();
+	return selection.Mode() != SelectionSystem::eComponent
+	    && selection.ManipulatorMode() != SelectionSystem::eClip
+	    && selection.ManipulatorMode() != SelectionSystem::eBuild;
+}
+
 static bool s_faceCornerSnapConstructed = false;
 
 void SelectionSystem_constructFaceCornerSnap(){
@@ -2792,6 +2838,11 @@ public:
 		move = std::max( move, currentMove );
 	//	globalOutputStream() << move << " move\n";
 		return move > m_moveEpsilon;
+	}
+	void selectBehind( const WindowVector& position, bool behind ) override {
+		if( m_mouse_down ) return;
+		updateEpsilon();
+		getSelectionSystem().SelectBehind( *m_selector.m_view, device_constrained( device( position ) ), m_epsilon, behind );
 	}
 	/* support mouse_moved_epsilon with frozen pointer (camera freelook) */
 	void incMouseMove( const WindowVector& delta ) override {

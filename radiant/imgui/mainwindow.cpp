@@ -112,6 +112,26 @@ ModifierFlags currentModifiers(){
 	return modifiers;
 }
 
+/// Direction of a single step for a wheel event, or 0. A notch is a step, however small its delta (macOS
+/// accelerates the wheel); a touchpad sends many events for one swipe: a step per 120 of delta, not too fast.
+int wheelStep( int delta ){
+	static double s_lastEvent = -1, s_lastStep = -1;
+	static int s_sum = 0;
+	if ( delta == 0 )
+		return 0;
+	const double now = ImGui::GetTime();
+	const bool apart = now - s_lastEvent > .1;
+	s_lastEvent = now;
+	if ( apart || ( s_sum > 0 ) != ( delta > 0 ) )
+		s_sum = 0;
+	s_sum += delta;
+	if ( !apart && ( std::abs( s_sum ) < 120 || now - s_lastStep < .08 ) )
+		return 0;
+	s_sum = 0;
+	s_lastStep = now;
+	return delta > 0 ? 1 : -1;
+}
+
 unsigned heldViewButtons(){
 	return ( ImGui::IsMouseDown( ImGuiMouseButton_Left ) ? c_viewButtonLeft : 0 )
 	     | ( ImGui::IsMouseDown( ImGuiMouseButton_Middle ) ? c_viewButtonMiddle : 0 )
@@ -675,7 +695,12 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 		v.mousePress = [&cam]( const ViewMouseEvent& e ){ CamWnd_onMousePress( cam, e ); };
 		v.mouseMotion = [&cam]( const ViewMouseEvent& e ){ CamWnd_onMouseMotion( cam, e ); };
 		v.mouseRelease = [&cam]( const ViewMouseEvent& e ){ CamWnd_onMouseRelease( cam, e ); };
-		v.wheel = [&cam]( const ViewWheelEvent& e ){ CamWnd_onWheel( cam, e ); };
+		v.wheel = [&cam]( const ViewWheelEvent& e ){
+			if ( e.modifiers != c_modifierControl || !CamWnd_canSelectBehind( cam ) )
+				CamWnd_onWheel( cam, e );
+			else if ( const int step = wheelStep( e.angleDeltaY ) )
+				CamWnd_selectBehind( cam, e, step > 0 );
+		};
 		v.cornerButton = [](){
 			const float padding = ImGui::GetStyle().FramePadding.y;
 			ImGui::PushStyleVar( ImGuiStyleVar_FramePadding, ImVec2( padding, padding ) );
