@@ -32,6 +32,16 @@ public:
 	}
 	/// \brief Makes room for \p count vertices, to be written by the caller at once.
 	RenderBatch::Vertex* write( std::size_t count );
+	/// appends the polygon's edges as indices of the store
+	void appendEdges( std::vector<unsigned int>& indices ) const {
+		const std::size_t size = indices.size();
+		indices.resize( size + m_count * 2 );
+		unsigned int* index = indices.data() + size;
+		for ( unsigned int i = 0; i < m_count; ++i ) {
+			*index++ = m_first + i;
+			*index++ = m_first + ( i + 1 == m_count ? 0 : i + 1 );
+		}
+	}
 	/// appends the polygon's triangles as indices of the store
 	void append( std::vector<unsigned int>& indices ) const {
 		const std::size_t size = indices.size();

@@ -208,6 +208,38 @@ class RenderablePatchWireframe : public OpenGLRenderable
 public:
 	RenderablePatchWireframe( PatchTesselation& tess ) : m_tess( tess ){
 	}
+	bool appendLines( RenderBatch& batch, bool stippled ) const override {
+		if ( stippled )
+			return false;
+		const unsigned int first = batch.vertices.size();
+		for ( const ArbitraryMeshVertex& v : m_tess.m_vertices )
+			batch.vertices.push_back( { vertex3f_to_vector3( v.vertex ), g_vector3_identity, Vector2( 0, 0 ) } );
+		const auto strip = [&batch, first]( std::size_t start, std::size_t step, std::size_t count ){
+			for ( std::size_t i = 1; i < count; ++i ) {
+				batch.indices.push_back( first + start + ( i - 1 ) * step );
+				batch.indices.push_back( first + start + i * step );
+			}
+		};
+		std::size_t n = 0; // the same strips as in render()
+		for ( std::size_t i = 0; i <= m_tess.m_curveTreeV.size(); ++i ) {
+			strip( n, 1, m_tess.m_nArrayWidth );
+			if ( i == m_tess.m_curveTreeV.size() )
+				break;
+			if ( !BezierCurveTree_isLeaf( m_tess.m_curveTreeV[i] ) )
+				strip( m_tess.m_curveTreeV[i]->index, 1, m_tess.m_nArrayWidth );
+			n += m_tess.m_arrayHeight[i] * m_tess.m_nArrayWidth;
+		}
+		n = 0;
+		for ( std::size_t i = 0; i <= m_tess.m_curveTreeU.size(); ++i ) {
+			strip( n, m_tess.m_nArrayWidth, m_tess.m_nArrayHeight );
+			if ( i == m_tess.m_curveTreeU.size() )
+				break;
+			if ( !BezierCurveTree_isLeaf( m_tess.m_curveTreeU[i] ) )
+				strip( m_tess.m_curveTreeU[i]->index, m_tess.m_nArrayWidth, m_tess.m_nArrayHeight );
+			n += m_tess.m_arrayWidth[i];
+		}
+		return true;
+	}
 	void render( RenderStateFlags state ) const override {
 		{
 #if NV_DRIVER_BUG

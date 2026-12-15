@@ -102,7 +102,7 @@ const int c_attr_TexCoord0 = 1;
 const int c_attr_Tangent = 3;
 const int c_attr_Binormal = 4;
 
-/// Triangles of many renderables with the same state and transform, to be drawn with one call:
+/// Triangles or lines of many renderables with the same state and transform, to be drawn with one call:
 /// on a large map most of the time goes to the number of draw calls.
 struct RenderBatch
 {
@@ -123,6 +123,11 @@ public:
 	virtual void render( RenderStateFlags state ) const = 0;
 	/// \brief Appends the triangles that render() draws to \p batch. Returns false if it cannot: render() is called then.
 	virtual bool appendTriangles( RenderBatch& batch ) const {
+		return false;
+	}
+	/// \brief The same for the line segments that render() draws when polygons are not filled.
+	/// \param stippled the pattern starts again with every segment: only for what render() draws as GL_LINES too
+	virtual bool appendLines( RenderBatch& batch, bool stippled ) const {
 		return false;
 	}
 };

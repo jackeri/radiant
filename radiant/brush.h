@@ -1020,14 +1020,23 @@ public:
 	void render( RenderStateFlags state ) const override {
 		Winding_Draw( m_winding, m_planeTransformed.plane3().normal(), state );
 	}
-	bool appendTriangles( RenderBatch& batch ) const override {
+	const StoredPolygon& stored() const {
 		if ( !m_stored.valid() ) {
 			const Vector3 normal( m_planeTransformed.plane3().normal() );
 			RenderBatch::Vertex* vertex = m_stored.write( m_winding.numpoints );
 			for ( const WindingVertex& v : m_winding )
 				*vertex++ = { Vector3( v.vertex ), normal, v.texcoord };
 		}
-		m_stored.append( batch.storedIndices );
+		return m_stored;
+	}
+	bool appendTriangles( RenderBatch& batch ) const override {
+		stored().append( batch.storedIndices );
+		return true;
+	}
+	bool appendLines( RenderBatch& batch, bool stippled ) const override {
+		if ( stippled )
+			return false;
+		stored().appendEdges( batch.storedIndices );
 		return true;
 	}
 
@@ -1077,8 +1086,11 @@ public:
 		planeChanged();
 	}
 
-	bool intersectVolume( const VolumeTest& volume, const Matrix4& localToWorld ) const {
-		return volume.TestPlane( Plane3( plane3().normal(), -plane3().dist() ), localToWorld );
+	/// \param localToWorld null if it is the identity, as for nearly all brushes
+	bool intersectVolume( const VolumeTest& volume, const Matrix4* localToWorld ) const {
+		const Plane3& p = plane3();
+		const Plane3 plane( p.normal(), -p.dist() );
+		return localToWorld != nullptr ? volume.TestPlane( plane, *localToWorld ) : volume.TestPlane( plane );
 	}
 
 	void render( Renderer& renderer, const Matrix4& localToWorld ) const {
@@ -1440,8 +1452,20 @@ public:
 #endif
 	}
 
+	bool appendLines( RenderBatch& batch, bool stippled ) const override {
+		const unsigned int first = batch.vertices.size();
+		for ( std::size_t i = 0; i < m_vertexCount; ++i )
+			batch.vertices.push_back( { vertex3f_to_vector3( m_vertices[i].vertex ), g_vector3_identity, Vector2( 0, 0 ) } );
+		for ( std::size_t i = 0; i < m_size; ++i ) {
+			batch.indices.push_back( first + m_faceVertex[i].first );
+			batch.indices.push_back( first + m_faceVertex[i].second );
+		}
+		return true;
+	}
+
 	Array<EdgeRenderIndices> m_faceVertex;
 	std::size_t m_size;
+	std::size_t m_vertexCount;
 	const DepthTestedPointVertex* m_vertices;
 };
 
@@ -2207,6 +2231,7 @@ public:
 	void update_wireframe( RenderableWireframe& wire, const bool (&faces_visible)[ c_brush_maxFaces ] ) const {
 		wire.m_faceVertex.resize( m_edge_indices.size() );
 		wire.m_vertices = m_uniqueVertexPoints.data();
+		wire.m_vertexCount = m_uniqueVertexPoints.size();
 		wire.m_size = 0;
 		for ( std::size_t i = 0; i < m_edge_faces.size(); ++i )
 		{
@@ -2807,12 +2832,12 @@ public:
 		} );
 	}
 
-	bool intersectVolume( const VolumeTest& volume, const Matrix4& localToWorld ) const {
+	bool intersectVolume( const VolumeTest& volume, const Matrix4* localToWorld ) const {
 		return m_face->intersectVolume( volume, localToWorld );
 	}
 
-	void render( Renderer& renderer, const VolumeTest& volume, const Matrix4& localToWorld ) const {
-		if ( !m_face->isFiltered() && m_face->contributes() && intersectVolume( volume, localToWorld ) ) {
+	void render( Renderer& renderer, const VolumeTest& volume, const Matrix4& localToWorld, bool identity ) const {
+		if ( !m_face->isFiltered() && m_face->contributes() && intersectVolume( volume, identity ? nullptr : &localToWorld ) ) {
 			renderer.PushState();
 			renderer.Highlight( Renderer::ePrimitiveWire );
 			if ( !( m_face->getShader().shaderFlags() & QER_TRANS ) ) { // else the grids of clips, triggers.. pile up
@@ -3566,17 +3591,19 @@ public:
 		if ( m_viewChanged ) {
 			m_viewChanged = false;
 
+			const Matrix4* transform = matrix4_affine_equal( localToWorld, g_matrix4_identity ) ? nullptr : &localToWorld;
 			bool faces_visible[c_brush_maxFaces];
 			{
 				bool* j = faces_visible;
 				for ( FaceInstances::const_iterator i = m_faceInstances.begin(); i != m_faceInstances.end(); ++i, ++j )
 				{
-					*j = ( *i ).intersectVolume( volume, localToWorld );
+					*j = ( *i ).intersectVolume( volume, transform );
 				}
 			}
 
 			m_brush.update_wireframe( m_render_wireframe, faces_visible );
-			m_brush.update_faces_wireframe( m_faceCentroidPointsCulled, faces_visible );
+			if ( GlobalSelectionSystem().ComponentMode() == SelectionSystem::eFace ) // drawn by renderComponents() only then
+				m_brush.update_faces_wireframe( m_faceCentroidPointsCulled, faces_visible );
 		}
 	}
 
@@ -3637,10 +3664,11 @@ public:
 		m_lightList->evaluateLights();
 
 		renderer.Highlight( Renderer::eFaceGrid, parentSelected() ); // translucent faces too
+		const bool identity = matrix4_affine_equal( localToWorld, g_matrix4_identity );
 		for ( const auto& fi : m_faceInstances )
 		{
 			renderer.setLights( fi.m_lights );
-			fi.render( renderer, volume, localToWorld );
+			fi.render( renderer, volume, localToWorld, identity );
 		}
 		renderer.Highlight( Renderer::eFaceGrid, false );
 

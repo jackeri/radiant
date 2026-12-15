@@ -473,9 +473,11 @@ Done:
   instead of one each (`OpenGLRenderable::appendTriangles`, `Renderables_flush`). The vertices of brush faces stay
   in graphics memory (`radiant/trianglestore.*`) and only the list of the visible ones is sent. `Face` marks its copy
   as outdated with every change, also whenever `getWinding()` gives write access. On goldrush (2000x1300, 8x MSAA) a
-  frame in the worst direction went from 88 to 24 ms, the median from 16 to 5.5 ms. Still one call each: lines
-  (the wireframe and textured + wire modes, the 2D views), models and entity figures. Half of what is left is finding
-  the visible faces.
+  frame in the worst direction went from 88 to 24 ms, the median from 16 to 5.5 ms. Lines are
+  collected the same way (`appendLines`: brush outlines in the 2D views, the 3D wireframe and textured + wire
+  modes): the worst 3D frame with lines went from 45-50 to 20-25 ms, a 2D view of the whole map from 20 to 12.5 ms.
+  Still one call each: the outlines of selected objects in the 3D view (`RENDER_OFFSETLINE` works for polygons
+  only), models and entity figures. Half of what is left is finding the visible faces.
 - Problem list (View > Problems, `radiant/imgui/problemlist.cpp`, not in Qt): broken brushes and patches, objects
   outside the world, brush entities without brushes, unknown classes, targets nobody has, duplicates, unused faces
   and missing textures. The map is checked 0.4 s after the last change while the window is shown (21 ms on
