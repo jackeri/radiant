@@ -311,15 +311,31 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 			GlobalOpenGL_debugAssertNoErrors();
 		}
 
+		// the button comes first to get the clicks before the view, but is drawn over it
+		ImDrawList& drawList = *ImGui::GetWindowDrawList();
+		drawList.ChannelsSplit( 2 );
+		bool overButton = false;
+		const float buttonSize = ImGui::GetFrameHeight();
+		if ( m_view.cornerButton && !m_frozen && size.x > buttonSize * 4 && size.y > buttonSize * 3 ) {
+			drawList.ChannelsSetCurrent( 1 );
+			ImGui::SetCursorScreenPos( ImVec2( pos.x + size.x - buttonSize * 1.5f, pos.y + buttonSize * .25f ) );
+			if ( m_view.cornerButton() )
+				post( m_view.cornerButtonClicked );
+			overButton = ImGui::IsItemHovered() || ImGui::IsItemActive();
+			ImGui::SetCursorScreenPos( pos );
+		}
+		drawList.ChannelsSetCurrent( 0 );
+
 		// the input area: an active item, so dragging in the view does not move the window
 		ImGui::InvisibleButton( "##view", ImVec2( std::max( size.x, 1.f ), std::max( size.y, 1.f ) ),
 		                        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle );
-		const bool hovered = m_frozen || ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByActiveItem );
-		m_hovered = hovered;
+		const bool hovered = m_frozen || ( !overButton && ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByActiveItem ) );
+		m_hovered = hovered || overButton;
 		if ( hovered && m_clipperCursor && !m_frozen )
 			ImGui::SetMouseCursor( ImGuiMouseCursor_Hand );
-		ImGui::GetWindowDrawList()->AddImage( ImTextureRef( ImTextureID( m_fbo.texture() ) ), pos, ImVec2( pos.x + size.x, pos.y + size.y ),
+		drawList.AddImage( ImTextureRef( ImTextureID( m_fbo.texture() ) ), pos, ImVec2( pos.x + size.x, pos.y + size.y ),
 		                                      ImVec2( 0, 1 ), ImVec2( 1, 0 ) ); // GL textures are bottom up
+		drawList.ChannelsMerge();
 
 		const ImGuiIO& io = ImGui::GetIO();
 		ViewMouseEvent event;
@@ -641,6 +657,15 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 		v.mouseMotion = [&cam]( const ViewMouseEvent& e ){ CamWnd_onMouseMotion( cam, e ); };
 		v.mouseRelease = [&cam]( const ViewMouseEvent& e ){ CamWnd_onMouseRelease( cam, e ); };
 		v.wheel = [&cam]( const ViewWheelEvent& e ){ CamWnd_onWheel( cam, e ); };
+		v.cornerButton = [](){
+			const float padding = ImGui::GetStyle().FramePadding.y;
+			ImGui::PushStyleVar( ImGuiStyleVar_FramePadding, ImVec2( padding, padding ) );
+			const bool clicked = UI_iconButton( "##flat", "view_flat", ImGui::GetFontSize(), CamWnd_isFlat(), "Flat" );
+			ImGui::PopStyleVar();
+			ImGui::SetItemTooltip( CamWnd_isFlat() ? "Flat shading: on\nClick to go back to the mode before it" : "Flat shading: plain colours instead of textures" );
+			return clicked;
+		};
+		v.cornerButtonClicked = CamWnd_toggleFlat;
 	}
 
 	const auto newXYWnd = []( ImGuiViewWindow& window, VIEWTYPE type ){

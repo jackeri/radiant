@@ -27,6 +27,8 @@ struct ViewCallbacks
 	std::function<void( const ViewWheelEvent& )> wheel;
 	std::function<void( const ViewMouseEvent& )> doubleClick; ///< if set, a double click calls it instead of mousePress
 	std::function<void()> focusIn;
+	std::function<bool()> cornerButton; ///< draws a button in the top right corner; true: clicked
+	std::function<void()> cornerButtonClicked;
 	// unset functions are not called
 };
 

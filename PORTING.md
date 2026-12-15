@@ -399,6 +399,8 @@ Done:
   views only: the largest rectangle of the dock space without docked panels, computed every frame. Floating
   panels stay in front. In the Split layout, where Next view (Ctrl+Tab) centers, it changes to the next 2D view
   while one is maximized. Each of the two commands changes to its way when a view is maximized the other way.
+- Flat shading button in the top right corner of the 3D view (`ViewCallbacks::cornerButton`, not in Qt): switches
+  to the flat mode and back to the mode before it. It is submitted before the view, so its clicks do not reach it.
 - Grid on brush faces in the 3D view (View > Show > Show Grid on 3D Faces, on by default; not in Qt, which does
   not call `CamWnd_constructFaceGrid`): an extra pass, state `$CAM_FACEGRID`, program `gl/facegrid_*.glsl`.
   The lines are those of the current grid size on the two axes the face lies along, every 8th one stronger, and
