@@ -449,6 +449,12 @@ Done:
   box; an entity with an empty model key (flags, `misc_model`) gets its figure. A click tests the box, not the shape.
   The editor owns the shapes and hands them to the entity module (`EntityCreator::setFigures`, `plugins/entity/figure.h`);
   without them, as in Qt, boxes are solid. Goldrush: about 1 ms more per picture with models.
+- Drawing shapes directly (View > Shapes, Brush > Draw Shape; not in Qt, `radiant/drawshape.cpp`, `radiant/imgui/shapes.cpp`):
+  the drag that makes a new brush makes stairs, an arch, a cylinder or a hollow cylinder instead, in the 2D and 3D
+  views, as one undo step. The editor starts with the box. In the 3D view a shape gets a height in proportion; Option
+  changes it from there. Stairs climb the way they are dragged, unless a direction is set. Corners are on whole units
+  (exact only where a shape is too small for that). Changing a setting makes the last shape again while it is selected
+  and unchanged. After a redo the new brushes are not selected, as for a box.
 - No "not in the ImGui editor yet" placeholders remain (`notYet` deleted). Phase 3 is complete pending
   the user's check of each panel; the Qt code stays until then.
 - Name completion (`radiant/imgui/completion.cpp`, `InputTextCompleted`): the entity inspector's shader and
@@ -585,12 +591,11 @@ Reimplement the behaviour, copy no code (TrenchBroom is GPL version 3 or later).
 commit and is checked against what Radiant has before it is built. A change to the mouse controls is asked first.
 Done: grid on faces, mouse hints, corner snapping, Cmd+scroll selection, isolate, stamping a face,
 duplicating by dragging,
-problem list, entity browser.
+problem list, entity browser, drawing shapes directly.
 
-1. Draw shapes directly: drag out stairs, arches and hollow cylinders like a box.
-2. Search by property, for example every light brighter than 300.
-3. Sweep tool: a face into an arch, pipe, S-bend or spiral stair, with a preview.
-4. UV editor panel: the selected face shown flat, with its texture to drag, scale and rotate.
+1. Search by property, for example every light brighter than 300.
+2. Sweep tool: a face into an arch, pipe, S-bend or spiral stair, with a preview.
+3. UV editor panel: the selected face shown flat, with its texture to drag, scale and rotate.
 
 Small, whenever it suits: match the clip plane to a face (double click), replace textures by picking both from
 pictures. Last, by far the largest: linked groups (edit one copy, all change).

@@ -604,14 +604,14 @@ unsigned int NewBrushDrag_buttons(){
 }
 
 void XYWnd::NewBrushDrag_Begin( int x, int y ){
-	m_NewBrushDrag = 0;
+	m_NewBrushDrag.clear();
 	m_nNewBrushPress = XY_ToPoint( x, y, true );
 
 	m_bNewBrushDrag = true;
 }
 
 void XYWnd::NewBrushDrag_End( int x, int y ){
-	if ( m_NewBrushDrag != 0 ) {
+	if ( !m_NewBrushDrag.empty() ) {
 		GlobalUndoSystem().finish( "brushDragNew" );
 	}
 }
@@ -626,7 +626,7 @@ void XYWnd::NewBrushDrag( int x, int y, bool square, bool cube ){
 
 	// avoid snapping to zero bounds
 	// if brush is already inserted or move is decent nuff
-	if( m_NewBrushDrag != nullptr || vector3_length( maxs_real - mins ) > GetSnapGridSize() / sqrt( 2.0 ) )
+	if( !m_NewBrushDrag.empty() || vector3_length( maxs_real - mins ) > GetSnapGridSize() / sqrt( 2.0 ) )
 		for( auto i : { nDim1, nDim2 } )
 			if( maxs[i] == mins[i] )
 				maxs[i] = mins[i] + std::copysign( GetSnapGridSize(), maxs_real[i] - mins[i] );
@@ -647,6 +647,7 @@ void XYWnd::NewBrushDrag( int x, int y, bool square, bool cube ){
 		}
 	}
 
+	const Vector3 drag = maxs - mins;
 	for ( int i = 0; i < 3; ++i )
 	{
 		if ( mins[i] == maxs[i] )
@@ -655,10 +656,10 @@ void XYWnd::NewBrushDrag( int x, int y, bool square, bool cube ){
 			std::swap( mins[i], maxs[i] );
 	}
 
-	if ( m_NewBrushDrag == 0 )
+	if ( m_NewBrushDrag.empty() )
 		GlobalUndoSystem().start();
 
-	Scene_BrushResize_Cuboid( m_NewBrushDrag, aabb_for_minmax( mins, maxs ) );
+	DrawShape_update( m_NewBrushDrag, { aabb_for_minmax( mins, maxs ), drag, nDim } );
 }
 
 
@@ -808,7 +809,7 @@ void XYWnd::XY_MouseUp( int x, int y, unsigned int buttons ){
 	else if ( m_bNewBrushDrag ) {
 		m_bNewBrushDrag = false;
 		NewBrushDrag_End( x, y );
-		if ( m_NewBrushDrag == 0 ) {
+		if ( m_NewBrushDrag.empty() ) {
 			//L button w/o created brush = tunnel selection
 			m_window_observer->onMouseUp( WindowVector( x, y ), button_for_flags( buttons ), modifiers_for_flags( buttons ) );
 		}

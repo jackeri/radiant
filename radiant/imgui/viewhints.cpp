@@ -10,6 +10,7 @@
 
 #include "ui.h"
 #include "viewhints.h"
+#include "shapes.h"
 #include "selection.h"
 
 #include "iselection.h"
@@ -126,7 +127,7 @@ void leftButtonHints( Hints& hints, const ViewHintsState& state ){
 		return;
 
 	if ( ViewHints_startsBrush( state.camera ) ) {
-		hints.push_back( { "Drag", "new brush" } );
+		hints.push_back( { "Drag", Shapes_newText() } );
 	}
 	else if ( selected ) {
 		switch ( tool )

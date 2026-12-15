@@ -21,6 +21,7 @@
 
 #pragma once
 
+#include "drawshape.h"
 #include "math/matrix.h"
 #include "signal/signal.h"
 
@@ -190,7 +191,7 @@ private:
 	unsigned int m_buttonstate;
 
 	Vector3 m_nNewBrushPress;
-	scene::Node* m_NewBrushDrag;
+	ShapeNodes m_NewBrushDrag;
 	bool m_bNewBrushDrag;
 
 	Vector3 m_mousePosition;

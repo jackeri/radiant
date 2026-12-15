@@ -131,6 +131,9 @@ static void create_view_menu( Menu& bar, const MainMenuStyle& style ){
 	}
 	create_menu_item_with_mnemonic( menu, "Entity Inspector", "ToggleEntityInspector" );
 	create_menu_item_with_mnemonic( menu, "Layers Browser", "ToggleLayersBrowser" );
+	if ( style.shapes ) {
+		create_menu_item_with_mnemonic( menu, "Shapes", "ToggleShapes" );
+	}
 	create_menu_item_with_mnemonic( menu, "&Surface Inspector", "SurfaceInspector" );
 	create_menu_item_with_mnemonic( menu, "Entity List", "ToggleEntityList" );
 	if ( style.problemList ) {
@@ -360,9 +363,20 @@ static void create_entity_menu( Menu& bar ){
 	Entity_constructMenu( menu );
 }
 
-static void create_brush_menu( Menu& bar ){
+static void create_brush_menu( Menu& bar, const MainMenuStyle& style ){
 	// Brush menu
 	Menu* menu = bar.addMenu( "Brush" );
+
+	if ( style.shapes ) {
+		Menu* submenu = menu->addMenu( "Draw Shape" );
+
+		create_check_menu_item_with_mnemonic( submenu, "Box", "DrawShapeBox" );
+		create_check_menu_item_with_mnemonic( submenu, "Stairs", "DrawShapeStairs" );
+		create_check_menu_item_with_mnemonic( submenu, "Arch", "DrawShapeArch" );
+		create_check_menu_item_with_mnemonic( submenu, "Cylinder", "DrawShapeCylinder" );
+		create_check_menu_item_with_mnemonic( submenu, "Hollow Cylinder", "DrawShapeHollowCylinder" );
+		menu->addSeparator();
+	}
 
 	Brush_constructMenu( menu );
 }
@@ -398,7 +412,7 @@ void MainMenu_construct( Menu& bar, const MainMenuStyle& style ){
 	create_grid_menu( bar );
 	create_misc_menu( bar, style );
 	create_entity_menu( bar );
-	create_brush_menu( bar );
+	create_brush_menu( bar, style );
 	if ( !string_equal( g_pGameDescription->getKeyValue( "no_patch" ), "1" ) )
 		create_patch_menu( bar );
 	if ( style.pluginsMenu != nullptr )

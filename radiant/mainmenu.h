@@ -18,6 +18,7 @@ struct MainMenuStyle
 	bool commandPalette = false;  ///< Edit: Command Palette
 	bool mouseHints = false; ///< Show mouse hints
 	bool entityModels = false; ///< Show entity models, show see-through boxes
+	bool shapes = false; ///< Shapes; Brush > Draw Shape
 	bool entityBrowser = false; ///< Entity Browser
 	bool problemList = false; ///< Problems
 	bool isolate = false; ///< Isolate selected

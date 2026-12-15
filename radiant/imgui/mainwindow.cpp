@@ -25,6 +25,7 @@
 #include "problemlist.h"
 #include "entitybrowser.h"
 #include "entityfigures.h"
+#include "shapes.h"
 #include "select.h"
 #include "selection.h"
 #include "windowobservers.h"
@@ -766,6 +767,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	ProblemList_construct();
 	EntityBrowser_construct();
 	EntityFigures_construct();
+	Shapes_construct();
 	Select_constructIsolate();
 	SelectionSystem_constructFaceCornerSnap();
 	GlobalCommands_insert( "MaximizeViewInViews", makeCallbackF( maximizeViewInViews ), Shortcut( "Alt+W" ) );
@@ -1528,6 +1530,7 @@ void MainWindow_draw(){
 		EntityList_draw();
 		ProblemList_draw();
 		EntityBrowser_draw();
+		Shapes_draw();
 		FeedbackWindow_draw();
 		SurfaceInspector_draw();
 		LayersWindow_draw();

@@ -23,18 +23,22 @@
 
 #include "selection_.h"
 #include "grid.h"
-#include "brushmanip.h"
+#include "drawshape.h"
 
 class DragNewBrush : public Manipulatable
 {
 	Vector3 m_0;
 	Vector3 m_size;
 	float m_setSizeZ; /* store separately for fine square/cube modes handling */
-	scene::Node* m_newBrushNode;
+	bool m_heightSet; ///< with Alt
+	float m_heightOffset; ///< a shape has a height of its own before Alt is pressed: go on from there
+	ShapeNodes m_nodes;
 public:
 	void Construct( const Matrix4& device2manip, const DeviceVector device_point, const AABB& bounds, const Vector3& transform_origin ) override {
 		m_setSizeZ = m_size[0] = m_size[1] = m_size[2] = GetGridSize();
-		m_newBrushNode = 0;
+		m_heightSet = false;
+		m_heightOffset = 0;
+		m_nodes.clear();
 	}
 	void Transform( const Matrix4& manip2object, const Matrix4& device2manip, const DeviceVector device_point ) override {
 		Vector3 diff_raw = point_on_plane( Plane3( g_vector3_axis_z, vector3_dot( g_vector3_axis_z, Vector3( m_size.x(), m_size.y(), m_setSizeZ ) + m_0 ) ), m_view->GetViewMatrix(), device_point ) - m_0;
@@ -49,9 +53,16 @@ public:
 		if( g_modifiers.alt() ){ // height adjustment
 			diff.x() = m_size.x();
 			diff.y() = m_size.y();
+			if( !m_heightSet ){
+				m_heightSet = true;
+				if( DrawShape_height( m_size ) != 0 )
+					m_heightOffset = m_size.z() - m_setSizeZ;
+			}
 		}
 		else{
 			diff.z() = m_size.z();
+			if( const float height = DrawShape_height( diff ); height != 0 && !m_heightSet )
+				diff.z() = height;
 		}
 
 		const float z = vector4_projected( matrix4_transformed_vector4( m_view->GetViewMatrix(), Vector4( diff + m_0, 1 ) ) ).z();
@@ -67,16 +78,20 @@ public:
 		}
 
 		m_size = diff;
-		if( g_modifiers.alt() )
+		if( g_modifiers.alt() ){
 			m_setSizeZ = diff.z();
+			m_size.z() += m_heightOffset;
+			if( m_size.z() == 0 )
+				m_size.z() = GetGridSize();
+		}
 
 		Vector3 mins( m_0 );
-		Vector3 maxs( m_0 + diff );
+		Vector3 maxs( m_0 + m_size );
 		for ( std::size_t i = 0; i < 3; ++i )
 			if( mins[i] > maxs[i] )
 				std::swap( mins[i], maxs[i] );
 
-		Scene_BrushResize_Cuboid( m_newBrushNode, aabb_for_minmax( mins, maxs ) );
+		DrawShape_update( m_nodes, { aabb_for_minmax( mins, maxs ), m_size } );
 	}
 	void set0( const Vector3& start ){
 		m_0 = start;

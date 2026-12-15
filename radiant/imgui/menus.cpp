@@ -94,6 +94,7 @@ void MainMenu_create(){
 	style.isolate = true;
 	style.problemList = true;
 	style.entityBrowser = true;
+	style.shapes = true;
 	style.entityModels = true;
 	style.faceGrid = true;
 	style.mouseHints = true;
