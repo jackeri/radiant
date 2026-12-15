@@ -1,12 +1,20 @@
 /*
-   Simple models of the entity classes for the entity browser. Each is built from boxes, cylinders, cones and
-   balls, in game units, facing +X, and drawn by a small depth-buffered rasteriser. c_figures is searched for the
+   Simple models of the entity classes for the entity browser and the 3D view. Each is built from boxes, cylinders, cones and
+   balls, in game units, facing +X; the browser's pictures are drawn by a small depth-buffered rasteriser. c_figures is searched for the
    longest name the class begins with, so "weapon_" is any weapon without a model of its own.
 
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
 
 #include "entityfigures.h"
+
+#include "commands.h"
+#include "ientity.h"
+#include "importexport.h"
+#include "mainframe.h"
+#include "toggleitem.h"
+#include "preferencesystem.h"
+#include "stringio.h"
 
 #include "math/vector.h"
 
@@ -15,6 +23,8 @@
 #include <cfloat>
 #include <cmath>
 #include <cstring>
+#include <string>
+#include <unordered_map>
 
 namespace
 {
@@ -220,12 +230,12 @@ void healthBox( Figure& f, float h ){
 	cross( f, V( h * .56f, 0, 0 ), h * .5f, c_red );
 }
 
-void flag( Figure& f, float bottom, float height, Colour cloth ){
+void flag( Figure& f, float bottom, float height, Colour cloth, float width = .16f ){
 	f.m_yaw = -70;
 	f.cylinder( Z, V( 0, 0, bottom + height / 2 ), height * .022f, height / 2, c_steel );
 	f.ball( V( 0, 0, bottom + height ), height * .04f, c_yellow );
 	f.cylinder( Z, V( 0, 0, bottom + height * .02f ), height * .12f, height * .02f, c_gunmetal );
-	const float w = height * .16f, top = bottom + height * .8f;
+	const float w = height * width, top = bottom + height * .8f;
 	for ( int i = 0; i < 3; ++i ) // a wave
 		f.box( V( w * ( i * .95f + .5f ), ( i % 2 ) * height * .02f, top - i * height * .012f ), V( w / 2, height * .01f, height * .15f ), cloth );
 }
@@ -255,14 +265,18 @@ void puffs( Figure& f, Colour colour, float size ){
 		f.ball( V( x, y, z ) * size, r * size, colour );
 }
 
-/// cones pointing out of a ball
+/// cones pointing out of a ball, in three planes
 void burst( Figure& f, float size, Colour core, Colour rays, int count ){
 	f.m_yaw = 0;
 	f.ball( V( 0, 0, 0 ), size * .4f, core );
-	for ( int i = 0; i < count; ++i ) {
-		f.turn( X, i * 360.f / count );
-		f.cylinder( Z, V( 0, 0, size * ( i % 2 ? .6f : .7f ) ), size * .16f, size * ( i % 2 ? .22f : .32f ), rays, 0 );
-	}
+	for ( const int axis : { X, Y, Z } )
+		for ( int i = 0; i < count; ++i ) {
+			f.turn( axis, i * 360.f / count );
+			V centre( 0, 0, 0 );
+			const int along = axis == Z ? X : Z;
+			centre[along] = size * ( i % 2 ? .6f : .7f );
+			f.cylinder( along, centre, size * .16f, size * ( i % 2 ? .22f : .32f ), rays, 0, 6 );
+		}
 	f.straight();
 }
 
@@ -543,7 +557,7 @@ const NamedFigure c_figures[] = {
 	{ "team_CTF_blueplayer", []( Figure& f ){ person( f, c_blue ); } },
 	{ "team_CTF_redflag", []( Figure& f ){ flag( f, -16, 32, c_red ); } },
 	{ "team_CTF_blueflag", []( Figure& f ){ flag( f, -16, 32, c_blue ); } },
-	{ "team_WOLF_checkpoint", []( Figure& f ){ flag( f, 0, 128, c_green ); } },
+	{ "team_WOLF_checkpoint", []( Figure& f ){ flag( f, 0, 128, c_green, .07f ); } },
 	{ "team_WOLF_objective", []( Figure& f ){
 		f.m_yaw = -35;
 		for ( int i = 0; i < 3; ++i ) // gold bars
@@ -634,7 +648,69 @@ const NamedFigure* find( const char* classname ){
 	return best;
 }
 
+/// the model for the 3D view
+EntityFigure mesh( const NamedFigure& named ){
+	Figure figure;
+	named.build( figure );
+	EntityFigure mesh;
+	mesh.vertices.reserve( figure.m_triangles.size() * 3 );
+	Vector3 mins( FLT_MAX, FLT_MAX, FLT_MAX ), maxs( -FLT_MAX, -FLT_MAX, -FLT_MAX );
+	for ( const Figure::Triangle& triangle : figure.m_triangles ) {
+		Vector3 normal = vector3_cross( triangle.points[1] - triangle.points[0], triangle.points[2] - triangle.points[0] );
+		const float length = vector3_length( normal );
+		if ( length < 1e-6f )
+			continue;
+		normal /= length;
+		for ( const int i : { 0, 2, 1 } ) {
+			const Vector3& p = triangle.points[i];
+			const Colour c = triangle.colour;
+			mesh.vertices.push_back( { { p[0], p[1], p[2] }, { normal[0], normal[1], normal[2] },
+			                           { (unsigned char)( c >> 16 ), (unsigned char)( c >> 8 ), (unsigned char)c, 255 } } );
+			for ( int axis = 0; axis < 3; ++axis ) {
+				mins[axis] = std::min( mins[axis], p[axis] );
+				maxs[axis] = std::max( maxs[axis], p[axis] );
+			}
+		}
+	}
+	mesh.bounds = aabb_for_minmax( mins, maxs );
+	return mesh;
+}
+
+const EntityFigure* findMesh( const char* classname ){
+	static std::unordered_map<const NamedFigure*, EntityFigure> meshes;
+	const NamedFigure* named = find( classname );
+	if ( named == nullptr )
+		return nullptr;
+	const auto found = meshes.find( named );
+	return &( found != meshes.end() ? found : meshes.emplace( named, mesh( *named ) ).first )->second;
+}
+
+EntityFigures g_figures{ findMesh, true, true };
+
+ToggleItem g_modelsItem( BoolExportCaller( g_figures.models ) );
+ToggleItem g_seeThroughItem( BoolExportCaller( g_figures.seeThroughBoxes ) );
+
+void toggleModels(){
+	g_figures.models = !g_figures.models;
+	g_modelsItem.update();
+	UpdateAllWindows();
+}
+
+void toggleSeeThrough(){
+	g_figures.seeThroughBoxes = !g_figures.seeThroughBoxes;
+	g_seeThroughItem.update();
+	UpdateAllWindows();
+}
+
 } // namespace
+
+void EntityFigures_construct(){
+	GlobalToggles_insert( "ShowEntityModels", makeCallbackF( toggleModels ), ToggleItem::AddCallbackCaller( g_modelsItem ) );
+	GlobalToggles_insert( "ShowSeeThroughBoxes", makeCallbackF( toggleSeeThrough ), ToggleItem::AddCallbackCaller( g_seeThroughItem ) );
+	GlobalPreferenceSystem().registerPreference( "ImGuiEntityModels", BoolImportStringCaller( g_figures.models ), BoolExportStringCaller( g_figures.models ) );
+	GlobalPreferenceSystem().registerPreference( "ImGuiSeeThroughBoxes", BoolImportStringCaller( g_figures.seeThroughBoxes ), BoolExportStringCaller( g_figures.seeThroughBoxes ) );
+	GlobalEntityCreator().setFigures( &g_figures );
+}
 
 bool EntityFigure_exists( const char* classname ){
 	return find( classname ) != nullptr;

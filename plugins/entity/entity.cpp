@@ -45,6 +45,7 @@
 #include "doom3group.h"
 
 #include "namedentity.h"
+#include "figure.h"
 
 
 
@@ -120,6 +121,8 @@ bool g_showTargetNames = false;
 bool g_showAngles = true;
 bool g_lightRadii = true;
 bool g_lightColorize = true;
+
+const EntityFigures* g_entityFigures = nullptr;
 
 bool g_stupidQuakeBug = false;
 
@@ -273,6 +276,19 @@ public:
 	}
 	bool getShowAngles() override {
 		return g_showAngles;
+	}
+
+	void setFigures( const EntityFigures* figures ) override {
+		g_entityFigures = figures;
+	}
+	bool hasFigure( const Entity& entity ) override {
+		const EntityClass& eclass = entity.getEntityClass();
+		return g_entityFigures != nullptr && eclass.miscmodel_is
+		    && string_empty( entity.getKeyValue( eclass.miscmodel_key() ) )
+		    && g_entityFigures->find( eclass.name() ) != nullptr;
+	}
+	bool showsFigure( const Entity& entity ) override {
+		return g_entityFigures != nullptr && g_entityFigures->models && hasFigure( entity );
 	}
 
 	void printStatistics() const override {
@@ -434,6 +450,7 @@ void Entity_Construct( EGameType gameType ){
 
 	RenderablePivot::StaticShader::instance() = GlobalShaderCache().capture( "$PIVOT" );
 	RenderableNamedEntity::StaticShader::instance() = GlobalShaderCache().capture( "$TEXT" );
+	RenderableFigure::StaticShader::instance() = GlobalShaderCache().capture( "$ENTITYFIGURE" );
 
 	GlobalShaderCache().attachRenderable( StaticRenderableConnectionLines::instance() );
 }
@@ -443,6 +460,7 @@ void Entity_Destroy(){
 
 	GlobalShaderCache().release( "$PIVOT" );
 	GlobalShaderCache().release( "$TEXT" );
+	GlobalShaderCache().release( "$ENTITYFIGURE" );
 
 	Doom3Group_destroy();
 	MiscModel_destroy();

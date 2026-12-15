@@ -188,6 +188,10 @@ static void create_view_menu( Menu& bar, const MainMenuStyle& style ){
 		create_check_menu_item_with_mnemonic( submenu, "Show Entity &Names", "ShowNames" );
 		create_check_menu_item_with_mnemonic( submenu, "Show Light Radiuses", "ShowLightRadiuses" );
 		create_check_menu_item_with_mnemonic( submenu, "Show Entity Boxes", "ShowBboxes" );
+		if ( style.entityModels ) {
+			create_check_menu_item_with_mnemonic( submenu, "Show Entities as Models", "ShowEntityModels" );
+			create_check_menu_item_with_mnemonic( submenu, "Show See-through Entity Boxes", "ShowSeeThroughBoxes" );
+		}
 		create_check_menu_item_with_mnemonic( submenu, "Show Entity Connections", "ShowConnections" );
 
 		submenu->addSeparator();

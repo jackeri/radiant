@@ -61,14 +61,20 @@ class Colour
 	Callback<void()> m_colourChanged;
 	Shader* m_state;
 	Shader* m_state_additive;
+	Shader* m_state_blend;
+	Shader* m_state_wire;
 
 	void capture_state(){
 		m_state = colour_capture_state_fill( m_colour );
 		m_state_additive = colour_capture_state_add( m_colour_add );
+		m_state_blend = colour_capture_state_blend( m_colour );
+		m_state_wire = colour_capture_state_wire( m_colour );
 	}
 	void release_state(){
 		colour_release_state_fill( m_colour );
 		colour_release_state_add( m_colour_add );
+		colour_release_state_blend( m_colour );
+		colour_release_state_wire( m_colour );
 	}
 
 	Vector3 m_colour_add;
@@ -105,5 +111,11 @@ public:
 	}
 	Shader* state_additive() const {
 		return m_state_additive;
+	}
+	Shader* state_blend() const {
+		return m_state_blend;
+	}
+	Shader* state_wire() const {
+		return m_state_wire;
 	}
 };

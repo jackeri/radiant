@@ -48,6 +48,7 @@
 #include "keyobservers.h"
 #include "namekeys.h"
 
+#include "figure.h"
 #include "entity.h"
 
 #include "modelskinkey.h"
@@ -153,6 +154,9 @@ class MiscModel :
 	NameKeys m_nameKeys;
 	RenderablePivot m_renderOrigin;
 	RenderableNamedEntity m_renderName;
+	const AABB m_figureBounds;
+	RenderableFigure m_figure;
+	RenderableBoxEdges m_figureEdges;
 
 	Callback<void()> m_transformChanged;
 	Callback<void()> m_evaluateTransform;
@@ -218,6 +222,9 @@ public:
 		m_named( m_entity ),
 		m_nameKeys( m_entity ),
 		m_renderName( m_named, g_vector3_identity, EXCLUDE_NAME ),
+		m_figureBounds( aabb_for_minmax( m_entity.getEntityClass().mins, m_entity.getEntityClass().maxs ) ),
+		m_figure( m_figureBounds, g_vector3_identity ), // the transform has the angles
+		m_figureEdges( m_figureBounds ),
 		m_transformChanged( transformChanged ),
 		m_evaluateTransform( evaluateTransform ){
 		construct();
@@ -235,6 +242,9 @@ public:
 		m_named( m_entity ),
 		m_nameKeys( m_entity ),
 		m_renderName( m_named, g_vector3_identity, EXCLUDE_NAME ),
+		m_figureBounds( aabb_for_minmax( m_entity.getEntityClass().mins, m_entity.getEntityClass().maxs ) ),
+		m_figure( m_figureBounds, g_vector3_identity ), // the transform has the angles
+		m_figureEdges( m_figureBounds ),
 		m_transformChanged( transformChanged ),
 		m_evaluateTransform( evaluateTransform ){
 		construct();
@@ -299,7 +309,11 @@ public:
 		if ( selected ) {
 			m_renderOrigin.render( renderer, volume, localToWorld );
 		}
-		renderer.SetState( m_entity.getEntityClass().m_state_wire, Renderer::eWireframeOnly );
+		const EntityClass& eclass = m_entity.getEntityClass();
+		if ( renderer.getStyle() == Renderer::eFullMaterials && GetEntityCreator().showsFigure( m_entity ) && m_figure.shown( eclass.name() ) ) {
+			figure_render( renderer, localToWorld, m_figure, m_figureEdges, RenderableFigure::StaticShader::instance(), eclass.m_state_wire, selected );
+		}
+		renderer.SetState( eclass.m_state_wire, Renderer::eWireframeOnly );
 		if ( m_renderName.excluded_not()
 		  && ( selected || ( g_showNames && ( volume.fill() || aabb_fits_view( AABB( Vector3( 0, 0, 0 ), Vector3( 32, 32, 32 ) ), volume.GetModelview(), volume.GetViewport(), g_showNamesRatio ) ) ) ) ) {
 			m_renderName.render( renderer, volume, localToWorld, selected );

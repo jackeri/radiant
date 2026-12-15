@@ -38,8 +38,7 @@
 #include "entitylib.h"
 
 class NullModel :
-	public Bounded,
-	public Cullable
+	public Bounded
 {
 	Shader* m_state;
 	AABB m_aabb_local;
@@ -51,10 +50,6 @@ public:
 	}
 	~NullModel(){
 		GlobalShaderCache().release( "nomodel" );
-	}
-
-	VolumeIntersectionValue intersectVolume( const VolumeTest& volume, const Matrix4& localToWorld ) const override {
-		return volume.TestAABB( m_aabb_local, localToWorld );
 	}
 
 	const AABB& localAABB() const override {
@@ -80,6 +75,25 @@ public:
 	}
 };
 
+/// of the model, or of the class if the entity has a figure
+class NullModelBounds : public Bounded, public Cullable
+{
+	AABB m_aabb;
+public:
+	NullModelBounds( const NullModel& nullmodel, scene::Instance* parent ) : m_aabb( nullmodel.localAABB() ){
+		const Entity* entity = parent != nullptr ? Node_getEntity( parent->path().top() ) : nullptr;
+		if ( entity != nullptr && GlobalEntityCreator().hasFigure( *entity ) ) {
+			m_aabb = aabb_for_minmax( entity->getEntityClass().mins, entity->getEntityClass().maxs );
+		}
+	}
+	const AABB& localAABB() const override {
+		return m_aabb;
+	}
+	VolumeIntersectionValue intersectVolume( const VolumeTest& volume, const Matrix4& localToWorld ) const override {
+		return volume.TestAABB( m_aabb, localToWorld );
+	}
+};
+
 class NullModelInstance : public scene::Instance, public Renderable, public SelectionTestable
 {
 	class TypeCasts
@@ -98,31 +112,49 @@ class NullModelInstance : public scene::Instance, public Renderable, public Sele
 	};
 
 	NullModel& m_nullmodel;
+	NullModelBounds m_bounds;
+
+	/// the entity draws its figure instead
+	bool figureShown() const {
+		const Entity* entity = parent() != nullptr ? Node_getEntity( parent()->path().top() ) : nullptr;
+		return entity != nullptr && GlobalEntityCreator().showsFigure( *entity );
+	}
 public:
 
 	typedef LazyStatic<TypeCasts> StaticTypeCasts;
 
 	Bounded& get( NullType<Bounded> ){
-		return m_nullmodel;
+		return m_bounds;
 	}
 	Cullable& get( NullType<Cullable> ){
-		return m_nullmodel;
+		return m_bounds;
 	}
 
 	NullModelInstance( const scene::Path& path, scene::Instance* parent, NullModel& nullmodel ) :
 		Instance( path, parent, this, StaticTypeCasts::instance().get() ),
-		m_nullmodel( nullmodel ){
+		m_nullmodel( nullmodel ),
+		m_bounds( nullmodel, parent ){
 	}
 
 	void renderSolid( Renderer& renderer, const VolumeTest& volume ) const override {
-		m_nullmodel.renderSolid( renderer, volume, Instance::localToWorld() );
+		if ( !figureShown() ) {
+			m_nullmodel.renderSolid( renderer, volume, Instance::localToWorld() );
+		}
 	}
 	void renderWireframe( Renderer& renderer, const VolumeTest& volume ) const override {
 		m_nullmodel.renderWireframe( renderer, volume, Instance::localToWorld() );
 	}
 
 	void testSelect( Selector& selector, SelectionTest& test ) override {
-		m_nullmodel.testSelect( selector, test, Instance::localToWorld() );
+		if ( !test.getVolume().fill() || !figureShown() ) {
+			return m_nullmodel.testSelect( selector, test, Instance::localToWorld() );
+		}
+		test.BeginMesh( Instance::localToWorld() );
+		SelectionIntersection best;
+		aabb_testselect( m_bounds.localAABB(), test, best );
+		if ( best.valid() ) {
+			selector.addIntersection( best );
+		}
 	}
 };
 

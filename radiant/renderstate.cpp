@@ -1469,7 +1469,12 @@ void OpenGLState_apply( const OpenGLState& self, OpenGLState& current, unsigned 
 	}
 	else if ( delta & ~state & RENDER_COLOURARRAY ) {
 		gl().glDisableClientState( GL_COLOR_ARRAY );
-		gl().glColor4fv( vector4_to_array( self.m_colour ) );
+		if ( state & RENDER_TEXTURE ) {
+			gl().glColor4f( 1, 1, 1, self.m_colour[3] ); // m_colour is the average of the texture
+		}
+		else{
+			gl().glColor4fv( vector4_to_array( self.m_colour ) );
+		}
 		debug_colour( "cleaning color_array" );
 		GlobalOpenGL_debugAssertNoErrors();
 		g_colorArray_enabled = false;
@@ -1813,8 +1818,8 @@ void OpenGLShader::construct( const char* name ){
 	case '[':	//blend
 		sscanf( name, "[%g %g %g]", &state.m_colour[0], &state.m_colour[1], &state.m_colour[2] );
 		state.m_colour[3] = 0.5f;
-		state.m_state = RENDER_FILL | RENDER_LIGHTING | RENDER_DEPTHTEST | RENDER_CULLFACE | RENDER_COLOURWRITE | RENDER_DEPTHWRITE | RENDER_BLEND;
-		state.m_sort = OpenGLState::eSortTranslucent;
+		state.m_state = RENDER_FILL | RENDER_LIGHTING | RENDER_DEPTHTEST | RENDER_CULLFACE | RENDER_COLOURWRITE | RENDER_BLEND; // no depth: those behind show through
+		state.m_sort = OpenGLState::eSortHighlight; // after the translucent walls, which would cover them
 		break;
 
 	case '<':	//wire
@@ -1881,6 +1886,10 @@ void OpenGLShader::construct( const char* name ){
 			state.m_state = RENDER_COLOURARRAY | RENDER_COLOURWRITE | RENDER_BLEND;
 			state.m_sort = OpenGLState::eSortGUI0 - 1;
 			state.m_linewidth = 1;
+		}
+		else if ( string_equal( name + 1, "ENTITYFIGURE" ) ) {
+			state.m_state = RENDER_FILL | RENDER_LIGHTING | RENDER_DEPTHTEST | RENDER_CULLFACE | RENDER_COLOURWRITE | RENDER_DEPTHWRITE | RENDER_COLOURARRAY;
+			state.m_sort = OpenGLState::eSortFullbright;
 		}
 		else if ( string_equal( name + 1, "LATTICE" ) ) {
 			state.m_colour = Vector4( 1, 0.5, 0, 1 );

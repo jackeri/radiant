@@ -443,6 +443,12 @@ Done:
   made in code (`entityfigures.cpp`), as ETPack names a game model for only 2 of its 93 point entities. Names are
   matched by their beginning, so other games' `weapon_...` have one too; a class without a model shows its box.
   Entities made of brushes are not listed.
+- Entities as models in the 3D view (View > Show > Show Entities as Models, Show See-through Entity Boxes; both on,
+  not in Qt): the entity browser's models stand in for the solid boxes, fitted into the entity's bounds and turned by
+  its angles; lights are bulbs in their own colour. Real model files still win, and a missing file keeps the warning
+  box; an entity with an empty model key (flags, `misc_model`) gets its figure. A click tests the box, not the shape.
+  The editor owns the shapes and hands them to the entity module (`EntityCreator::setFigures`, `plugins/entity/figure.h`);
+  without them, as in Qt, boxes are solid. Goldrush: about 1 ms more per picture with models.
 - No "not in the ImGui editor yet" placeholders remain (`notYet` deleted). Phase 3 is complete pending
   the user's check of each panel; the Qt code stays until then.
 - Name completion (`radiant/imgui/completion.cpp`, `InputTextCompleted`): the entity inspector's shader and

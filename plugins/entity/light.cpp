@@ -62,6 +62,7 @@
 #include "namekeys.h"
 #include "rotation.h"
 
+#include "figure.h"
 #include "entity.h"
 
 
@@ -1094,6 +1095,8 @@ class Light :
 	RenderLightRadiiWire m_radii_wire;
 	RenderLightRadiiFill m_radii_fill;
 	RenderLightRadiiBox m_radii_box;
+	RenderableFigure m_figure;
+	RenderableBoxEdges m_edges;
 	RenderLightCenter m_render_center;
 	RenderableNamedEntity m_renderName;
 
@@ -1302,6 +1305,8 @@ public:
 		m_radii_wire( m_radii, m_aabb_light.origin ),
 		m_radii_fill( m_radii, m_aabb_light.origin ),
 		m_radii_box( m_aabb_light.origin ),
+		m_figure( m_aabb_light, g_vector3_identity ),
+		m_edges( m_aabb_light ),
 		m_render_center( m_doom3Radius.m_center, m_entity.getEntityClass() ),
 		m_renderName( m_named, m_aabb_light.origin, EXCLUDE_NAME ),
 		m_useLightOrigin( false ),
@@ -1326,6 +1331,8 @@ public:
 		m_radii_wire( m_radii, m_aabb_light.origin ),
 		m_radii_fill( m_radii, m_aabb_light.origin ),
 		m_radii_box( m_aabb_light.origin ),
+		m_figure( m_aabb_light, g_vector3_identity ),
+		m_edges( m_aabb_light ),
 		m_render_center( m_doom3Radius.m_center, m_entity.getEntityClass() ),
 		m_renderName( m_named, m_aabb_light.origin, EXCLUDE_NAME ),
 		m_useLightOrigin( false ),
@@ -1417,8 +1424,19 @@ public:
 		renderer.SetState( g_lightColorize
 		                   ? m_colour.state()
 		                   : m_entity.getEntityClass().m_state_wire, Renderer::eWireframeOnly );
-		renderer.SetState( m_colour.state(), Renderer::eFullMaterials );
-		renderer.addRenderable( *this, localToWorld );
+		if ( renderer.getStyle() == Renderer::eFullMaterials && m_figure.shown( m_entity.getEntityClass().name() ) ) {
+			figure_render( renderer, localToWorld, m_figure, m_edges, m_colour.state(), m_entity.getEntityClass().m_state_wire, selected ); // all in the light's colour
+			renderer.SetState( m_colour.state(), Renderer::eFullMaterials );
+		}
+		else{
+			renderer.SetState( g_entityFigures != nullptr && g_entityFigures->seeThroughBoxes ? m_colour.state_blend() : m_colour.state(), Renderer::eFullMaterials );
+			renderer.addRenderable( *this, localToWorld );
+			if ( g_entityFigures != nullptr && g_entityFigures->seeThroughBoxes && !selected && renderer.getStyle() == Renderer::eFullMaterials ) {
+				renderer.SetState( m_colour.state_wire(), Renderer::eFullMaterials );
+				renderer.addRenderable( *this, localToWorld ); // its edges
+				renderer.SetState( m_colour.state(), Renderer::eFullMaterials );
+			}
+		}
 
 		if( selected ){
 			if ( g_lightType != LIGHTTYPE_DOOM3 ) {

@@ -25,6 +25,9 @@
 
 #include "string/string.h"
 #include "scenelib.h"
+#include "math/aabb.h"
+
+#include <vector>
 
 class EntityClass;
 
@@ -108,10 +111,31 @@ typedef Stack<NodeReference> Path;
 
 class Counter;
 
+/// a simple model of an entity class, facing +X
+struct EntityFigure
+{
+	struct Vertex
+	{
+		float position[3];
+		float normal[3];
+		unsigned char colour[4];
+	};
+	std::vector<Vertex> vertices; ///< triangles, clockwise seen from outside
+	AABB bounds;
+};
+
+/// how the 3D view draws the entities that have no model file; owned by the editor
+struct EntityFigures
+{
+	const EntityFigure* ( *find )( const char* classname ); ///< null if there is none; stays valid
+	bool models;          ///< draw the figures
+	bool seeThroughBoxes; ///< draw the boxes translucent
+};
+
 class EntityCreator
 {
 public:
-	INTEGER_CONSTANT( Version, 2 );
+	INTEGER_CONSTANT( Version, 3 );
 	STRING_CONSTANT( Name, "entity" );
 
 	virtual scene::Node& createEntity( EntityClass* eclass ) = 0;
@@ -140,6 +164,13 @@ public:
 	virtual bool getShowTargetNames() = 0;
 	virtual void setShowAngles( bool showAngles ) = 0;
 	virtual bool getShowAngles() = 0;
+
+	/// null (the default): solid boxes
+	virtual void setFigures( const EntityFigures* figures ) = 0;
+	/// whether an entity with a model key has a figure to show for it, as the key is empty
+	virtual bool hasFigure( const Entity& entity ) = 0;
+	/// and the 3D view draws it
+	virtual bool showsFigure( const Entity& entity ) = 0;
 
 	virtual void printStatistics() const = 0;
 };

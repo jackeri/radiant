@@ -17,6 +17,7 @@ struct MainMenuStyle
 	bool orthoViewTypes = true;   ///< View > Orthographic: switch the type of the single 2D view
 	bool commandPalette = false;  ///< Edit: Command Palette
 	bool mouseHints = false; ///< Show mouse hints
+	bool entityModels = false; ///< Show entity models, show see-through boxes
 	bool entityBrowser = false; ///< Entity Browser
 	bool problemList = false; ///< Problems
 	bool isolate = false; ///< Isolate selected

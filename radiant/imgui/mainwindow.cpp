@@ -24,6 +24,7 @@
 #include "viewhints.h"
 #include "problemlist.h"
 #include "entitybrowser.h"
+#include "entityfigures.h"
 #include "select.h"
 #include "selection.h"
 #include "windowobservers.h"
@@ -764,6 +765,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	ViewHints_construct();
 	ProblemList_construct();
 	EntityBrowser_construct();
+	EntityFigures_construct();
 	Select_constructIsolate();
 	SelectionSystem_constructFaceCornerSnap();
 	GlobalCommands_insert( "MaximizeViewInViews", makeCallbackF( maximizeViewInViews ), Shortcut( "Alt+W" ) );

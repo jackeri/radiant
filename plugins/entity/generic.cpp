@@ -48,6 +48,7 @@
 #include "namekeys.h"
 #include "rotation.h"
 
+#include "figure.h"
 #include "entity.h"
 
 
@@ -79,6 +80,8 @@ class GenericEntity :
 	RenderableArrow m_arrow;
 	RenderableSolidAABB m_aabb_solid;
 	RenderableWireframeAABB m_aabb_wire;
+	RenderableFigure m_figure;
+	RenderableBoxEdges m_edges;
 	RenderableNamedEntity m_renderName;
 
 	Callback<void()> m_transformChanged;
@@ -132,6 +135,8 @@ public:
 		m_arrow( m_aabb_local.origin, m_angles ),
 		m_aabb_solid( m_aabb_local ),
 		m_aabb_wire( m_aabb_local ),
+		m_figure( m_aabb_local, m_angles ),
+		m_edges( m_aabb_local ),
 		m_renderName( m_named, g_vector3_identity ),
 		m_transformChanged( transformChanged ),
 		m_evaluateTransform( evaluateTransform ){
@@ -149,6 +154,8 @@ public:
 		m_arrow( m_aabb_local.origin, m_angles ),
 		m_aabb_solid( m_aabb_local ),
 		m_aabb_wire( m_aabb_local ),
+		m_figure( m_aabb_local, m_angles ),
+		m_edges( m_aabb_local ),
 		m_renderName( m_named, g_vector3_identity ),
 		m_transformChanged( transformChanged ),
 		m_evaluateTransform( evaluateTransform ){
@@ -202,8 +209,23 @@ public:
 		}
 	}
 	void renderSolid( Renderer& renderer, const VolumeTest& volume, const Matrix4& localToWorld, bool selected ) const {
-		renderer.SetState( m_entity.getEntityClass().m_state_fill, Renderer::eFullMaterials );
-		renderer.addRenderable( m_aabb_solid, localToWorld );
+		const EntityClass& eclass = m_entity.getEntityClass();
+		if ( m_figure.shown( eclass.name() ) ) {
+			figure_render( renderer, localToWorld, m_figure, m_edges, RenderableFigure::StaticShader::instance(), eclass.m_state_wire, selected );
+		}
+		else if ( g_entityFigures != nullptr && g_entityFigures->seeThroughBoxes ) {
+			renderer.SetState( eclass.m_state_blend, Renderer::eFullMaterials );
+			renderer.addRenderable( m_aabb_solid, localToWorld );
+			if ( !selected ) { // else the highlight draws them
+				renderer.SetState( eclass.m_state_wire, Renderer::eFullMaterials );
+				renderer.addRenderable( m_edges, localToWorld );
+			}
+		}
+		else{
+			renderer.SetState( eclass.m_state_fill, Renderer::eFullMaterials );
+			renderer.addRenderable( m_aabb_solid, localToWorld );
+		}
+		renderer.SetState( eclass.m_state_fill, Renderer::eFullMaterials );
 		renderArrow( renderer, volume, localToWorld );
 		if ( g_showNames || selected ) {
 			m_renderName.render( renderer, volume, localToWorld, selected );
