@@ -279,6 +279,17 @@ public:
 	RenderablePatchSolid( PatchTesselation& tess ) : m_tess( tess ){
 	}
 	void RenderNormals() const;
+	bool appendTriangles( RenderBatch& batch ) const override {
+		const unsigned int first = batch.vertices.size();
+		for ( const ArbitraryMeshVertex& v : m_tess.m_vertices )
+			batch.vertices.push_back( { vertex3f_to_vector3( v.vertex ), normal3f_to_vector3( v.normal ), Vector2( v.texcoord.s(), v.texcoord.t() ) } );
+		const RenderIndex* strip = m_tess.m_indices.data();
+		for ( std::size_t i = 0; i < m_tess.m_numStrips; ++i, strip += m_tess.m_lenStrips )
+			for ( std::size_t j = 0; j + 3 < m_tess.m_lenStrips; j += 2 ) // quads of j, j + 1, j + 3, j + 2
+				for ( std::size_t k : { j, j + 1, j + 2, j + 2, j + 1, j + 3 } )
+					batch.indices.push_back( first + strip[k] );
+		return true;
+	}
 	void render( RenderStateFlags state ) const override {
 #if 0
 		if ( ( state & RENDER_FILL ) == 0 ) {

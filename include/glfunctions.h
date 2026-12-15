@@ -32,6 +32,10 @@ public:
 			{ "glBeginQuery", reinterpret_cast<void**>( &p_glBeginQuery ) },
 			{ "glBindAttribLocation", reinterpret_cast<void**>( &p_glBindAttribLocation ) },
 			{ "glBindTexture", reinterpret_cast<void**>( &p_glBindTexture ) },
+			{ "glBindBuffer", reinterpret_cast<void**>( &p_glBindBuffer ) },
+			{ "glBufferData", reinterpret_cast<void**>( &p_glBufferData ) },
+			{ "glBufferSubData", reinterpret_cast<void**>( &p_glBufferSubData ) },
+			{ "glGenBuffers", reinterpret_cast<void**>( &p_glGenBuffers ) },
 			{ "glBlendFunc", reinterpret_cast<void**>( &p_glBlendFunc ) },
 			{ "glCallList", reinterpret_cast<void**>( &p_glCallList ) },
 			{ "glCallLists", reinterpret_cast<void**>( &p_glCallLists ) },
@@ -200,6 +204,10 @@ public:
 	void glBeginQuery( GLenum target, GLuint id ){ p_glBeginQuery( target, id ); }
 	void glBindAttribLocation( GLuint program, GLuint index, const GLchar *name ){ p_glBindAttribLocation( program, index, name ); }
 	void glBindTexture( GLenum target, GLuint texture ){ p_glBindTexture( target, texture ); }
+	void glBindBuffer( GLenum target, GLuint buffer ){ p_glBindBuffer( target, buffer ); }
+	void glBufferData( GLenum target, GLsizeiptr size, const void *data, GLenum usage ){ p_glBufferData( target, size, data, usage ); }
+	void glBufferSubData( GLenum target, GLintptr offset, GLsizeiptr size, const void *data ){ p_glBufferSubData( target, offset, size, data ); }
+	void glGenBuffers( GLsizei n, GLuint *buffers ){ p_glGenBuffers( n, buffers ); }
 	void glBlendFunc( GLenum sfactor, GLenum dfactor ){ p_glBlendFunc( sfactor, dfactor ); }
 	void glCallList( GLuint list ){ p_glCallList( list ); }
 	void glCallLists( GLsizei n, GLenum type, const void *lists ){ p_glCallLists( n, type, lists ); }
@@ -338,6 +346,10 @@ private:
 	void ( RADIANT_GLAPIENTRY *p_glBeginQuery )( GLenum target, GLuint id ) = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glBindAttribLocation )( GLuint program, GLuint index, const GLchar *name ) = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glBindTexture )( GLenum target, GLuint texture ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glBindBuffer )( GLenum target, GLuint buffer ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glBufferData )( GLenum target, GLsizeiptr size, const void *data, GLenum usage ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glBufferSubData )( GLenum target, GLintptr offset, GLsizeiptr size, const void *data ) = nullptr;
+	void ( RADIANT_GLAPIENTRY *p_glGenBuffers )( GLsizei n, GLuint *buffers ) = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glBlendFunc )( GLenum sfactor, GLenum dfactor ) = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glCallList )( GLuint list ) = nullptr;
 	void ( RADIANT_GLAPIENTRY *p_glCallLists )( GLsizei n, GLenum type, const void *lists ) = nullptr;

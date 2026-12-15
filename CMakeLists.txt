@@ -162,7 +162,7 @@ set(RADIANTCORE_SOURCES
 	clippertool colors commands console csg drawshape eclass eclass_def eclass_doom3 eclass_fgd eclass_xml editor entity entityinspectorcore
 	environment error feedback filetypes filters gamecombo groups layerops glwidget grid help image linkedgroups mainmenu maintoolbar map modelwindow mru nullmodel parse shadersyntax
 	patch patchmanip patchmodule plugin pluginapi pluginmanager points preferencedictionary preferences qe3 qgl
-	recovery referencecache renderer renderstate scenegraph select selection selection_mtor_clip selection_mtor_drag
+	recovery referencecache renderer renderstate trianglestore scenegraph select selection selection_mtor_clip selection_mtor_drag
 	selection_mtor_rotate selection_mtor_scale selection_mtor_skew selection_mtor_translate selection_mtor_uv
 	server sockets stacktrace startup surfaceinspector texmanip textures texwindow tools undo url view watchbsp winding
 	windowobservers xmlstuff xywindow)

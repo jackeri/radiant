@@ -25,6 +25,8 @@
 #include "generic/callback.h"
 #include "generic/vector.h"
 
+#include <vector>
+
 
 // Rendering states to sort by.
 // Higher bits have the most effect - slowest state changes should be highest.
@@ -52,7 +54,6 @@ const unsigned int RENDER_PROGRAM        = 1 << 18;
 const unsigned int RENDER_SCREEN         = 1 << 19;
 const unsigned int RENDER_TEXT           = 1 << 20; // override: globalstate |= RENDER_TEXTURE | RENDER_BLEND | RENDER_FILL
 const unsigned int RENDER_OVERRIDE       = 1 << 21; // override: globalstate |= RENDER_FILL, and RENDER_PROGRAM if the state has it
-const unsigned int RENDER_BATCH          = 1 << 22; // brush faces are appended to g_faceBatch instead of drawn
 typedef unsigned int RenderStateFlags;
 
 
@@ -101,10 +102,29 @@ const int c_attr_TexCoord0 = 1;
 const int c_attr_Tangent = 3;
 const int c_attr_Binormal = 4;
 
+/// Triangles of many renderables with the same state and transform, to be drawn with one call:
+/// on a large map most of the time goes to the number of draw calls.
+struct RenderBatch
+{
+	struct Vertex
+	{
+		Vector3 position;
+		Vector3 normal;
+		Vector2 texcoord;
+	};
+	std::vector<Vertex> vertices;
+	std::vector<unsigned int> indices;
+	std::vector<unsigned int> storedIndices; // of vertices kept in graphics memory (radiant/trianglestore.h)
+};
+
 class OpenGLRenderable
 {
 public:
 	virtual void render( RenderStateFlags state ) const = 0;
+	/// \brief Appends the triangles that render() draws to \p batch. Returns false if it cannot: render() is called then.
+	virtual bool appendTriangles( RenderBatch& batch ) const {
+		return false;
+	}
 };
 
 class Matrix4;

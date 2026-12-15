@@ -21,6 +21,7 @@
 
 #include "renderstate.h"
 
+#include "trianglestore.h"
 #include "debugging/debugging.h"
 
 #include "ishaders.h"
@@ -1609,15 +1610,36 @@ void Renderables_flush( OpenGLStateBucket::Renderables& renderables, OpenGLState
 	const Matrix4* transform = 0;
 	gl().glPushMatrix();
 
-	const bool batch = current.m_program == &g_faceGridGLSL;
-	const auto flushBatch = [](){
-		if ( !g_faceBatch.empty() ) {
-			gl().glVertexPointer( 3, GL_FLOAT, sizeof( FaceBatchVertex ), &g_faceBatch.data()->vertex );
-			gl().glNormalPointer( GL_FLOAT, sizeof( FaceBatchVertex ), &g_faceBatch.data()->normal );
-			gl().glDrawArrays( GL_TRIANGLES, 0, GLsizei( g_faceBatch.size() ) );
-			g_faceBatch.clear();
+	const bool faceGrid = current.m_program == &g_faceGridGLSL;
+	// filled triangles; lines would show their diagonals, RENDER_BUMP needs more vertex data and is drawn per light
+	const bool batch = ( current.m_state & RENDER_FILL ) != 0 && ( current.m_state & ( RENDER_BUMP | RENDER_COLOURARRAY | RENDER_TEXT ) ) == 0;
+	static RenderBatch s_batch;
+	const auto drawBatch = []( const char* vertices, std::vector<unsigned int>& indices ){
+		constexpr GLsizei stride = sizeof( RenderBatch::Vertex );
+		gl().glVertexPointer( 3, GL_FLOAT, stride, vertices + offsetof( RenderBatch::Vertex, position ) );
+		gl().glNormalPointer( GL_FLOAT, stride, vertices + offsetof( RenderBatch::Vertex, normal ) );
+		gl().glTexCoordPointer( 2, GL_FLOAT, stride, vertices + offsetof( RenderBatch::Vertex, texcoord ) );
+		gl().glDrawElements( GL_TRIANGLES, GLsizei( indices.size() ), GL_UNSIGNED_INT, indices.data() );
+		indices.clear();
+	};
+	const auto flushStored = [&drawBatch](){
+		if ( !s_batch.storedIndices.empty() ) {
+			TriangleStore_bind();
+			drawBatch( nullptr, s_batch.storedIndices ); // offsets into the buffer
+			TriangleStore_unbind();
 		}
 	};
+	const auto flushLoose = [&drawBatch](){
+		if ( !s_batch.indices.empty() ) {
+			drawBatch( reinterpret_cast<const char*>( s_batch.vertices.data() ), s_batch.indices );
+			s_batch.vertices.clear();
+		}
+	};
+	const auto flushBatch = [&flushStored, &flushLoose](){
+		flushStored();
+		flushLoose();
+	};
+	const bool ordered = ( current.m_state & RENDER_BLEND ) != 0; // translucent: the order is visible
 
 	if ( current.m_program != 0 && current.m_textureSkyBox != 0 && globalstate & RENDER_PROGRAM ) {
 		current.m_program->setParameters( viewer, g_matrix4_identity, g_vector3_identity, g_vector3_identity, g_matrix4_identity );
@@ -1634,7 +1656,7 @@ void Renderables_flush( OpenGLStateBucket::Renderables& renderables, OpenGLState
 			gl().glPushMatrix();
 			gl().glMultMatrixf( reinterpret_cast<const float*>( transform ) );
 			gl().glFrontFace( ( ( current.m_state & RENDER_CULLFACE ) != 0 && matrix4_handedness( *transform ) == MATRIX4_RIGHTHANDED ) ? GL_CW : GL_CCW );
-			if ( batch ) {
+			if ( faceGrid ) {
 				g_faceGridGLSL.setParameters( viewer, *transform, g_vector3_identity, g_vector3_identity, g_matrix4_identity );
 			}
 		}
@@ -1684,7 +1706,18 @@ void Renderables_flush( OpenGLStateBucket::Renderables& renderables, OpenGLState
 			}
 		}
 
-		rend.m_renderable->render( batch ? current.m_state | RENDER_BATCH : current.m_state );
+		const bool loosePending = !s_batch.indices.empty();
+		if ( batch && rend.m_renderable->appendTriangles( s_batch ) ) {
+			if ( ordered && !s_batch.indices.empty() && !s_batch.storedIndices.empty() ) { // of both kinds: draw the earlier ones
+				if ( loosePending )
+					flushLoose();
+				else
+					flushStored();
+			}
+			continue;
+		}
+		flushBatch(); // keeps the order
+		rend.m_renderable->render( current.m_state );
 	}
 	flushBatch();
 	gl().glPopMatrix();

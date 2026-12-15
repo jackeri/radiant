@@ -60,6 +60,7 @@
 #include "signal/signalfwd.h"
 
 #include "winding.h"
+#include "trianglestore.h"
 #include "brush_primit.h"
 
 const unsigned int BRUSH_DETAIL_FLAG = 27;
@@ -81,22 +82,7 @@ inline void Winding_DrawWireframe( const Winding& winding ){
 	gl().glDrawArrays( GL_LINE_LOOP, 0, GLsizei( winding.numpoints ) );
 }
 
-struct FaceBatchVertex
-{
-	Vector3 vertex;
-	Vector3 normal;
-};
-/// the triangles of the faces rendered with RENDER_BATCH, to be drawn at once
-inline std::vector<FaceBatchVertex> g_faceBatch;
-
 inline void Winding_Draw( const Winding& winding, const Vector3& normal, RenderStateFlags state ){
-	if ( state & RENDER_BATCH ) {
-		for ( std::size_t i = 2; i < winding.numpoints; ++i )
-			for ( std::size_t point : { std::size_t( 0 ), i - 1, i } )
-				g_faceBatch.push_back( { Vector3( winding[point].vertex ), normal } );
-		return;
-	}
-
 	gl().glVertexPointer( 3, GL_DOUBLE, sizeof( WindingVertex ), &winding.points.data()->vertex );
 
 	Vector3 normals[c_brush_maxFaces];
@@ -939,6 +925,7 @@ private:
 	TextureProjection m_texdefTransformed;
 
 	Winding m_winding;
+	mutable StoredPolygon m_stored; // m_winding for drawing: invalidated with every change
 	Vector3 m_centroid;
 	Vector3 m_centroid_cached; //this is far not pretty hack! (invariant point for texlock in AP)
 	bool m_filtered;
@@ -1033,6 +1020,16 @@ public:
 	void render( RenderStateFlags state ) const override {
 		Winding_Draw( m_winding, m_planeTransformed.plane3().normal(), state );
 	}
+	bool appendTriangles( RenderBatch& batch ) const override {
+		if ( !m_stored.valid() ) {
+			const Vector3 normal( m_planeTransformed.plane3().normal() );
+			RenderBatch::Vertex* vertex = m_stored.write( m_winding.numpoints );
+			for ( const WindingVertex& v : m_winding )
+				*vertex++ = { Vector3( v.vertex ), normal, v.texcoord };
+		}
+		m_stored.append( batch.storedIndices );
+		return true;
+	}
 
 	void updateFiltered() override {
 		m_filtered = face_filtered( *this );
@@ -1124,6 +1121,7 @@ public:
 		}
 
 		m_planeTransformed.transform( matrix, mirror );
+		m_stored.invalidate();
 
 #if 0
 		ASSERT_MESSAGE( projectionaxis_for_normal( normal ) == projectionaxis_for_normal( plane3().normal() ), "bleh" );
@@ -1133,12 +1131,14 @@ public:
 
 	void assign_planepts( const PlanePoints& planepts ){
 		m_planeTransformed.copy( planepts );
+		m_stored.invalidate();
 		m_observer->planeChanged();
 	}
 
 	/// \brief Reverts the transformable state of the brush to identity.
 	void revertTransform(){
 		m_planeTransformed = m_plane;
+		m_stored.invalidate();
 		m_move_planeptsTransformed = m_move_planepts;
 		m_texdefTransformed = m_texdef.m_projection;
 	}
@@ -1292,6 +1292,7 @@ public:
 	}
 
 	void EmitTextureCoordinates(){
+		m_stored.invalidate();
 		Texdef_EmitTextureCoordinates( m_texdefTransformed, m_shader.width(), m_shader.height(), m_winding, plane3().normal(), g_matrix4_identity );
 	}
 
@@ -1308,6 +1309,7 @@ public:
 		return m_winding;
 	}
 	Winding& getWinding(){
+		m_stored.invalidate(); // it may be changed
 		return m_winding;
 	}
 
@@ -3554,7 +3556,7 @@ public:
 		m_render_selected.clear();
 		for ( const auto& fi : m_faceInstances )
 		{
-			if ( fi.getFace().contributes() ) {
+			if ( fi.selectedComponents() && fi.getFace().contributes() ) {
 				fi.iterate_selected( m_render_selected );
 			}
 		}

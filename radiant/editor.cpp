@@ -9,6 +9,7 @@
 // registration of the global commands. Toolkit independent; the UI implements the hooks in mainframe.h.
 
 #include "mainframe.h"
+#include "trianglestore.h"
 #include "debugging/debugging.h"
 #include "version.h"
 #include "ifilesystem.h"
@@ -950,6 +951,7 @@ void GlobalGL_sharedContextCreated(){
 void GlobalGL_sharedContextDestroyed(){
 	Textures_Unrealise();
 	GlobalShaderCache().unrealise();
+	TriangleStore_contextDestroyed();
 
 	QGL_sharedContextDestroyed( GlobalOpenGL() );
 }

@@ -466,9 +466,16 @@ Done:
 - Grid on brush faces in the 3D view (View > Show > Show Grid on 3D Faces, on by default; not in Qt, which does
   not call `CamWnd_constructFaceGrid`): an extra pass, state `$CAM_FACEGRID`, program `gl/facegrid_*.glsl`.
   The lines are those of the current grid size on the two axes the face lies along, every 8th one stronger, and
-  fade out where they get dense. The faces are collected (`RENDER_BATCH`, `g_faceBatch`) and drawn at once: one
-  draw call per face cost 20 ms a frame on goldrush. Translucent faces (clip, triggers) have it only while their
+  fade out where they get dense. The faces are drawn at once, as all filled faces (see
+  "Faster 3D view"). Translucent faces (clip, triggers) have it only while their
   brush is selected; patches, models and the wireframe mode have none.
+- Faster 3D view (both editors): filled brush faces and patches with the same texture are drawn with one call
+  instead of one each (`OpenGLRenderable::appendTriangles`, `Renderables_flush`). The vertices of brush faces stay
+  in graphics memory (`radiant/trianglestore.*`) and only the list of the visible ones is sent. `Face` marks its copy
+  as outdated with every change, also whenever `getWinding()` gives write access. On goldrush (2000x1300, 8x MSAA) a
+  frame in the worst direction went from 88 to 24 ms, the median from 16 to 5.5 ms. Still one call each: lines
+  (the wireframe and textured + wire modes, the 2D views), models and entity figures. Half of what is left is finding
+  the visible faces.
 - Problem list (View > Problems, `radiant/imgui/problemlist.cpp`, not in Qt): broken brushes and patches, objects
   outside the world, brush entities without brushes, unknown classes, targets nobody has, duplicates, unused faces
   and missing textures. The map is checked 0.4 s after the last change while the window is shown (21 ms on
