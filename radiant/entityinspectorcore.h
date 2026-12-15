@@ -64,6 +64,8 @@ typedef std::map<CopiedString, EntityLink> EntityLinks;
 EntityLinks EntityLinks_collect();
 /// The key holding an entity's name: "targetname", "name" in Doom 3.
 const char* EntityLinks_nameKey();
+/// "target", "target2"..., "killtarget"
+bool EntityLinks_isTargetKey( const char* key );
 /// Gives the selection a targetname no entity has, made from its class.
 void EntityInspector_setUniqueName( const char* key );
 

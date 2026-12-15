@@ -240,15 +240,11 @@ const char* EntityInspector_browseSound( const char* filepath ){
 	return filename;
 }
 
-namespace
-{
-/// "target", "target2"..., "killtarget"
-bool key_isTarget( const char* key ){
+bool EntityLinks_isTargetKey( const char* key ){
 	if ( string_equal( key, "killtarget" ) )
 		return true;
 	return string_equal_n( key, "target", 6 )
 	    && std::all_of( key + 6, key + strlen( key ), []( unsigned char c ){ return isdigit( c ); } );
-}
 }
 
 const char* EntityLinks_nameKey(){
@@ -272,7 +268,7 @@ EntityLinks EntityLinks_collect(){
 				if ( link.named++ == 0 )
 					link.classname = m_entity.getClassName();
 			}
-			else if ( key_isTarget( key ) ) {
+			else if ( EntityLinks_isTargetKey( key ) ) {
 				EntityLink& link = m_links[value];
 				++link.targeting;
 				if ( link.classname.empty() )
@@ -374,7 +370,7 @@ EntityAttributeKind EntityAttribute_kind( const char* type, const ListAttributeT
 }
 
 EntityAttributeKind EntityKey_kind( const char* key ){
-	if ( key_isTarget( key ) )
+	if ( EntityLinks_isTargetKey( key ) )
 		return EntityAttributeKind::target;
 	if ( string_equal( key, EntityLinks_nameKey() ) || string_equal( key, "_targetname" ) )
 		return EntityAttributeKind::targetname;

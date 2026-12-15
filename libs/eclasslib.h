@@ -323,11 +323,9 @@ const Vector3 smallbox[2] = {
 
 inline EntityClass *EntityClass_Create_Default( const char *name, bool has_brushes ){
 	// create a new class for it
-	if ( has_brushes ) {
-		return EClass_Create( name, Vector3( 0.0f, 0.5f, 0.0f ), "Not found in source." );
-	}
-	else
-	{
-		return EClass_Create_FixedSize( name, Vector3( 0.0f, 0.5f, 0.0f ), smallbox[0], smallbox[1], "Not found in source." );
-	}
+	EntityClass* e = has_brushes
+	                 ? EClass_Create( name, Vector3( 0.0f, 0.5f, 0.0f ), "Not found in source." )
+	                 : EClass_Create_FixedSize( name, Vector3( 0.0f, 0.5f, 0.0f ), smallbox[0], smallbox[1], "Not found in source." );
+	e->unknown = true;
+	return e;
 }

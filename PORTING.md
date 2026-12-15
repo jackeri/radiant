@@ -430,6 +430,12 @@ Done:
   fade out where they get dense. The faces are collected (`RENDER_BATCH`, `g_faceBatch`) and drawn at once: one
   draw call per face cost 20 ms a frame on goldrush. Translucent faces (clip, triggers) have it only while their
   brush is selected; patches, models and the wireframe mode have none.
+- Problem list (View > Problems, `radiant/imgui/problemlist.cpp`, not in Qt): broken brushes and patches, objects
+  outside the world, brush entities without brushes, unknown classes, targets nobody has, duplicates, unused faces
+  and missing textures. The map is checked 0.4 s after the last change while the window is shown (21 ms on
+  goldrush). A click selects the object; the fixes (delete, clean up) are one undo step each. The numbers are those
+  of the map file and Find Entity/Brush. "Checks" switches kinds off. `target_script_trigger` is left out: its
+  target names a trigger in the map's script. A shader without an editor image is not a missing texture.
 - No "not in the ImGui editor yet" placeholders remain (`notYet` deleted). Phase 3 is complete pending
   the user's check of each panel; the Qt code stays until then.
 - Name completion (`radiant/imgui/completion.cpp`, `InputTextCompleted`): the entity inspector's shader and
@@ -565,14 +571,14 @@ Ideas with a plan, not started. Each needs the user's go-ahead first.
 Reimplement the behaviour, copy no code (TrenchBroom is GPL version 3 or later). The agreed order; each is its own
 commit and is checked against what Radiant has before it is built. A change to the mouse controls is asked first.
 Done: grid on faces, mouse hints, corner snapping, Cmd+scroll selection, isolate, stamping a face,
-duplicating by dragging.
+duplicating by dragging,
+problem list.
 
-1. Problem list: live list of map mistakes, click to go there, some with a fix.
-2. Entity browser: pictures of the entities to drag into the map, placed on the surface under the pointer.
-3. Draw shapes directly: drag out stairs, arches and hollow cylinders like a box.
-4. Search by property, for example every light brighter than 300.
-5. Sweep tool: a face into an arch, pipe, S-bend or spiral stair, with a preview.
-6. UV editor panel: the selected face shown flat, with its texture to drag, scale and rotate.
+1. Entity browser: pictures of the entities to drag into the map, placed on the surface under the pointer.
+2. Draw shapes directly: drag out stairs, arches and hollow cylinders like a box.
+3. Search by property, for example every light brighter than 300.
+4. Sweep tool: a face into an arch, pipe, S-bend or spiral stair, with a preview.
+5. UV editor panel: the selected face shown flat, with its texture to drag, scale and rotate.
 
 Small, whenever it suits: match the clip plane to a face (double click), replace textures by picking both from
 pictures. Last, by far the largest: linked groups (edit one copy, all change).

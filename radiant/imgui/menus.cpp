@@ -92,6 +92,7 @@ void MainMenu_create(){
 	style.commandPalette = true;
 	style.maximizeInViews = true;
 	style.isolate = true;
+	style.problemList = true;
 	style.faceGrid = true;
 	style.mouseHints = true;
 	style.layoutMenu = ViewLayout_menu;

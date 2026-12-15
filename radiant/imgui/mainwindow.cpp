@@ -22,6 +22,7 @@
 #include "watchbsp.h"
 #include "mainloop.h"
 #include "viewhints.h"
+#include "problemlist.h"
 #include "select.h"
 #include "selection.h"
 #include "windowobservers.h"
@@ -679,6 +680,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 
 	// the entity module calls its key changed function on every key change (unset: crash)
 	EntityInspector_create();
+	ProblemList_create();
 	SurfaceInspector_create();
 
 	m_pCamWnd = CamWnd_new();
@@ -749,6 +751,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	CommandPalette_construct();
 	CamWnd_constructFaceGrid();
 	ViewHints_construct();
+	ProblemList_construct();
 	Select_constructIsolate();
 	SelectionSystem_constructFaceCornerSnap();
 	GlobalCommands_insert( "MaximizeViewInViews", makeCallbackF( maximizeViewInViews ), Shortcut( "Alt+W" ) );
@@ -1508,6 +1511,7 @@ void MainWindow_draw(){
 		ModelWindow_draw();
 		EntityInspector_draw();
 		EntityList_draw();
+		ProblemList_draw();
 		FeedbackWindow_draw();
 		SurfaceInspector_draw();
 		LayersWindow_draw();

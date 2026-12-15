@@ -9,6 +9,7 @@
  */
 
 #include "ui.h"
+#include "problemlist.h"
 #include "completion.h"
 
 #include "entityinspectorcore.h"
@@ -920,6 +921,7 @@ void EntityInspector_destroy(){
 }
 
 void EntityInspector_keyValueChanged(){
+	ProblemList_keyValueChanged();
 	g_dirty = true;
 	g_linksDirty = true;
 	UI_requestFrame();

@@ -130,6 +130,9 @@ static void create_view_menu( Menu& bar, const MainMenuStyle& style ){
 	create_menu_item_with_mnemonic( menu, "Layers Browser", "ToggleLayersBrowser" );
 	create_menu_item_with_mnemonic( menu, "&Surface Inspector", "SurfaceInspector" );
 	create_menu_item_with_mnemonic( menu, "Entity List", "ToggleEntityList" );
+	if ( style.problemList ) {
+		create_menu_item_with_mnemonic( menu, "Problems", "ToggleProblemList" );
+	}
 
 	menu->addSeparator();
 	{
