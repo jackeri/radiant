@@ -2021,6 +2021,41 @@ void RadiantSelectionSystem::Scene_TestSelect( Selector& selector, SelectionTest
 }
 
 
+bool Scene_surfaceAt( const View& view, const Vector2& device_point, const Vector2& device_epsilon, Vector3& point, Vector3& normal ){
+	class TestSurfaces : public scene::Graph::Walker
+	{
+		ScenePointSelector& m_selector;
+		SelectionTest& m_test;
+	public:
+		TestSurfaces( ScenePointSelector& selector, SelectionTest& test ) : m_selector( selector ), m_test( test ){
+		}
+		bool pre( const scene::Path& path, scene::Instance& instance ) const override {
+			if( BrushInstance* brush = Instance_getBrush( instance ) )
+				detail::testselect_scene_point__brush( brush, m_selector, m_test );
+			else if( path.size() > 2 ) // patches and models, not the boxes of entities
+				if( SelectionTestable* selectionTestable = Instance_getSelectionTestable( instance ) )
+					selectionTestable->testSelect( m_selector, m_test );
+			return true;
+		}
+	};
+	View scissored( view );
+	ConstructSelectionTest( scissored, SelectionBoxForPoint( device_point, device_epsilon ) );
+	SelectionVolume test( scissored );
+	ScenePointSelector selector;
+	Scene_forEachVisible( GlobalSceneGraph(), scissored, TestSurfaces( selector, test ) );
+	if( !selector.isSelected() )
+		return false;
+	test.BeginMesh( g_matrix4_identity, true );
+	point = vector4_projected( matrix4_transformed_vector4( test.getScreen2world(), Vector4( 0, 0, selector.best().depth(), 1 ) ) );
+	normal = Vector3( 0, 0, 0 );
+	if( selector.face() != nullptr ){ // exactly on its plane: the depth is less precise
+		const Plane3& plane = selector.face()->plane3();
+		point = DoubleVector3( point ) - plane.normal() * plane3_distance_to_point( plane, DoubleVector3( point ) );
+		normal = plane.normal();
+	}
+	return true;
+}
+
 void Scene_Intersect( const View& view, const Vector2& device_point, const Vector2& device_epsilon, Vector3& intersection ){
 	View scissored( view );
 	ConstructSelectionTest( scissored, SelectionBoxForPoint( device_point, device_epsilon ) );

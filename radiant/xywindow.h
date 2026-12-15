@@ -223,6 +223,9 @@ public:
 	void EntityCreate_MouseUp( int x, int y );
 
 	void OnEntityCreate( const char* item );
+	const View& getView() const {
+		return m_view;
+	}
 	VIEWTYPE GetViewType() const {
 		return m_viewType;
 	}
@@ -249,6 +252,9 @@ inline void XYWnd_Update( XYWnd& xywnd ){
 }
 
 void XY_Centralize();
+
+/// the point under the pixel ( x, y ) on the grid, in the middle of the work zone
+void XYWnd_MouseToPoint( XYWnd* xywnd, int x, int y, Vector3& point );
 
 // the 2D view in a UI window: the window gives its input and paints
 void XYWnd_setWindow( XYWnd& xywnd, ViewWindow* window );

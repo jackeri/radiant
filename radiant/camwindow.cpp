@@ -1066,6 +1066,10 @@ void Camera_setAngles( CamWnd& camwnd, const Vector3& angles ){
 	Camera_setAngles( camwnd.getCamera(), angles );
 }
 
+const View& CamWnd_getView( CamWnd& camwnd ){
+	return *camwnd.getCamera().m_view;
+}
+
 const Vector3& Camera_getViewVector( CamWnd& camwnd ){
 	return camwnd.getCamera().vpn;
 }

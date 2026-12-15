@@ -126,6 +126,9 @@ static void create_view_menu( Menu& bar, const MainMenuStyle& style ){
 		create_menu_item_with_mnemonic( menu, "Texture Browser", "ToggleTextures" );
 	}
 	create_menu_item_with_mnemonic( menu, "Model Browser", "ToggleModelBrowser" );
+	if ( style.entityBrowser ) {
+		create_menu_item_with_mnemonic( menu, "Entity Browser", "ToggleEntityBrowser" );
+	}
 	create_menu_item_with_mnemonic( menu, "Entity Inspector", "ToggleEntityInspector" );
 	create_menu_item_with_mnemonic( menu, "Layers Browser", "ToggleLayersBrowser" );
 	create_menu_item_with_mnemonic( menu, "&Surface Inspector", "SurfaceInspector" );

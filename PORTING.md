@@ -436,6 +436,13 @@ Done:
   goldrush). A click selects the object; the fixes (delete, clean up) are one undo step each. The numbers are those
   of the map file and Find Entity/Brush. "Checks" switches kinds off. `target_script_trigger` is left out: its
   target names a trigger in the map's script. A shader without an editor image is not a missing texture.
+- Entity browser (View > Entity Browser, `radiant/imgui/entitybrowser.cpp`, not in Qt): the point entities by group,
+  to drag into the views; the box is shown where it would go. In 3D it touches the surface under the pointer, on
+  the grid along it (`Scene_surfaceAt`); in 2D it goes to the grid point. A double click puts it on the surface in
+  the middle of the 3D view. Pictures: "Boxes" are those the views draw, see-through; "Models" are simple ones
+  made in code (`entityfigures.cpp`), as ETPack names a game model for only 2 of its 93 point entities. Names are
+  matched by their beginning, so other games' `weapon_...` have one too; a class without a model shows its box.
+  Entities made of brushes are not listed.
 - No "not in the ImGui editor yet" placeholders remain (`notYet` deleted). Phase 3 is complete pending
   the user's check of each panel; the Qt code stays until then.
 - Name completion (`radiant/imgui/completion.cpp`, `InputTextCompleted`): the entity inspector's shader and
@@ -572,13 +579,12 @@ Reimplement the behaviour, copy no code (TrenchBroom is GPL version 3 or later).
 commit and is checked against what Radiant has before it is built. A change to the mouse controls is asked first.
 Done: grid on faces, mouse hints, corner snapping, Cmd+scroll selection, isolate, stamping a face,
 duplicating by dragging,
-problem list.
+problem list, entity browser.
 
-1. Entity browser: pictures of the entities to drag into the map, placed on the surface under the pointer.
-2. Draw shapes directly: drag out stairs, arches and hollow cylinders like a box.
-3. Search by property, for example every light brighter than 300.
-4. Sweep tool: a face into an arch, pipe, S-bend or spiral stair, with a preview.
-5. UV editor panel: the selected face shown flat, with its texture to drag, scale and rotate.
+1. Draw shapes directly: drag out stairs, arches and hollow cylinders like a box.
+2. Search by property, for example every light brighter than 300.
+3. Sweep tool: a face into an arch, pipe, S-bend or spiral stair, with a preview.
+4. UV editor panel: the selected face shown flat, with its texture to drag, scale and rotate.
 
 Small, whenever it suits: match the clip plane to a face (double click), replace textures by picking both from
 pictures. Last, by far the largest: linked groups (edit one copy, all change).

@@ -23,6 +23,7 @@
 #include "mainloop.h"
 #include "viewhints.h"
 #include "problemlist.h"
+#include "entitybrowser.h"
 #include "select.h"
 #include "selection.h"
 #include "windowobservers.h"
@@ -360,6 +361,8 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 			ImGui::SetMouseCursor( ImGuiMouseCursor_Hand );
 		drawList.AddImage( ImTextureRef( ImTextureID( m_fbo.texture() ) ), pos, ImVec2( pos.x + size.x, pos.y + size.y ),
 		                                      ImVec2( 0, 1 ), ImVec2( 1, 0 ) ); // GL textures are bottom up
+		if ( m_view.dropOrigin )
+			EntityBrowser_dropTarget( *this, drawList );
 
 		const ImGuiIO& io = ImGui::GetIO();
 		ViewMouseEvent event;
@@ -713,6 +716,8 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 			return clicked;
 		};
 		v.cornerButtonClicked = CamWnd_toggleFlat;
+		v.view = [&cam]() -> const View& { return CamWnd_getView( cam ); };
+		v.dropOrigin = [&cam]( float x, float y, const AABB& bounds ){ return EntityBrowser_originOnSurface( CamWnd_getView( cam ), x / CamWnd_getWidth( cam ), y / CamWnd_getHeight( cam ), bounds ); };
 	}
 
 	const auto newXYWnd = []( ImGuiViewWindow& window, VIEWTYPE type ){
@@ -733,6 +738,12 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 		v.mouseRelease = [&xy]( const ViewMouseEvent& e ){ XYWnd_onMouseRelease( xy, e ); };
 		v.wheel = [&xy]( const ViewWheelEvent& e ){ XYWnd_onWheel( xy, e ); };
 		v.focusIn = [&xy](){ XYWnd_onFocusIn( xy ); };
+		v.view = [&xy]() -> const View& { return xy.getView(); };
+		v.dropOrigin = [&xy]( float x, float y, const AABB& ){
+			Vector3 point;
+			XYWnd_MouseToPoint( &xy, int( x ), int( y ), point );
+			return point;
+		};
 		return xywnd;
 	};
 	m_pXYWnd = newXYWnd( g_xyWindow, XY );
@@ -752,6 +763,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	CamWnd_constructFaceGrid();
 	ViewHints_construct();
 	ProblemList_construct();
+	EntityBrowser_construct();
 	Select_constructIsolate();
 	SelectionSystem_constructFaceCornerSnap();
 	GlobalCommands_insert( "MaximizeViewInViews", makeCallbackF( maximizeViewInViews ), Shortcut( "Alt+W" ) );
@@ -772,6 +784,7 @@ MainFrame::~MainFrame(){
 	AutoSaveTimer_enable( false );
 	Shortcuts_releaseAll();
 
+	EntityBrowser_destroy();
 	TextureWindow_destroy();
 	ModelWindow_destroy();
 	Toolbar_destroy();
@@ -1512,6 +1525,7 @@ void MainWindow_draw(){
 		EntityInspector_draw();
 		EntityList_draw();
 		ProblemList_draw();
+		EntityBrowser_draw();
 		FeedbackWindow_draw();
 		SurfaceInspector_draw();
 		LayersWindow_draw();

@@ -51,4 +51,8 @@ void SelectionSystem_connectTransformsCallbacks( const std::array<Callback<void(
 
 #include "math/vectorfwd.h"
 
+/// \brief The nearest point of a brush, patch or model at \p device_point; false if there is none.
+/// \p normal: of the brush face there, zero for the others.
+bool Scene_surfaceAt( const View& view, const Vector2& device_point, const Vector2& device_epsilon, Vector3& point, Vector3& normal );
+
 void Scene_Intersect( const View& view, const Vector2& device_point, const Vector2& device_epsilon, Vector3& intersection );

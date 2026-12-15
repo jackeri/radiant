@@ -10,6 +10,7 @@
 #include "viewinput.h"
 #include "viewfbo.h"
 #include "string/string.h"
+#include "math/aabb.h"
 
 #include <functional>
 
@@ -31,6 +32,8 @@ struct ViewCallbacks
 	std::function<void()> focusIn;
 	std::function<bool()> cornerButton; ///< draws a button in the top right corner; true: clicked
 	std::function<void()> cornerButtonClicked;
+	std::function<const class View&()> view;                        ///< entities can be dropped (entitybrowser.cpp)
+	std::function<Vector3( float, float, const AABB& )> dropOrigin; ///< origin of an entity with these bounds dropped at the pixel
 	// unset functions are not called
 };
 

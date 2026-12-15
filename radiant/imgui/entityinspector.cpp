@@ -10,6 +10,7 @@
 
 #include "ui.h"
 #include "problemlist.h"
+#include "entitybrowser.h"
 #include "completion.h"
 
 #include "entityinspectorcore.h"
@@ -914,9 +915,11 @@ public:
 void EntityInspector_construct(){
 	GlobalPreferenceSystem().registerPreference( "ImGuiEntityInspectorFolded", IntImportStringCaller( g_folded ), IntExportStringCaller( g_folded ) );
 	GlobalEntityClassManager().attach( g_entityClassObserver );
+	EntityBrowser_attachClasses();
 }
 
 void EntityInspector_destroy(){
+	EntityBrowser_detachClasses();
 	GlobalEntityClassManager().detach( g_entityClassObserver );
 }
 
