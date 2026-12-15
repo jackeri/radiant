@@ -369,6 +369,7 @@ class ResizeTranslatable : public Translatable
 class DragManipulatorImpl final : public DragManipulator
 {
 	ResizeTranslatable m_resize;
+	FaceCornerSnap m_cornerSnap;
 	TranslateFree m_freeResize;
 	TranslateAxis2 m_axisResize;
 	TranslateFreeXY_Z m_freeDragXY_Z;
@@ -381,7 +382,7 @@ class DragManipulatorImpl final : public DragManipulator
 	bool m_extrudeFaces;
 public:
 	DragManipulatorImpl( Translatable& translatable, AllTransformable& transformable ) :
-		m_resize(), m_freeResize( m_resize ), m_axisResize( m_resize ), m_freeDragXY_Z( translatable, transformable ), m_renderCircle( 2 << 3 ){
+		m_resize(), m_freeResize( m_resize, &m_cornerSnap ), m_axisResize( m_resize, m_cornerSnap ), m_freeDragXY_Z( translatable, transformable ), m_renderCircle( 2 << 3 ){
 		setSelected( false );
 		draw_circle( m_renderCircle.m_vertices.size() >> 3, 5, m_renderCircle.m_vertices.data(), RemapXYZ() );
 	}
@@ -460,6 +461,8 @@ public:
 			for ( SelectableSortedSet::value_type& value : selector )
 				value.second->setSelected( true );
 			g_bTmpComponentMode = m_selected | m_selected2;
+			if( g_bTmpComponentMode )
+				m_cornerSnap.gatherSelected();
 		}
 		else if( GlobalSelectionSystem().Mode() == SelectionSystem::ePrimitive && g_3DCreateBrushes && g_modifiers == c_modifierNone ){
 			m_newBrush = true;

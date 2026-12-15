@@ -23,6 +23,7 @@
 
 #include "selection_.h"
 #include "grid.h"
+#include "selection_facesnap.h"
 
 /// \brief snaps changed axes of \p move so that \p bounds stick to closest grid lines.
 inline void aabb_snap_translation( Vector3& move, const AABB& bounds ){
@@ -85,10 +86,11 @@ class TranslateAxis2 : public Manipulatable
 	Plane3 m_planeZ;
 	Vector3 m_startZ;
 	Translatable& m_translatable;
+	const FaceCornerSnap& m_cornerSnap;
 	AABB m_bounds;
 public:
-	TranslateAxis2( Translatable& translatable )
-		: m_translatable( translatable ){
+	TranslateAxis2( Translatable& translatable, const FaceCornerSnap& cornerSnap )
+		: m_translatable( translatable ), m_cornerSnap( cornerSnap ){
 	}
 	void Construct( const Matrix4& device2manip, const DeviceVector device_point, const AABB& bounds, const Vector3& transform_origin ) override {
 		m_axisZ = vector3_max_abs_component_index( m_planeSelected.normal() );
@@ -109,7 +111,7 @@ public:
 		if( g_modifiers.ctrl() )
 			aabb_snap_translation( current, m_bounds );
 		else
-			vector3_snap( current, GetSnapGridSize() );
+			current = m_cornerSnap.snapped( current );
 
 		m_translatable.translate( current );
 	}
@@ -123,10 +125,11 @@ class TranslateFree : public Manipulatable
 {
 	Vector3 m_start;
 	Translatable& m_translatable;
+	const FaceCornerSnap* m_cornerSnap; ///< set when dragging faces
 	AABB m_bounds;
 public:
-	TranslateFree( Translatable& translatable )
-		: m_translatable( translatable ){
+	TranslateFree( Translatable& translatable, const FaceCornerSnap* cornerSnap = nullptr )
+		: m_translatable( translatable ), m_cornerSnap( cornerSnap ){
 	}
 	void Construct( const Matrix4& device2manip, const DeviceVector device_point, const AABB& bounds, const Vector3& transform_origin ) override {
 		m_start = point_on_plane( device2manip, device_point );
@@ -143,6 +146,8 @@ public:
 
 		if( g_modifiers.ctrl() ) // snap aabb
 			aabb_snap_translation( current, m_bounds );
+		else if( m_cornerSnap != nullptr )
+			current = m_cornerSnap->snapped( current );
 		else
 			vector3_snap( current, GetSnapGridSize() );
 

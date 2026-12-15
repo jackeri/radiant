@@ -399,6 +399,11 @@ Done:
   views only: the largest rectangle of the dock space without docked panels, computed every frame. Floating
   panels stay in front. In the Split layout, where Next view (Ctrl+Tab) centers, it changes to the next 2D view
   while one is maximized. Each of the two commands changes to its way when a view is maximized the other way.
+- Corner snapping of dragged faces (`radiant/selection_facesnap.h`, Preferences > Selection > "Snap corners of
+  dragged faces to the grid", on by default; not in Qt): dragging brush faces (Option+drag in 3D, dragging beside
+  the selection) also stops where a corner gets every coordinate that changes on the grid; upstream snaps only the
+  distance, so a face off the grid stays off it. Not for patches, extruding (Option+Cmd+drag), or corners where
+  more than three faces meet. Cmd still snaps the bounds.
 - Mouse hints (`radiant/imgui/viewhints.cpp`, View > Show > Show Mouse Hints, on by default; not in Qt): a strip
   at the bottom of the view under the pointer tells what the mouse does there, by view, tool, selection and
   modifiers held, and during a drag what the modifiers do to it. The texts are written by hand: change them with

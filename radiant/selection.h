@@ -39,6 +39,9 @@ public:
 
 SelectionSystemWindowObserver* NewWindowObserver();
 
+/// \brief Snapping of the corners of dragged faces to the grid, on by default, and its preference; without it only the distance is snapped.
+void SelectionSystem_constructFaceCornerSnap();
+
 void SelectionSystem_connectTransformsCallbacks( const std::array<Callback<void(const char*)>, 4>& callbacks );
 
 #include "math/vectorfwd.h"

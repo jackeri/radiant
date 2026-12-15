@@ -2310,10 +2310,19 @@ void RadiantSelectionSystem::renderSolid( Renderer& renderer, const VolumeTest& 
 #include "preferencesystem.h"
 #include "preferences.h"
 
+static bool s_faceCornerSnapConstructed = false;
+
+void SelectionSystem_constructFaceCornerSnap(){
+	g_snapFaceCorners = s_faceCornerSnapConstructed = true;
+	GlobalPreferenceSystem().registerPreference( "SnapFaceCorners", BoolImportStringCaller( g_snapFaceCorners ), BoolExportStringCaller( g_snapFaceCorners ) );
+}
+
 void SelectionSystem_constructPreferences( PreferencesPage& page ){
 	page.appendSpinner( "Selector size (pixels)", g_SELECT_EPSILON, 2, 64 );
 	page.appendCheckBox( "", "Prefer point entities in 2D", getSelectionSystem().m_bPreferPointEntsIn2D );
 	page.appendCheckBox( "", "Create brushes in 3D", g_3DCreateBrushes );
+	if( s_faceCornerSnapConstructed )
+		page.appendCheckBox( "", "Snap corners of dragged faces to the grid", g_snapFaceCorners );
 	{
 		const char* styles[] = { "XY plane + Z with Alt", "View plane + Forward with Alt", };
 		page.appendCombo(
