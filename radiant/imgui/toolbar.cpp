@@ -272,15 +272,16 @@ bool drawItem( const Item* item, float iconSize, int pixels, const ImVec2& butto
 	const ImGuiStyle& style = ImGui::GetStyle();
 	const bool checked = item->kind == Kind::toggle ? MenuTree_toggleState( item->command.c_str() )
 	                   : item->kind == Kind::pluginToggle && item->checked;
-	if ( checked )
-		ImGui::PushStyleColor( ImGuiCol_Button, style.Colors[ImGuiCol_ButtonActive] );
+	const bool coloured = checked || Theme_flatToolbars();
+	if ( coloured )
+		ImGui::PushStyleColor( ImGuiCol_Button, checked ? style.Colors[ImGuiCol_ButtonActive] : ImVec4( 0, 0, 0, 0 ) );
 	bool clicked;
 	if ( const GLuint texture = Icon_texture( item->icon.c_str(), pixels ) )
 		clicked = ImGui::ImageButton( item->command.c_str(), ImTextureRef( ImTextureID( texture ) ), ImVec2( iconSize, iconSize ) );
 	else // no icon: the command's first letters
 		clicked = ImGui::Button( StringStream<64>( StringRange( item->command.c_str(), std::min<std::size_t>( 3, string_length( item->command.c_str() ) ) ),
 		                                           "##", item->command.c_str() ), buttonSize );
-	if ( checked )
+	if ( coloured )
 		ImGui::PopStyleColor();
 	if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
 		ImGui::SetTooltip( "%s", tooltip( *item ).c_str() );

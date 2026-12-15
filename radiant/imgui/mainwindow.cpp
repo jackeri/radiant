@@ -1087,7 +1087,7 @@ static void StatusBar_draw(){
 			const float iconSize = std::round( ImGui::GetFontSize() );
 			const float countWidth = ImGui::CalcTextSize( "99999" ).x;
 			const float countsWidth = 3 * ( iconSize + style.ItemInnerSpacing.x + countWidth ) + 2 * style.ItemSpacing.x;
-			const float gridWidth = ImGui::CalcTextSize( g_statusText[c_status_grid].c_str() ).x;
+			const float gridWidth = ImGui::CalcTextSize( g_statusText[c_status_grid].c_str() ).x + 1; // rounding must not cut it
 			const float left = ImGui::GetCursorScreenPos().x;
 			const float right = ImGui::GetWindowPos().x + ImGui::GetWindowWidth() - style.WindowPadding.x;
 			const float stretch = std::max( 0.f, ( right - left - countsWidth - gridWidth - 4 * gap ) / 3 );

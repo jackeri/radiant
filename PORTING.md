@@ -434,9 +434,10 @@ directly through it if a dialog needs more.
   between the toolbar and the status bar, wrapping onto more columns in a short window; right click
   elsewhere on it: the buttons to show (one menu for all the toolbars, as Qt's). Not movable (Qt's
   toolbars are).
-- GUI themes (`radiant/imgui/theme.cpp`, Misc > Theming > GUI Theme): ImGui's Dark (default), Light and
+- GUI themes (`radiant/imgui/theme.cpp`, Misc > Theming > GUI Theme): "Radiant" (default: graphite,
+  blue for what is active, amber for highlights, rounded, flat toolbar buttons) and ImGui's Dark, Light and
   Classic styles, kept in the preference `ImGuiTheme` (not Qt's `GUITheme`: Qt's seven themes are style
-  sheets). `Menu::addCallback` gained a check state for the menu's radio items.
+  sheets). Its value 0, once Dark, is the new default, so profiles that kept the old default get it. `Menu::addCallback` gained a check state for the menu's radio items.
 - Application name: "Radiant" (`UI_appName`). macOS: the bundle's name (`Radiant.app`, `CFBundleName`,
   executable `Contents/MacOS/Radiant`), shown in the menu bar, Dock and Finder; the window title is the
   map. Windows and Linux: the window title is "Radiant - <map>" (Qt: the map), which the taskbar shows;

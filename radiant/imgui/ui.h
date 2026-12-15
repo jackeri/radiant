@@ -121,6 +121,8 @@ bool UI_icon( const char* icon, float size );
 void Theme_apply();
 /// the theme uses the icons for light backgrounds
 bool Theme_lightIcons();
+/// the toolbars' buttons have a background only when switched on or under the pointer
+bool Theme_flatToolbars();
 
 // shortcuts.cpp
 /// runs the shortcuts and key events of the keys pressed and released in this frame
