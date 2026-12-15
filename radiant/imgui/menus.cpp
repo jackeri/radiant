@@ -93,6 +93,7 @@ void MainMenu_create(){
 	style.maximizeInViews = true;
 	style.isolate = true;
 	style.problemList = true;
+	style.search = true;
 	style.entityBrowser = true;
 	style.shapes = true;
 	style.entityModels = true;

@@ -10,6 +10,7 @@
 
 #include "ui.h"
 #include "problemlist.h"
+#include "search.h"
 #include "entitybrowser.h"
 #include "completion.h"
 
@@ -925,6 +926,7 @@ void EntityInspector_destroy(){
 
 void EntityInspector_keyValueChanged(){
 	ProblemList_keyValueChanged();
+	Search_keyValueChanged();
 	g_dirty = true;
 	g_linksDirty = true;
 	UI_requestFrame();

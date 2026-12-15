@@ -9,6 +9,7 @@
  */
 
 #include "problemlist.h"
+#include "scenenodes.h"
 #include "ui.h"
 
 #include "brush.h"
@@ -172,40 +173,6 @@ std::string entityKey( const Entity& entity ){
 	for ( const auto& [key, value] : keys.m_keys )
 		text += '\n' + key + '\t' + value;
 	return text;
-}
-
-/// the instances of the entities and primitives, in the order of the map file
-std::vector<scene::Instance*> instancesInOrder(){
-	class Order : public scene::Traversable::Walker
-	{
-	public:
-		mutable std::unordered_map<const scene::Node*, std::size_t> m_order;
-		bool pre( scene::Node& node ) const override {
-			m_order.emplace( &node, m_order.size() );
-			return Node_getEntity( node ) != nullptr;
-		}
-	} order;
-	class Collect : public scene::Graph::Walker
-	{
-	public:
-		const Order& m_order;
-		mutable std::vector<std::pair<std::size_t, scene::Instance*>> m_instances;
-		Collect( const Order& order ) : m_order( order ){
-		}
-		bool pre( const scene::Path& path, scene::Instance& instance ) const override {
-			if ( path.size() > 1 )
-				if ( const auto i = m_order.m_order.find( path.top().get_pointer() ); i != m_order.m_order.end() )
-					m_instances.emplace_back( i->second, &instance );
-			return path.size() < 3;
-		}
-	} collect( order );
-	Node_getTraversable( GlobalSceneGraph().root() )->traverse( order );
-	GlobalSceneGraph().traverse( collect );
-	std::sort( collect.m_instances.begin(), collect.m_instances.end() );
-	std::vector<scene::Instance*> instances;
-	for ( const auto& [index, instance] : collect.m_instances )
-		instances.push_back( instance );
-	return instances;
 }
 
 /// equal for objects that are copies of each other
@@ -405,39 +372,6 @@ const Problem* current( const Problem& problem ){
 }
 
 // ---- selecting and fixing ------------------------------------------------------------------------------
-
-bool Node_hasPrimitives( scene::Node& node ){
-	const scene::Traversable* traversable = Node_getTraversable( node );
-	return traversable != nullptr && !traversable->empty();
-}
-
-template<typename Functor>
-void forEachInstance( const std::set<const scene::Node*>& nodes, const Functor& functor ){
-	class Walker : public scene::Graph::Walker
-	{
-		const std::set<const scene::Node*>& m_nodes;
-		const Functor& m_functor;
-	public:
-		Walker( const std::set<const scene::Node*>& nodes, const Functor& functor ) : m_nodes( nodes ), m_functor( functor ){
-		}
-		bool pre( const scene::Path& path, scene::Instance& instance ) const override {
-			if ( m_nodes.count( path.top().get_pointer() ) != 0 )
-				m_functor( path, instance );
-			return path.size() < 3;
-		}
-	};
-	GlobalSceneGraph().traverse( Walker( nodes, functor ) );
-}
-
-void selectNodes( const std::set<const scene::Node*>& nodes ){
-	GlobalSelectionSystem().setSelectedAll( false );
-	forEachInstance( nodes, []( const scene::Path& path, scene::Instance& instance ){
-		if ( Node_getEntity( path.top() ) != nullptr && Node_hasPrimitives( path.top() ) )
-			Entity_setSelected( instance, true ); // the brushes of a brush entity
-		else
-			Instance_setSelected( instance, true );
-	} );
-}
 
 void select( const Problem& clicked ){
 	const Problem* problem = current( clicked );

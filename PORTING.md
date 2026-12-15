@@ -455,6 +455,16 @@ Done:
   changes it from there. Stairs climb the way they are dragged, unless a direction is set. Corners are on whole units
   (exact only where a shape is too small for that). Changing a setting makes the last shape again while it is selected
   and unchanged. After a redo the new brushes are not selected, as for a box.
+- Search by property (Edit > Search Entities, `radiant/imgui/search.cpp`, not in Qt): the entities that meet all of some
+  conditions (is, contains, is similar to, more than, less than, is set and their opposites; no property: any), in a table sorted by a
+  click on a column. The arrows list the properties and values in the map with their counts. A click selects and shows
+  the entity, Cmd+click adds it, "Select all" takes all but the hidden ones. It follows typing and changes of the map
+  (4 ms on goldrush). A key the entity does not have counts with the class's default; for `light` that is 300, which
+  the class only describes in words. "More than" and "less than" need single numbers, so not `origin`. The problem list
+  shares `scenenodes.cpp`. The box above the conditions takes whatever is remembered and looks in all properties and their
+  names, best matches first: each word may have one typing mistake from 4 letters, two from 6, three from 10; numbers may
+  be 10 % off (of a vector's largest part for each part). If no entity has all
+  words, those with the most are listed. 10 to 20 ms on goldrush.
 - No "not in the ImGui editor yet" placeholders remain (`notYet` deleted). Phase 3 is complete pending
   the user's check of each panel; the Qt code stays until then.
 - Name completion (`radiant/imgui/completion.cpp`, `InputTextCompleted`): the entity inspector's shader and
@@ -591,11 +601,10 @@ Reimplement the behaviour, copy no code (TrenchBroom is GPL version 3 or later).
 commit and is checked against what Radiant has before it is built. A change to the mouse controls is asked first.
 Done: grid on faces, mouse hints, corner snapping, Cmd+scroll selection, isolate, stamping a face,
 duplicating by dragging,
-problem list, entity browser, drawing shapes directly.
+problem list, entity browser, drawing shapes directly, search by property.
 
-1. Search by property, for example every light brighter than 300.
-2. Sweep tool: a face into an arch, pipe, S-bend or spiral stair, with a preview.
-3. UV editor panel: the selected face shown flat, with its texture to drag, scale and rotate.
+1. Sweep tool: a face into an arch, pipe, S-bend or spiral stair, with a preview.
+2. UV editor panel: the selected face shown flat, with its texture to drag, scale and rotate.
 
 Small, whenever it suits: match the clip plane to a face (double click), replace textures by picking both from
 pictures. Last, by far the largest: linked groups (edit one copy, all change).

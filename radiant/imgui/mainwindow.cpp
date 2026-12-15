@@ -23,6 +23,7 @@
 #include "mainloop.h"
 #include "viewhints.h"
 #include "problemlist.h"
+#include "search.h"
 #include "entitybrowser.h"
 #include "entityfigures.h"
 #include "shapes.h"
@@ -686,6 +687,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	// the entity module calls its key changed function on every key change (unset: crash)
 	EntityInspector_create();
 	ProblemList_create();
+	Search_create();
 	SurfaceInspector_create();
 
 	m_pCamWnd = CamWnd_new();
@@ -765,6 +767,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	CamWnd_constructFaceGrid();
 	ViewHints_construct();
 	ProblemList_construct();
+	Search_construct();
 	EntityBrowser_construct();
 	EntityFigures_construct();
 	Shapes_construct();
@@ -1529,6 +1532,7 @@ void MainWindow_draw(){
 		EntityInspector_draw();
 		EntityList_draw();
 		ProblemList_draw();
+		Search_draw();
 		EntityBrowser_draw();
 		Shapes_draw();
 		FeedbackWindow_draw();

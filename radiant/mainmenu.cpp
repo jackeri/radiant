@@ -92,6 +92,8 @@ static void create_edit_menu( Menu& bar, const MainMenuStyle& style ){
 
 	menu->addSeparator();
 
+	if ( style.search )
+		create_menu_item_with_mnemonic( menu, "Search Entities...", "SearchEntities" );
 	create_menu_item_with_mnemonic( menu, "Select All Of Type", "SelectAllOfType" );
 	create_menu_item_with_mnemonic( menu, "Select Textured", "SelectTextured" );
 	create_menu_item_with_mnemonic( menu, "&Expand Selection To Primitives", "ExpandSelectionToPrimitives" );
