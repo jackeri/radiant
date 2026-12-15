@@ -27,6 +27,7 @@
 #include "entitybrowser.h"
 #include "entityfigures.h"
 #include "shapes.h"
+#include "sweep.h"
 #include "select.h"
 #include "selection.h"
 #include "windowobservers.h"
@@ -688,6 +689,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	EntityInspector_create();
 	ProblemList_create();
 	Search_create();
+	Sweep_create();
 	SurfaceInspector_create();
 
 	m_pCamWnd = CamWnd_new();
@@ -771,6 +773,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	EntityBrowser_construct();
 	EntityFigures_construct();
 	Shapes_construct();
+	Sweep_construct();
 	Select_constructIsolate();
 	SelectionSystem_constructFaceCornerSnap();
 	GlobalCommands_insert( "MaximizeViewInViews", makeCallbackF( maximizeViewInViews ), Shortcut( "Alt+W" ) );
@@ -788,6 +791,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 }
 
 MainFrame::~MainFrame(){
+	Sweep_destroy();
 	AutoSaveTimer_enable( false );
 	Shortcuts_releaseAll();
 
@@ -1535,6 +1539,7 @@ void MainWindow_draw(){
 		Search_draw();
 		EntityBrowser_draw();
 		Shapes_draw();
+		Sweep_draw();
 		FeedbackWindow_draw();
 		SurfaceInspector_draw();
 		LayersWindow_draw();

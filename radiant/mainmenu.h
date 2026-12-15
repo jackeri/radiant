@@ -19,6 +19,7 @@ struct MainMenuStyle
 	bool mouseHints = false; ///< Show mouse hints
 	bool entityModels = false; ///< Show entity models, show see-through boxes
 	bool shapes = false; ///< Shapes; Brush > Draw Shape
+	bool sweep = false;       ///< Brush > Sweep Faces
 	bool entityBrowser = false; ///< Entity Browser
 	bool search = false;      ///< Search Entities
 	bool problemList = false; ///< Problems

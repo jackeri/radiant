@@ -465,6 +465,13 @@ Done:
   names, best matches first: each word may have one typing mistake from 4 letters, two from 6, three from 10; numbers may
   be 10 % off (of a vector's largest part for each part). If no entity has all
   words, those with the most are listed. 10 to 20 ms on goldrush.
+- Sweep tool (Brush > Sweep Faces, `radiant/imgui/sweep.cpp`, not in Qt): the selected faces in one plane carried on
+  around a bend (arch, pipe), an S-bend or a spiral stair, as one undo step. The views show the outlines while the
+  window is shown. The axis lies in the plane of the faces, so all sides are flat and each piece is a convex brush; a
+  smooth spiral ramp would have twisted sides, so the spiral has steps only. Corners are exact, not rounded: whole units
+  at right angles, fractions between. The sides continue the textures of the source brush; a texture both rotated and
+  stretched unequally does not meet exactly, as the classic texture format cannot hold it. New brushes go to the
+  source's entity and keep detail.
 - No "not in the ImGui editor yet" placeholders remain (`notYet` deleted). Phase 3 is complete pending
   the user's check of each panel; the Qt code stays until then.
 - Name completion (`radiant/imgui/completion.cpp`, `InputTextCompleted`): the entity inspector's shader and
@@ -601,10 +608,9 @@ Reimplement the behaviour, copy no code (TrenchBroom is GPL version 3 or later).
 commit and is checked against what Radiant has before it is built. A change to the mouse controls is asked first.
 Done: grid on faces, mouse hints, corner snapping, Cmd+scroll selection, isolate, stamping a face,
 duplicating by dragging,
-problem list, entity browser, drawing shapes directly, search by property.
+problem list, entity browser, drawing shapes directly, search by property, sweep tool.
 
-1. Sweep tool: a face into an arch, pipe, S-bend or spiral stair, with a preview.
-2. UV editor panel: the selected face shown flat, with its texture to drag, scale and rotate.
+1. UV editor panel: the selected face shown flat, with its texture to drag, scale and rotate.
 
 Small, whenever it suits: match the clip plane to a face (double click), replace textures by picking both from
 pictures. Last, by far the largest: linked groups (edit one copy, all change).

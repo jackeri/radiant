@@ -377,6 +377,8 @@ static void create_brush_menu( Menu& bar, const MainMenuStyle& style ){
 		create_check_menu_item_with_mnemonic( submenu, "Arch", "DrawShapeArch" );
 		create_check_menu_item_with_mnemonic( submenu, "Cylinder", "DrawShapeCylinder" );
 		create_check_menu_item_with_mnemonic( submenu, "Hollow Cylinder", "DrawShapeHollowCylinder" );
+		if ( style.sweep )
+			create_menu_item_with_mnemonic( menu, "Sweep Faces...", "ToggleSweep" );
 		menu->addSeparator();
 	}
 
