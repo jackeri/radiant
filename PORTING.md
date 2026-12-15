@@ -434,14 +434,23 @@ Done:
   keys are no groups and work as before. The Qt editor keeps the keys but does not act on them. Groups
   of entities only are empty func_groups, which `mapq3` writes when they have `_tb_type`.
 - Linked groups (`radiant/linkedgroups.cpp`, not in Qt): Edit > Group > Make Linked Copy (Cmd+Option+D) copies the
-  selected groups; from then on a change to the brushes or patches of one is made in all its copies, in the same undo
-  step. Moving, turning, mirroring or scaling a closed copy as a whole changes only its placement; duplicated and
-  pasted copies stay linked, and pasted ones get the present contents. Select Linked Copies, Unlink. Keys:
+  selected groups; from then on a change to the brushes, patches or entities of one is made in all its copies, in the
+  same undo step. Moving, turning, mirroring or scaling a closed copy as a whole changes only its placement; duplicated
+  and pasted copies stay linked, and pasted ones get the present contents. Select Linked Copies, Unlink. Keys:
   `_tb_linked_group_id` and `_tb_transformation` (TrenchBroom's). Contents are copied with the texture lock, whatever
   its setting; parts that did not change are left alone, or rounding errors would add up in turned copies. If copies are
-  changed in different ways in one command, the open one or else the first wins. Only groups without entities and
-  groups in them: one that gets an entity is unlinked, with a message in the console. A copy that is emptied is
-  deleted, the others stay. Axial texture projection cannot hold every turned and then scaled texture.
+  changed in different ways in one command, the open one or else the first wins. A copy that is emptied is deleted, the
+  others stay. Axial texture projection cannot hold every turned and then scaled texture.
+  - Entities: each copy has its own `targetname`s (TrenchBroom leaves them the same), and `target`, `targetN` and
+    `killtarget` follow if they name an entity of the group; those to the outside stay. So has a
+    `team` that only the copies use, or double doors would open together in all of them; one that something else uses
+    too is shared (for games where `team` is a fixed value, this has to be reconsidered). Other keys that refer to
+    names (`scriptname`, `track`) are the same in all copies. Of a changed entity only the keys that changed are copied.
+  - Counterparts are found by class and place, as the order of the entities in a map means nothing.
+  - Turning or mirroring a closed copy also turns the `angle` of its doors and other brush entities, which Radiant does
+    not do elsewhere. Mirrored models that are not turned by a multiple of 90 degrees come out wrong, as in Radiant.
+  - Groups in a linked group are not copied: a copy that gets one is unlinked, with a message in the console. Nor are
+    entities in Doom 3 maps. `_tb_protected_properties` is kept but has no effect.
 - Clipper: a double click on a brush face in the 3D view sets the three points to corners of that face
   (`ClipManipulator::matchFace`, Preferences > Clipper > "DoubleClick on a face in 3D sets the plane to it", on by
   default; not in Qt). Only when its first click placed point 1: upstream (and the preference off) then merges the
@@ -647,10 +656,9 @@ commit and is checked against what Radiant has before it is built. A change to t
 Done: grid on faces, mouse hints, corner snapping, Cmd+scroll selection, isolate, stamping a face,
 duplicating by dragging,
 problem list, entity browser, drawing shapes directly, search by property, sweep tool, UV editor, replacing
-textures by pictures, matching the clip plane to a face, plain groups.
+textures by pictures, matching the clip plane to a face, groups, linked groups.
 
-Last: linked copies of groups with entities, each with its own `targetname`s. Linked groups of brushes and patches are
-done.
+Last: groups in linked groups.
 
 ### MCP server: an AI agent helps build maps
 

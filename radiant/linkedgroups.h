@@ -4,8 +4,10 @@
 ///
 /// They have the same "_tb_linked_group_id"; "_tb_transformation" is where each one has been moved, turned or scaled to
 /// (both keys are TrenchBroom's). Moving a closed group as a whole changes only its transformation; any other
-/// change to its brushes and patches is made in the others too, at the end of the same undo step.
-/// Entities in linked groups are not copied: linked copies can only be made of groups without any.
+/// change to its brushes, patches and entities is made in the others too, at the end of the same undo step.
+/// The entities of each copy have names of their own, and target those in the same copy;
+/// so it is with a "team" that nothing but the copies uses.
+/// Groups in linked groups are not copied: linked copies can only be made of groups without any.
 
 #include <cstddef>
 
