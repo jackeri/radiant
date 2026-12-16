@@ -313,11 +313,21 @@ if(RADIANT_Q3MAP2)
 	set(q3map2_copy COMMAND ${CMAKE_COMMAND} -E copy_if_different ${RADIANT_Q3MAP2} ${RADIANT_OUT}/q3map2.${CMAKE_SYSTEM_PROCESSOR})
 endif()
 
+# The manual (Help > Manual) is written in Markdown: HTML pages are made from it in the copy.
+set(docs_html "")
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+	set(docs_html COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/docs/tools/build_docs.py ${RADIANT_OUT}/docs)
+else()
+	message(STATUS "Python 3 not found: the manual stays Markdown")
+endif()
+
 # Copy the editor's data files next to the binaries so build/install/ runs as is.
 add_custom_target(radiant_data ALL
 	COMMAND ${CMAKE_COMMAND} -E make_directory ${RADIANT_OUT}/gamepacks/games
 	COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/setup/data/tools ${RADIANT_OUT}
 	COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/docs ${RADIANT_OUT}/docs
+	${docs_html}
 	# Game packs fetched into games/ (PACKFILTER=ETPack BATCH=1 sh download-gamepacks.sh).
 	COMMAND sh install-gamepacks.sh ${RADIANT_OUT}/gamepacks
 	${q3map2_copy}

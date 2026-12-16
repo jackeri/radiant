@@ -36,6 +36,9 @@
 #include "build.h"
 #include "watchbsp.h"
 #include "uidialogs.h"
+#include "os/file.h"
+#include "os/path.h"
+#include "map.h"
 
 #include "mainloop.h"
 
@@ -278,6 +281,9 @@ CopiedString constructEngineArgs(){
 				string << " +set nextmap \"spdevmap %mapname%\"";
 		}
 		else{
+			if ( g_pGameDescription->mGameType == "et" ) // the folders the editor and the compiler use
+				string << " +set fs_basepath " << Quoted( EnginePath_get() )
+				       << " +set fs_homepath " << Quoted( g_qeglobals.m_userEnginePath );
 			string << " +devmap %mapname%";
 		}
 	}
@@ -297,7 +303,24 @@ constexpr const char* MP_ENGINE_ATTRIBUTE = "mp_engine_macos";
 #error "unsupported platform"
 #endif
 
-static DefaultableString g_engineExecutable( []()->CopiedString{ return g_pGameDescription->getKeyValue( ENGINE_ATTRIBUTE ); } ); // optional: set in preferences if the gamepack has none
+/// the game description names the game of 2003: for ET take ET:Legacy, if it is in the engine path
+static CopiedString defaultEngineExecutable(){
+	if ( g_pGameDescription->mGameType == "et" ) {
+#if defined( __APPLE__ )
+		constexpr const char* names[] = { "ET Legacy.app/Contents/MacOS/ET Legacy" };
+#elif defined( WIN32 )
+		constexpr const char* names[] = { "etl.exe", "etl.x86_64.exe" };
+#else
+		constexpr const char* names[] = { "etl", "etl.x86_64", "etl.i386" };
+#endif
+		for ( const char* name : names )
+			if ( file_exists( StringStream( EnginePath_get(), name ) ) )
+				return name;
+	}
+	return g_pGameDescription->getKeyValue( ENGINE_ATTRIBUTE );
+}
+
+static DefaultableString g_engineExecutable( defaultEngineExecutable ); // optional: set in preferences if the gamepack has none
 static DefaultableString g_engineExecutableMP( []()->CopiedString{ return g_pGameDescription->getKeyValue( MP_ENGINE_ATTRIBUTE ); } );
 
 static DefaultableString g_engineArgs( constructEngineArgs<false> );
@@ -373,6 +396,17 @@ void BuildMonitor_Run( std::vector<CopiedString>& commands, const char* mapName 
 }
 
 
+/// the game finds a map only in <home or engine path>/<game>/maps/
+static bool mapIsInGameFolder(){
+	const char* map = Map_Name( g_map );
+	for ( const char* root : { g_qeglobals.m_userEnginePath.c_str(), EnginePath_get() } )
+		for ( const char* game : { gamename_get(), basegame_get() } )
+			if ( path_equal_n( map, StringStream( root, game, "/maps/" ), string_length( StringStream( root, game, "/maps/" ) ) ) )
+				return true;
+	return false;
+}
+
+/// empty: no engine to run, the user was told
 static StringOutputStream runEngineCmd( const char *bspName ){
 	// this is game dependant
 	const auto [exe, args] = [](){
@@ -383,7 +417,18 @@ static StringOutputStream runEngineCmd( const char *bspName ){
 		return std::pair( g_engineExecutable.string(), g_engineArgs.string() );
 	}();
 
-	auto cmd = StringStream( '"', EnginePath_get(), exe, '"', ' ' );
+	const auto path = StringStream( path_is_absolute( exe.c_str() ) ? "" : EnginePath_get(), exe );
+	if ( exe.empty() || !file_exists( path ) ) {
+		const auto msg = StringStream( "The map was compiled, but the game was not found:\n", exe.empty() ? "no engine is set" : path.c_str(),
+		                               "\n\nSet it in Preferences > Build > Engine to Run, a path in the engine path or a full one." );
+		globalErrorStream() << msg << '\n';
+		ui_messageBox( msg, "Run engine", EMessageBoxType::Error );
+		return StringOutputStream( 1 );
+	}
+	if ( !mapIsInGameFolder() )
+		globalWarningStream() << "The game may not find this map: it looks in " << g_qeglobals.m_userGamePath << "maps/\n";
+
+	auto cmd = StringStream( Quoted( path ), ' ' );
 	{ // substitute "%mapname%"
 		const char *a = args.c_str();
 		while( const char *map = strstr( a, "%mapname%" ) ){
@@ -689,7 +734,8 @@ void CWatchBSP::DoEBeginStep(){
 	if( m_iCurrentStep == m_commands.size() ){ // finita
 		finish( BuildResult::finished );
 		if( g_WatchBSP_RunQuake )
-			runEngine( runEngineCmd( m_sBSPName.c_str() ).c_str() );
+			if ( auto cmd = runEngineCmd( m_sBSPName.c_str() ); !cmd.empty() )
+				runEngine( cmd.c_str() );
 		return;
 	} // monitoring off or unmonitored command
 	else if( !g_WatchBSP_Enabled || strstr( m_commands[ m_iCurrentStep ].c_str(), RADIANT_MONITOR_ADDRESS ) == nullptr ){
@@ -697,7 +743,8 @@ void CWatchBSP::DoEBeginStep(){
 #ifdef WIN32 // vanilla quake3.exe, ioquake3.x86_64.exe are sensitive to CWD, set it
 			m_commands.emplace_back( StringStream( "cd /D ", Quoted( EnginePath_get() ) ) );
 #endif
-			m_commands.emplace_back( runEngineCmd( m_sBSPName.c_str() ) );
+			if ( const auto cmd = runEngineCmd( m_sBSPName.c_str() ); !cmd.empty() )
+				m_commands.emplace_back( cmd );
 		}
 		m_commands.erase( m_commands.cbegin(), m_commands.cbegin() + m_iCurrentStep );
 		m_building = false; // the rest runs as a script, not followed

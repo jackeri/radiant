@@ -748,6 +748,9 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
   without it warns and lights on the CPU). This is done when the build starts (`build_completeCommand`), so the build
   menus of game packs and users stay as they are. Used for decompiling and auto caulk too. If there is none, a
   message says where to set it. Upstream knows only the one next to the editor.
+- Run Engine After Compile (both editors): for ET the engine is ET:Legacy, if it is in the engine path, started with
+  `fs_basepath` and `fs_homepath` of the editor. Engine to Run may be a full path. A message says if there is no engine;
+  the console warns if the map is not in a `maps` folder the game reads. Upstream ran an empty or missing command.
 - Home path (`HomePaths_Realise`, both editors): for ET it is ET:Legacy's folder: `~/Library/Application Support/etlegacy`
   on macOS, `~/.etlegacy` on Linux, `Documents/ETLegacy` on Windows. The `.etwolf` of the game description is used
   only if it exists and ET:Legacy's does not (macOS never creates it). Other games on macOS: `Application Support/<name>`

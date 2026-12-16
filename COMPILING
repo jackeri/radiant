@@ -33,6 +33,11 @@ q3map2 is built in its own project. To include one:
 The build copies it to build/install/ as q3map2.<processor>, and package-macos takes it into Radiant.app.
 Without it, set the compiler's path in the editor: Preferences > Build > Map Compiler.
 
+Manual
+------
+docs/README.md and the pages it links to are the manual. With Python 3 the build makes HTML pages from them in
+build/install/docs (docs/tools/build_docs.py), which Help > Manual opens. The build fails on broken local links.
+
 Running
 -------
 build/install/ is a runnable tree: the radiant and radiant-imgui executables, modules/, plugins/ and
