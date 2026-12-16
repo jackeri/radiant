@@ -15,6 +15,18 @@ Do them in order: most continue the map of the one before. Each one comes with i
 7. [Organising a map](tutorials/07-organising.md): layers, groups, linked copies and filters
 8. [Finding a leak](tutorials/08-leaks.md): make one, find it, close it
 
+## Mapping guide
+
+What to know about maps for this game, whichever editor you use.
+
+- [Sizes and limits](guide/01-sizes.md): the player, doors, stairs, falls, what the game can hold
+- [Structure](guide/02-structure.md): detail, caulk, hints, area portals, invisible brushes
+- [Lighting](guide/03-lighting.md): how far lights reach, sun, sharper shadows, dark places
+- [Shaders](guide/04-shaders.md): your own textures, a grating, a lamp, moving water
+- [Map scripts](guide/05-scripting.md): a gate with a button, events, actions, finding mistakes
+- [Performance](guide/06-performance.md): measure and improve
+- [Common mistakes](guide/07-mistakes.md): what you see and what to do
+
 ## Editor manual
 
 - [Setup](manual/01-setup.md): paths, opening maps, safety copies

@@ -674,10 +674,10 @@ Game facts are checked against ET: Legacy's source, editor facts against this on
 
 Done: the editor manual, the command reference, and 1, the basic tutorials 1 to 8. The maps were built in the editor by
 the steps of the text, compiled without a leak and loaded in the dedicated server. `maps/08-leaks.map` leaks on purpose.
+Also 2, the mapping guide (`docs/guide/`). Its numbers and light pictures come from compiled test maps, its script example
+ran in the dedicated server. Its two maps were written by a script, not drawn in the editor.
 Next, each its own commit:
 
-2. Mapping guide: sizes and limits, structural and detail, caulk and hints, lighting, shaders, scripting, performance,
-   common errors.
 3. ET game elements: destructible window, gate and crates; ladder; water; ambient sounds; models and trees; barbed wire; team
    doors; cabinets; command post; constructible ramp and MG42; forward spawn flag; team speech; end of the game; limbo
    camera and objective texts; a small objective map from these; tank.

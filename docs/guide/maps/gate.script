@@ -1,0 +1,49 @@
+// The map script of gate.map. Both files have the same name.
+
+game_manager
+{
+	spawn
+	{
+		wm_axis_respawntime 10
+		wm_allied_respawntime 10
+		wm_set_round_timelimit 20
+		wm_number_of_objectives 1
+		wm_set_defending_team 0		// 0 Axis, 1 Allies
+		wm_setwinner 0			// when the time is up
+	}
+
+	trigger count_opened
+	{
+		accum 1 inc 1
+		accum 1 abort_if_less_than 3
+		accum 1 set 0
+		wm_announce "The gate was opened three times!"
+	}
+}
+
+gate_button
+{
+	trigger run
+	{
+		trigger gate open
+	}
+}
+
+gate
+{
+	spawn
+	{
+		accum 0 set 0			// 0 closed, 1 open or moving
+	}
+
+	trigger open
+	{
+		accum 0 abort_if_not_equal 0	// it is moving already
+		accum 0 set 1
+		trigger game_manager count_opened
+		gotomarker gate_up 100 wait
+		wait 3000
+		gotomarker gate_down 60 wait
+		accum 0 set 0
+	}
+}
