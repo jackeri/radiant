@@ -1,0 +1,103 @@
+# Code style of the editor, measured on the existing code. Needs clang-format 19 or newer.
+#
+# Format only the lines you change (editors: "format modified lines"; or git clang-format): the code is
+# not uniform, and clang-format has no setting for the "void f(){" of this code, it writes "void f() {".
+---
+Language: Cpp
+BasedOnStyle: LLVM
+Standard: Latest
+
+# line breaks stay where they were written
+ColumnLimit: 0
+ReflowComments: Never
+BreakStringLiterals: false
+BreakTemplateDeclarations: Leave
+MaxEmptyLinesToKeep: 6
+KeepEmptyLines:
+  AtEndOfFile: false
+  AtStartOfBlock: true
+  AtStartOfFile: true
+EmptyLineBeforeAccessModifier: Leave
+EmptyLineAfterAccessModifier: Leave
+
+# tabs to indent, spaces to align
+IndentWidth: 4
+TabWidth: 4
+UseTab: AlignWithSpaces
+ContinuationIndentWidth: 4
+ConstructorInitializerIndentWidth: 4
+AccessModifierOffset: -4
+NamespaceIndentation: None
+IndentCaseLabels: false
+IndentGotoLabels: false
+IndentPPDirectives: None
+LambdaBodyIndentation: OuterScope
+
+# braces: own line for types and namespaces, same line for functions and statements, "else" on a new line
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterCaseLabel: false
+  AfterClass: true
+  AfterControlStatement: Never
+  AfterEnum: true
+  AfterExternBlock: false
+  AfterFunction: false
+  AfterNamespace: true
+  AfterStruct: true
+  AfterUnion: true
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeLambdaBody: false
+  BeforeWhile: true
+  IndentBraces: false
+  SplitEmptyFunction: true
+  SplitEmptyRecord: true
+  SplitEmptyNamespace: true
+FixNamespaceComments: false
+AllowShortBlocksOnASingleLine: Always
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortEnumsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLambdasOnASingleLine: All
+AllowShortLoopsOnASingleLine: true
+
+# spaces: "if ( x )", "f( x )", "f()", "T* p", "T& r", "template<"
+SpaceBeforeParens: ControlStatementsExceptControlMacros
+SpacesInParens: Custom
+SpacesInParensOptions:
+  ExceptDoubleParentheses: false
+  InConditionalStatements: true
+  InCStyleCasts: false
+  InEmptyParentheses: false
+  Other: true
+SpacesInAngles: Leave
+SpaceAfterTemplateKeyword: false
+Cpp11BracedListStyle: false
+SpacesBeforeTrailingComments: 1
+SpacesInLineCommentPrefix:
+  Minimum: 0
+  Maximum: -1
+PointerAlignment: Left
+ReferenceAlignment: Left
+DerivePointerAlignment: false
+
+# wrapped expressions: the operator starts the new line
+BreakBeforeBinaryOperators: NonAssignment
+BreakBeforeTernaryOperators: true
+AlignAfterOpenBracket: Align
+AlignOperands: AlignAfterOperator
+AlignTrailingComments:
+  Kind: Leave
+AlignEscapedNewlines: DontAlign
+BreakConstructorInitializers: AfterColon
+PackConstructorInitializers: BinPack
+BreakInheritanceList: AfterColon
+
+# the order of includes matters in places
+SortIncludes: Never
+SortUsingDeclarations: Never
+
+# "foreach" is a method name here, not a loop
+ForEachMacros: []
+...

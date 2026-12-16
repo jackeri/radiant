@@ -1,0 +1,8 @@
+# bundled libraries, and a plugin with a style of its own (libs/assimp has its own .clang-format)
+libs/crnlib/*
+libs/imgui/*
+libs/nanosvg/*
+libs/rapidjson/*
+libs/stb/*
+libs/webplib/*
+contrib/meshtex/*

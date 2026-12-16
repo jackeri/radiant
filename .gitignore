@@ -5,7 +5,6 @@
 /.vscode/
 /.idea/
 /.cache/
-/.clang*
 /compile_commands.json
 /build/
 .DS_Store

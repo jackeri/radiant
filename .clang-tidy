@@ -1,0 +1,33 @@
+# Checks that find mistakes, without those this code breaks all over by its style.
+# Editors (clangd) read the compile commands from build/compile_commands.json.
+---
+Checks: >
+  -*,
+  bugprone-*,
+  clang-analyzer-*,
+  performance-*,
+  modernize-use-override,
+  readability-identifier-naming,
+  -bugprone-assignment-in-if-condition,
+  -bugprone-casting-through-void,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-macro-parentheses,
+  -bugprone-multi-level-implicit-pointer-conversion,
+  -bugprone-narrowing-conversions,
+  -bugprone-reserved-identifier,
+  -bugprone-return-const-ref-from-parameter,
+  -bugprone-std-namespace-modification,
+  -bugprone-switch-missing-default-case,
+  -bugprone-unchecked-string-to-number-conversion,
+  -clang-analyzer-optin.performance.Padding,
+  -clang-analyzer-security.insecureAPI.strcpy,
+  -performance-enum-size
+WarningsAsErrors: ''
+HeaderFilterRegex: '/(radiant|plugins|contrib|include|libs)/'
+ExcludeHeaderFilterRegex: '/libs/(assimp|crnlib|imgui|nanosvg|rapidjson|stb|webplib)/|/build/|/opt/'
+FormatStyle: file
+CheckOptions:
+  # private members are m_name; some older classes use _name
+  readability-identifier-naming.PrivateMemberPrefix: m_
+  readability-identifier-naming.PrivateMemberIgnoredRegexp: '^(_|[a-z]_).*'
