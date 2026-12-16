@@ -27,6 +27,7 @@
 
 typedef unsigned char byte;
 
+#include <algorithm>
 #include <cstdlib>
 
 #include "generic/bitfield.h"
@@ -248,7 +249,7 @@ struct TargaHeader
 	byte *colormap = nullptr;
 	void colormap_read( PointerInputStream& istream ){
 		const std::size_t size = colormap_size / 8 * colormap_length;
-		colormap = new byte[size];
+		colormap = new byte[std::max( size, std::size_t( 256 * 4 ) )](); // pixels may have any index: black beyond the colormap
 		istream.read( colormap, size );
 	}
 	~TargaHeader(){

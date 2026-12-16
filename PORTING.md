@@ -768,3 +768,8 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
 - Shader tags: the search expression was read from a buffer that no longer existed, so tags were missed (both editors).
 - ImGui editor: HTML in the plugins' message texts (line breaks, links) is shown as plain text; links are not clickable.
   MeshTex's General Function has no step buttons.
+- Memory errors found with clang-tidy, fixed for both editors: PCX images with padded lines wrote past their buffer,
+  paletted TGA images could read past their palette, scaling an image one pixel high read past it, spawn flags with an
+  invalid bit in `.ent`/`.fgd` files were written outside the list. bobToolz: the Aperture Door crashed on a tiny brush,
+  Corner Style stairs with one step used a point that does not exist, the Tree Planter ended the wrong model name and
+  hung on a settings file without a closing bracket.

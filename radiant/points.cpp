@@ -276,7 +276,7 @@ void Pointfile_Parse( CPointfile& pointfile ){
 
 		while ( *data && *data != '\n' )
 		{
-			if ( *( data - 1 ) == ' ' && *( data ) == '-' && *( data + 1 ) == ' ' ) {
+			if ( data != text && *( data - 1 ) == ' ' && *( data ) == '-' && *( data + 1 ) == ' ' ) {
 				break;
 			}
 			data++;

@@ -637,7 +637,7 @@ void BuildApertureDoors( scene::Instance& brushinstance, const class ApertureDoo
 			}
 			if( const vec_t area = w.WindingArea(); area > bestarea + 1 //definitely better
 			// in doubts prefer positive direction for selection consistency
-			|| ( area > bestarea - 1 && VectorMax( plane->normal ) > VectorMax( bestplane->normal ) ) ){
+			|| ( bestplane != nullptr && area > bestarea - 1 && VectorMax( plane->normal ) > VectorMax( bestplane->normal ) ) ){
 				bestarea = area;
 				bestplane = plane;
 				bestwinding = std::move( w );
@@ -991,8 +991,9 @@ void BuildCornerStairs( vec3_t vMin, vec3_t vMax, int nSteps, const char* mainTe
 	}
 
 	vec3_t tp[3];
-	for ( int j = 0; j < 3; ++j )
-		VectorCopy( topPoints[j], tp[j] );
+	VectorCopy( topPoints[0], tp[0] );
+	VectorCopy( topPoints[1], tp[1] );
+	VectorCopy( nSteps > 1 ? topPoints[2] : centre, tp[2] ); // a single step has two points
 
 	for ( i = 0; i < nSteps; ++i )
 	{

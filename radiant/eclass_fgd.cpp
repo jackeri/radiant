@@ -342,16 +342,19 @@ void EntityClassFGD_parseClass( Tokeniser& tokeniser, bool fixedsize, bool isBas
 				}
 				else
 				{
-					const size_t bit = std::log2( atoi( flag ) );
+					const int value = atoi( flag );
+					const size_t bit = value > 0 ? size_t( std::log2( value ) ) : MAX_FLAGS;
 					ASSERT_MESSAGE( bit < MAX_FLAGS, "invalid flag bit" << PARSE_ERROR );
-					ASSERT_MESSAGE( string_empty( entityClass->flagnames[bit] ), "non-unique flag bit" << PARSE_ERROR );
+					ASSERT_MESSAGE( bit >= MAX_FLAGS || string_empty( entityClass->flagnames[bit] ), "non-unique flag bit" << PARSE_ERROR );
 
 					ASSERT_MESSAGE( EntityClassFGD_parseToken( tokeniser, ":" ), PARSE_ERROR );
 
 					const char* name = tokeniser.getToken();
-					strncpy( entityClass->flagnames[bit], name, std::size( entityClass->flagnames[bit] ) - 1 );
 					EntityClassAttribute *attribute = &EntityClass_insertAttribute( *entityClass, name, EntityClassAttribute( "flag", name ) ).second;
-					entityClass->flagAttributes[bit] = attribute;
+					if ( bit < MAX_FLAGS ) {
+						strncpy( entityClass->flagnames[bit], name, std::size( entityClass->flagnames[bit] ) - 1 );
+						entityClass->flagAttributes[bit] = attribute;
+					}
 					{
 						const char* defaultSeparator = tokeniser.getToken();
 						if ( string_equal( defaultSeparator, ":" ) ) {

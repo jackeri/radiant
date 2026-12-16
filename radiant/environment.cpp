@@ -239,7 +239,7 @@ const char* getexename( char *buf ){
 		return buf;
 #endif
 	/* Now read the symbolic link */
-	const int ret = readlink( LINK_NAME, buf, PATH_MAX );
+	const int ret = readlink( LINK_NAME, buf, PATH_MAX - 1 );
 
 	if ( ret == -1 ) {
 		globalWarningStream() << "getexename: falling back to argv[0]: " << Quoted( g_argv[0] );

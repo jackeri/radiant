@@ -84,6 +84,10 @@ inline void ByteStream_readPCXRLEPacket( PointerInputStream& inputStream, PCXRLE
 void LoadPCXBuff( byte* buffer, std::size_t len, byte **pic, byte **palette, int *width, int *height ){
 	*pic = 0;
 
+	if ( len < 128 + 768 ) { // header and palette
+		return;
+	}
+
 	pcx_t pcx;
 	int x, y, lsize;
 	byte  *out, *pix;
@@ -128,7 +132,7 @@ void LoadPCXBuff( byte* buffer, std::size_t len, byte **pic, byte **palette, int
 		return;
 	}
 
-	out = (byte *)malloc( ( pcx.ymax + 1 ) * ( pcx.xmax + 1 ) );
+	out = (byte *)malloc( std::size_t( pcx.ymax + 1 ) * ( pcx.xmax + 1 ) );
 
 	*pic = out;
 	pix = out;
@@ -139,35 +143,26 @@ void LoadPCXBuff( byte* buffer, std::size_t len, byte **pic, byte **palette, int
 	/* go scanline by scanline */
 	for ( y = 0; y <= pcx.ymax; ++y, pix += pcx.xmax + 1 )
 	{
-		/* do a scanline */
-		for ( x = 0; x <= pcx.xmax; )
+		/* do a scanline: it may be longer than the image is wide, the rest is discarded */
+		for ( x = 0; x <= pcx.xmax || x < lsize; )
 		{
-			/* RR2DO2 */
+			/* validity check: a packet has up to 2 bytes */
+			if ( std::size_t( inputStream.get() - buffer ) + 2 > len ) {
+				free( out );
+				*pic = 0;
+				return;
+			}
+
 			PCXRLEPacket packet;
 			ByteStream_readPCXRLEPacket( inputStream, packet );
 
-			while ( packet.length-- > 0 )
+			for ( ; packet.length > 0; --packet.length, ++x )
 			{
-				pix[ x++ ] = packet.data;
+				if ( x <= pcx.xmax ) {
+					pix[ x ] = packet.data;
+				}
 			}
 		}
-
-		/* RR2DO2: discard any other data */
-		PCXRLEPacket packet;
-		while ( x < lsize )
-		{
-			ByteStream_readPCXRLEPacket( inputStream, packet );
-			x++;
-		}
-		while ( packet.length-- > 0 )
-		{
-			x++;
-		}
-	}
-
-	/* validity check */
-	if ( std::size_t( inputStream.get() - buffer ) > len ) {
-		*pic = 0;
 	}
 
 	if ( palette ) {

@@ -127,7 +127,8 @@ void R_ResampleTexture( const void *indata, int inwidth, int inheight, void *out
 		inrow = (const byte *)indata;
 		oldy = 0;
 		R_ResampleTextureLerpLine( inrow, row1, inwidth, outwidth, bytesperpixel );
-		R_ResampleTextureLerpLine( inrow + inwidth4, row2, inwidth, outwidth, bytesperpixel );
+		if ( inheight > 1 )
+			R_ResampleTextureLerpLine( inrow + inwidth4, row2, inwidth, outwidth, bytesperpixel );
 
 		for ( i = 0, f = 0; i < outheight; ++i, f += fstep )
 		{
@@ -224,7 +225,8 @@ void R_ResampleTexture( const void *indata, int inwidth, int inheight, void *out
 		inrow = (const byte *)indata;
 		oldy = 0;
 		R_ResampleTextureLerpLine( inrow, row1, inwidth, outwidth, bytesperpixel );
-		R_ResampleTextureLerpLine( inrow + inwidth3, row2, inwidth, outwidth, bytesperpixel );
+		if ( inheight > 1 )
+			R_ResampleTextureLerpLine( inrow + inwidth3, row2, inwidth, outwidth, bytesperpixel );
 		for ( i = 0, f = 0; i < outheight; ++i, f += fstep )
 		{
 			yi = f >> 16;

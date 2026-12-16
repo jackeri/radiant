@@ -28,7 +28,7 @@ bool LoadExclusionList( const char* filename, std::vector<CopiedString>& exclusi
 		while ( !feof( eFile ) )
 		{
 			memset( buffer, 0, sizeof( buffer ) );
-			fscanf( eFile, "%s\n", buffer );
+			fscanf( eFile, "%255s\n", buffer );
 
 			if ( !string_empty( buffer ) ) {
 				exclusionList.push_back( buffer );
@@ -52,7 +52,7 @@ QStringList LoadListStore( char* filename ){
 		while ( !feof( eFile ) )
 		{
 			memset( buffer, 0, 256 );
-			fscanf( eFile, "%s\n", buffer );
+			fscanf( eFile, "%255s\n", buffer );
 
 			if ( strlen( buffer ) > 0 ) {
 				list.append( buffer );
