@@ -2669,6 +2669,6 @@ void CamWnd_constructOutlines(){
 
 void CamWnd_constructSelectionTint(){
 	g_camwindow_globals_private.m_bSelectionTint = true;
-	SelectionTintImport( 12 );
+	SelectionTintImport( 18 );
 	GlobalPreferenceSystem().registerPreference( "CameraSelectionTint", makeIntStringImportCallback( SelectionTintImportCaller() ), IntExportStringCaller( g_camwindow_globals.m_selectionTint ) );
 }
