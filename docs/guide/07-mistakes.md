@@ -6,7 +6,7 @@
 |---|---|---|
 | **leaked** | The map is open | [Finding a leak](../tutorials/08-leaks.md) |
 | *leaked*, but the walls are closed | An entity is outside the walls | Move it in or delete it |
-| *Entity in solid* | An entity is in a wall. A light there gives no light | Move it out. Markers such as `path_corner_2` may stay |
+| *Entity in solid* | An entity is in a wall. A light there gives no light | Move it out; markers may stay |
 | *Error opening ... .prt* in the *vis* step | There was a leak | Close it first |
 | A brush is named as broken | Points were moved badly | **View > Problems** finds it. Draw it anew |
 | *Couldn't find image for shader* | No such texture, or shader not listed | [Shaders](04-shaders.md#your-own-shader) |

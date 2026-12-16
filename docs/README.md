@@ -15,6 +15,18 @@ Do them in order: most continue the map of the one before. Each one comes with i
 7. [Organising a map](tutorials/07-organising.md): layers, groups, linked copies and filters
 8. [Finding a leak](tutorials/08-leaks.md): make one, find it, close it
 
+## Game elements
+
+What a map for ET: Legacy is made of. Pages 1 to 5 belong to one example map where you can try everything, page 6 is a
+small complete map.
+
+1. [Things that break](game/01-breakable.md): a window, crates, a gate that needs dynamite
+2. [Ladders and water](game/02-ladder-water.md)
+3. [Models and sounds](game/03-models-sounds.md): trees, barrels, barbed wire, sounds of the surroundings
+4. [Teams](game/04-teams.md): spawns, doors for one team, cabinets, a machine gun
+5. [Constructions](game/05-constructions.md): a ramp, a machine gun nest, a command post
+6. [A small objective map](game/06-objective-map.md): flag, gate, documents, the end, limbo menu, voices
+
 ## Mapping guide
 
 What to know about maps for this game, whichever editor you use.

@@ -676,11 +676,11 @@ Done: the editor manual, the command reference, and 1, the basic tutorials 1 to 
 the steps of the text, compiled without a leak and loaded in the dedicated server. `maps/08-leaks.map` leaks on purpose.
 Also 2, the mapping guide (`docs/guide/`). Its numbers and light pictures come from compiled test maps, its script example
 ran in the dedicated server. Its two maps were written by a script, not drawn in the editor.
+Also 3, the game elements (`docs/game/`), except the tank. The maps `elements` and `depot` were written by a script too. In the
+dedicated server a test script destroyed, built, captured and stole everything until the Allies had won. Nobody has played them yet.
 Next, each its own commit:
 
-3. ET game elements: destructible window, gate and crates; ladder; water; ambient sounds; models and trees; barbed wire; team
-   doors; cabinets; command post; constructible ramp and MG42; forward spawn flag; team speech; end of the game; limbo
-   camera and objective texts; a small objective map from these; tank.
+3. The tank (the rest of the game elements is done).
 4. Advanced techniques: terrain blending, rock walls, phong shading, lifts and scripted doors, puzzle logic, triggered
    shaders, directional fog, several skies in one map, letters from Blender.
 5. Packaging: tracemap, command map, loading picture, arena file, pk3.

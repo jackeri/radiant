@@ -1,0 +1,15 @@
+// The texts of the limbo menu for depot.map. * starts a new line.
+
+wm_mapdescription allied "The Axis keep secret documents in a desert depot. Take the bunker, blow up the gate and bring the documents to our radio."
+wm_mapdescription axis "The Allies are after the documents in our depot. Hold the bunker, defend the gate and let nobody leave with them."
+wm_mapdescription neutral "The Allies must steal secret documents from an Axis depot in the desert."
+
+wm_objective_axis_desc	1	"Secondary Objective:**Keep the Bunker."
+wm_objective_axis_desc	2	"Primary Objective:**Do not let the Allies destroy the Depot Gate."
+wm_objective_axis_desc	3	"Primary Objective:**Guard the Documents."
+wm_objective_axis_desc	4	"Primary Objective:**Stop the Allies from sending the Documents."
+
+wm_objective_allied_desc	1	"Secondary Objective:**Capture the Bunker to spawn there."
+wm_objective_allied_desc	2	"Primary Objective:**Destroy the Depot Gate with dynamite."
+wm_objective_allied_desc	3	"Primary Objective:**Steal the Documents."
+wm_objective_allied_desc	4	"Primary Objective:**Bring the Documents to the Allied Radio."

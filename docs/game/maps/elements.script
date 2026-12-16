@@ -1,0 +1,231 @@
+// The map script of elements.map.
+
+game_manager
+{
+	spawn
+	{
+		wm_axis_respawntime 5
+		wm_allied_respawntime 5
+		wm_set_round_timelimit 30
+		wm_number_of_objectives 2
+		wm_set_defending_team 0		// 0 Axis, 1 Allies
+		wm_setwinner 0
+
+		wm_objective_status 1 0 0	// objective, team, 0 open, 1 done, 2 failed
+		wm_objective_status 1 1 0
+		wm_objective_status 2 0 0
+		wm_objective_status 2 1 0
+
+		wait 500
+		setautospawn "Axis Spawn" 0
+		setautospawn "Allied Spawn" 1
+	}
+}
+
+// The gate that only dynamite breaks
+
+gate
+{
+	death
+	{
+		wm_announce "The Gate has been destroyed!"
+		wm_objective_status 1 0 2
+		wm_objective_status 1 1 1
+	}
+}
+
+// The ramp that Allied engineers build
+
+ramp
+{
+	spawn
+	{
+		wait 400
+		constructible_class 2
+	}
+
+	built final
+	{
+		setstate ramp_materials invisible
+		wm_announce "The Ramp has been built."
+	}
+
+	decayed final
+	{
+		setstate ramp_materials default
+	}
+
+	death
+	{
+		setstate ramp_materials default
+		wm_announce "The Ramp has been destroyed."
+	}
+}
+
+// The machine gun nest of the Axis
+
+nest
+{
+	spawn
+	{
+		wait 400
+		constructible_class 2
+		setstate nest_mg invisible
+	}
+
+	buildstart final
+	{
+		setstate nest_mg underconstruction
+	}
+
+	built final
+	{
+		setstate nest_mg default
+		setstate nest_materials invisible
+		wm_announce "The MG Nest has been built."
+	}
+
+	decayed final
+	{
+		setstate nest_mg invisible
+	}
+
+	death
+	{
+		setstate nest_mg invisible
+		setstate nest_materials default
+		wm_announce "The MG Nest has been destroyed."
+	}
+}
+
+// The command post: whoever builds it first has it
+
+compost_axis
+{
+	spawn
+	{
+		wait 400
+		constructible_class 2
+		setstate compost_axis_model invisible
+		trigger self off
+	}
+
+	buildstart final
+	{
+		setstate compost_axis_model underconstruction
+		setstate compost_neutral invisible
+	}
+
+	built final
+	{
+		setstate compost_axis_model default
+		setstate compost_neutral invisible
+		trigger self on
+		enablespeaker compost_axis_sound
+		wm_announce "Axis Command Post constructed. Charge speed increased!"
+		wm_objective_status 2 0 1
+		wm_objective_status 2 1 2
+	}
+
+	decayed final
+	{
+		setstate compost_axis_model invisible
+		setstate compost_neutral default
+	}
+
+	death
+	{
+		setstate compost_axis_model invisible
+		setstate compost_neutral default
+		trigger self off
+		disablespeaker compost_axis_sound
+		wm_announce "The Axis Command Post has been destroyed."
+		wm_objective_status 2 0 0
+		wm_objective_status 2 1 0
+	}
+
+	trigger on
+	{
+		setchargetimefactor 0 soldier 0.75
+		setchargetimefactor 0 lieutenant 0.75
+		setchargetimefactor 0 medic 0.75
+		setchargetimefactor 0 engineer 0.75
+		setchargetimefactor 0 covertops 0.75
+		sethqstatus 0 1
+	}
+
+	trigger off
+	{
+		setchargetimefactor 0 soldier 1
+		setchargetimefactor 0 lieutenant 1
+		setchargetimefactor 0 medic 1
+		setchargetimefactor 0 engineer 1
+		setchargetimefactor 0 covertops 1
+		sethqstatus 0 0
+	}
+}
+
+compost_allied
+{
+	spawn
+	{
+		wait 400
+		constructible_class 2
+		setstate compost_allied_model invisible
+		trigger self off
+	}
+
+	buildstart final
+	{
+		setstate compost_allied_model underconstruction
+		setstate compost_neutral invisible
+	}
+
+	built final
+	{
+		setstate compost_allied_model default
+		setstate compost_neutral invisible
+		trigger self on
+		enablespeaker compost_allied_sound
+		wm_announce "Allied Command Post constructed. Charge speed increased!"
+		wm_objective_status 2 0 2
+		wm_objective_status 2 1 1
+	}
+
+	decayed final
+	{
+		setstate compost_allied_model invisible
+		setstate compost_neutral default
+	}
+
+	death
+	{
+		setstate compost_allied_model invisible
+		setstate compost_neutral default
+		trigger self off
+		disablespeaker compost_allied_sound
+		wm_announce "The Allied Command Post has been destroyed."
+		wm_objective_status 2 0 0
+		wm_objective_status 2 1 0
+	}
+
+	trigger on
+	{
+		setchargetimefactor 1 soldier 0.75
+		setchargetimefactor 1 lieutenant 0.75
+		setchargetimefactor 1 medic 0.75
+		setchargetimefactor 1 engineer 0.75
+		setchargetimefactor 1 covertops 0.75
+		sethqstatus 1 1
+	}
+
+	trigger off
+	{
+		setchargetimefactor 1 soldier 1
+		setchargetimefactor 1 lieutenant 1
+		setchargetimefactor 1 medic 1
+		setchargetimefactor 1 engineer 1
+		setchargetimefactor 1 covertops 1
+		sethqstatus 1 0
+	}
+}

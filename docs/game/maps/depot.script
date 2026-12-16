@@ -1,0 +1,134 @@
+// The map script of depot.map.
+//
+// 1 Allies capture the bunker		4 Allies bring the documents to their radio
+// 2 Allies blow up the gate		The Axis win when the time is up.
+// 3 Allies steal the documents
+
+game_manager
+{
+	spawn
+	{
+		wm_axis_respawntime 20
+		wm_allied_respawntime 15
+		wm_set_round_timelimit 15
+		wm_number_of_objectives 4
+		wm_set_defending_team 0		// 0 Axis, 1 Allies
+		wm_setwinner 0			// the winner when the time is up
+
+		wm_objective_status 1 0 0	// objective, team, 0 open, 1 done, 2 failed
+		wm_objective_status 1 1 0
+		wm_objective_status 2 0 0
+		wm_objective_status 2 1 0
+		wm_objective_status 3 0 0
+		wm_objective_status 3 1 0
+		wm_objective_status 4 0 0
+		wm_objective_status 4 1 0
+
+		wait 500
+		setautospawn "Depot" 0
+		setautospawn "Allied Camp" 1
+
+		wm_addteamvoiceannounce 1 "allies_hq_need_engineer"
+		wm_teamvoiceannounce 1 "allies_hq_need_engineer"
+	}
+
+	trigger allies_win
+	{
+		wm_setwinner 1
+		wm_announce "The Allies have sent the Documents!"
+		wait 1500
+		wm_endround
+	}
+}
+
+bunker_flag
+{
+	spawn
+	{
+		accum 0 set 0			// who has it: 0 Axis, 1 Allies
+	}
+
+	trigger axis_capture
+	{
+		accum 0 abort_if_equal 0
+		accum 0 set 0
+		alertentity bunker_blob		// the spawn belongs to the other team now
+		wm_announce "The Axis have the Bunker again!"
+		wm_objective_status 1 0 1
+		wm_objective_status 1 1 2
+		setautospawn "Allied Camp" 1
+	}
+
+	trigger allied_capture
+	{
+		accum 0 abort_if_equal 1
+		accum 0 set 1
+		alertentity bunker_blob
+		wm_announce "The Allies have captured the Bunker!"
+		wm_objective_status 1 0 2
+		wm_objective_status 1 1 1
+		setautospawn "Bunker" 1
+		setautospawn "Depot" 0
+	}
+}
+
+gate_toi
+{
+	dynamited
+	{
+		wm_teamvoiceannounce 0 "axis_hq_dynamite_planted_allies"
+		wm_teamvoiceannounce 1 "allies_hq_dynamite_planted"
+	}
+
+	defused
+	{
+		wm_teamvoiceannounce 0 "axis_hq_dynamite_defused"
+		wm_teamvoiceannounce 1 "allies_hq_dynamite_defused_axis"
+	}
+}
+
+gate
+{
+	death
+	{
+		wm_announce "The Depot Gate has been destroyed!"
+		wm_objective_status 2 0 2
+		wm_objective_status 2 1 1
+		wm_removeteamvoiceannounce 1 "allies_hq_need_engineer"
+		wm_teamvoiceannounce 0 "axis_hq_objective_destroyed"
+		wm_teamvoiceannounce 1 "allies_hq_objective_destroyed"
+	}
+}
+
+documents
+{
+	trigger stolen
+	{
+		setstate documents_marker invisible
+		wm_announce "The Allies have stolen the Documents!"
+		wm_objective_status 3 0 2
+		wm_objective_status 3 1 1
+		wm_teamvoiceannounce 0 "axis_hq_objective_taken"
+		wm_teamvoiceannounce 1 "allies_hq_objective_taken"
+	}
+
+	trigger returned
+	{
+		setstate documents_marker default
+		wm_announce "The Axis have the Documents back!"
+		wm_objective_status 3 0 0
+		wm_objective_status 3 1 0
+		wm_teamvoiceannounce 0 "axis_hq_objective_secure"
+		wm_teamvoiceannounce 1 "allies_hq_objective_lost"
+	}
+}
+
+radio
+{
+	death					// the documents are here
+	{
+		wm_objective_status 4 0 2
+		wm_objective_status 4 1 1
+		trigger game_manager allies_win
+	}
+}

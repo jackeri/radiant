@@ -1,0 +1,774 @@
+{
+"classname" "worldspawn"
+"message" "Depot"
+"mapcoordsmins" "-1792 1792"
+"mapcoordsmaxs" "1792 -1792"
+"_minlight" "8"
+{
+( -1552 -784 0 ) ( -1552 784 0 ) ( 1552 -784 0 ) egypt_floor_sd/block-16sq 0 0 0 0.25 0.25 0 0 0
+( -1552 -784 -16 ) ( 1552 -784 -16 ) ( -1552 784 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 1552 -784 -16 ) ( 1552 -784 0 ) ( 1552 784 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1552 -784 -16 ) ( -1552 784 -16 ) ( -1552 -784 0 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1552 784 -16 ) ( 1552 784 -16 ) ( -1552 784 0 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1552 -784 -16 ) ( -1552 -784 0 ) ( 1552 -784 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -1552 -784 400 ) ( -1552 784 400 ) ( 1552 -784 400 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1552 -784 384 ) ( 1552 -784 384 ) ( -1552 784 384 ) skies_sd/sd_siwasky 0 0 0 0.25 0.25 0 0 0
+( 1552 -784 384 ) ( 1552 -784 400 ) ( 1552 784 384 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1552 -784 384 ) ( -1552 784 384 ) ( -1552 -784 400 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1552 784 384 ) ( 1552 784 384 ) ( -1552 784 400 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1552 -784 384 ) ( -1552 -784 400 ) ( 1552 -784 384 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -1552 -784 224 ) ( -1552 784 224 ) ( -1536 -784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1552 -784 0 ) ( -1536 -784 0 ) ( -1552 784 0 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 -784 0 ) ( -1536 -784 224 ) ( -1536 784 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -1552 -784 0 ) ( -1552 784 0 ) ( -1552 -784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1552 784 0 ) ( -1536 784 0 ) ( -1552 784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1552 -784 0 ) ( -1552 -784 224 ) ( -1536 -784 0 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -1552 -784 384 ) ( -1552 784 384 ) ( -1536 -784 384 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1552 -784 224 ) ( -1536 -784 224 ) ( -1552 784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 -784 224 ) ( -1536 -784 384 ) ( -1536 784 224 ) skies_sd/sd_siwasky 0 0 0 0.25 0.25 0 0 0
+( -1552 -784 224 ) ( -1552 784 224 ) ( -1552 -784 384 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1552 784 224 ) ( -1536 784 224 ) ( -1552 784 384 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1552 -784 224 ) ( -1552 -784 384 ) ( -1536 -784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 1536 -784 224 ) ( 1536 784 224 ) ( 1552 -784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 1536 -784 0 ) ( 1552 -784 0 ) ( 1536 784 0 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 1552 -784 0 ) ( 1552 -784 224 ) ( 1552 784 0 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 1536 -784 0 ) ( 1536 784 0 ) ( 1536 -784 224 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1536 784 0 ) ( 1552 784 0 ) ( 1536 784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 1536 -784 0 ) ( 1536 -784 224 ) ( 1552 -784 0 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 1536 -784 384 ) ( 1536 784 384 ) ( 1552 -784 384 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 1536 -784 224 ) ( 1552 -784 224 ) ( 1536 784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 1552 -784 224 ) ( 1552 -784 384 ) ( 1552 784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 1536 -784 224 ) ( 1536 784 224 ) ( 1536 -784 384 ) skies_sd/sd_siwasky 0 0 0 0.25 0.25 0 0 0
+( 1536 784 224 ) ( 1552 784 224 ) ( 1536 784 384 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 1536 -784 224 ) ( 1536 -784 384 ) ( 1552 -784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -1536 -784 224 ) ( -1536 -768 224 ) ( 1536 -784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 -784 0 ) ( 1536 -784 0 ) ( -1536 -768 0 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 1536 -784 0 ) ( 1536 -784 224 ) ( 1536 -768 0 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 -784 0 ) ( -1536 -768 0 ) ( -1536 -784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 -768 0 ) ( 1536 -768 0 ) ( -1536 -768 224 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -1536 -784 0 ) ( -1536 -784 224 ) ( 1536 -784 0 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -1536 -784 384 ) ( -1536 -768 384 ) ( 1536 -784 384 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 -784 224 ) ( 1536 -784 224 ) ( -1536 -768 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 1536 -784 224 ) ( 1536 -784 384 ) ( 1536 -768 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 -784 224 ) ( -1536 -768 224 ) ( -1536 -784 384 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 -768 224 ) ( 1536 -768 224 ) ( -1536 -768 384 ) skies_sd/sd_siwasky 0 0 0 0.25 0.25 0 0 0
+( -1536 -784 224 ) ( -1536 -784 384 ) ( 1536 -784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -1536 768 224 ) ( -1536 784 224 ) ( 1536 768 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 768 0 ) ( 1536 768 0 ) ( -1536 784 0 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 1536 768 0 ) ( 1536 768 224 ) ( 1536 784 0 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 768 0 ) ( -1536 784 0 ) ( -1536 768 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 784 0 ) ( 1536 784 0 ) ( -1536 784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 768 0 ) ( -1536 768 224 ) ( 1536 768 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -1536 768 384 ) ( -1536 784 384 ) ( 1536 768 384 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 768 224 ) ( 1536 768 224 ) ( -1536 784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 1536 768 224 ) ( 1536 768 384 ) ( 1536 784 224 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 768 224 ) ( -1536 784 224 ) ( -1536 768 384 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 784 224 ) ( 1536 784 224 ) ( -1536 784 384 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -1536 768 224 ) ( -1536 768 384 ) ( 1536 768 224 ) skies_sd/sd_siwasky 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -256 -256 160 ) ( -256 -64 160 ) ( -240 -256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 -256 0 ) ( -240 -256 0 ) ( -256 -64 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -240 -256 0 ) ( -240 -256 160 ) ( -240 -64 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 -256 0 ) ( -256 -64 0 ) ( -256 -256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 -64 0 ) ( -240 -64 0 ) ( -256 -64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 -256 0 ) ( -256 -256 160 ) ( -240 -256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -256 64 160 ) ( -256 256 160 ) ( -240 64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 64 0 ) ( -240 64 0 ) ( -256 256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -240 64 0 ) ( -240 64 160 ) ( -240 256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 64 0 ) ( -256 256 0 ) ( -256 64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 256 0 ) ( -240 256 0 ) ( -256 256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 64 0 ) ( -256 64 160 ) ( -240 64 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -256 -64 160 ) ( -256 64 160 ) ( -240 -64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 -64 112 ) ( -240 -64 112 ) ( -256 64 112 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -240 -64 112 ) ( -240 -64 160 ) ( -240 64 112 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 -64 112 ) ( -256 64 112 ) ( -256 -64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 64 112 ) ( -240 64 112 ) ( -256 64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 -64 112 ) ( -256 -64 160 ) ( -240 -64 112 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 240 -256 160 ) ( 240 -64 160 ) ( 256 -256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 240 -256 0 ) ( 256 -256 0 ) ( 240 -64 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 256 -256 0 ) ( 256 -256 160 ) ( 256 -64 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 240 -256 0 ) ( 240 -64 0 ) ( 240 -256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 240 -64 0 ) ( 256 -64 0 ) ( 240 -64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 240 -256 0 ) ( 240 -256 160 ) ( 256 -256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 240 64 160 ) ( 240 256 160 ) ( 256 64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 240 64 0 ) ( 256 64 0 ) ( 240 256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 256 64 0 ) ( 256 64 160 ) ( 256 256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 240 64 0 ) ( 240 256 0 ) ( 240 64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 240 256 0 ) ( 256 256 0 ) ( 240 256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 240 64 0 ) ( 240 64 160 ) ( 256 64 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 240 -64 160 ) ( 240 64 160 ) ( 256 -64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 240 -64 112 ) ( 256 -64 112 ) ( 240 64 112 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 256 -64 112 ) ( 256 -64 160 ) ( 256 64 112 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 240 -64 112 ) ( 240 64 112 ) ( 240 -64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 240 64 112 ) ( 256 64 112 ) ( 240 64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 240 -64 112 ) ( 240 -64 160 ) ( 256 -64 112 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -240 -256 160 ) ( -240 -240 160 ) ( 240 -256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -240 -256 0 ) ( 240 -256 0 ) ( -240 -240 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 240 -256 0 ) ( 240 -256 160 ) ( 240 -240 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -240 -256 0 ) ( -240 -240 0 ) ( -240 -256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -240 -240 0 ) ( 240 -240 0 ) ( -240 -240 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -240 -256 0 ) ( -240 -256 160 ) ( 240 -256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -240 240 160 ) ( -240 256 160 ) ( 240 240 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -240 240 0 ) ( 240 240 0 ) ( -240 256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 240 240 0 ) ( 240 240 160 ) ( 240 256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -240 240 0 ) ( -240 256 0 ) ( -240 240 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -240 256 0 ) ( 240 256 0 ) ( -240 256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -240 240 0 ) ( -240 240 160 ) ( 240 240 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -256 -256 176 ) ( -256 256 176 ) ( 256 -256 176 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 -256 160 ) ( 256 -256 160 ) ( -256 256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 256 -256 160 ) ( 256 -256 176 ) ( 256 256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 -256 160 ) ( -256 256 160 ) ( -256 -256 176 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 256 160 ) ( 256 256 160 ) ( -256 256 176 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( -256 -256 160 ) ( -256 -256 176 ) ( 256 -256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 640 -768 224 ) ( 640 -64 224 ) ( 672 -768 224 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 640 -768 0 ) ( 672 -768 0 ) ( 640 -64 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 672 -768 0 ) ( 672 -768 224 ) ( 672 -64 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 640 -768 0 ) ( 640 -64 0 ) ( 640 -768 224 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 640 -64 0 ) ( 672 -64 0 ) ( 640 -64 224 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 640 -768 0 ) ( 640 -768 224 ) ( 672 -768 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 640 64 224 ) ( 640 768 224 ) ( 672 64 224 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 640 64 0 ) ( 672 64 0 ) ( 640 768 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 672 64 0 ) ( 672 64 224 ) ( 672 768 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 640 64 0 ) ( 640 768 0 ) ( 640 64 224 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 640 768 0 ) ( 672 768 0 ) ( 640 768 224 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 640 64 0 ) ( 640 64 224 ) ( 672 64 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 640 -64 224 ) ( 640 64 224 ) ( 672 -64 224 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 640 -64 160 ) ( 672 -64 160 ) ( 640 64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 672 -64 160 ) ( 672 -64 224 ) ( 672 64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 640 -64 160 ) ( 640 64 160 ) ( 640 -64 224 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 640 64 160 ) ( 672 64 160 ) ( 640 64 224 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 640 -64 160 ) ( 640 -64 224 ) ( 672 -64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 640 -768 384 ) ( 640 768 384 ) ( 672 -768 384 ) common/clipmissile 0 0 0 0.25 0.25 134217728 0 0
+( 640 -768 224 ) ( 672 -768 224 ) ( 640 768 224 ) common/clipmissile 0 0 0 0.25 0.25 134217728 0 0
+( 672 -768 224 ) ( 672 -768 384 ) ( 672 768 224 ) common/clipmissile 0 0 0 0.25 0.25 134217728 0 0
+( 640 -768 224 ) ( 640 768 224 ) ( 640 -768 384 ) common/clipmissile 0 0 0 0.25 0.25 134217728 0 0
+( 640 768 224 ) ( 672 768 224 ) ( 640 768 384 ) common/clipmissile 0 0 0 0.25 0.25 134217728 0 0
+( 640 -768 224 ) ( 640 -768 384 ) ( 672 -768 224 ) common/clipmissile 0 0 0 0.25 0.25 134217728 0 0
+}
+{
+( 1184 -256 160 ) ( 1184 -64 160 ) ( 1200 -256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 -256 0 ) ( 1200 -256 0 ) ( 1184 -64 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1200 -256 0 ) ( 1200 -256 160 ) ( 1200 -64 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 -256 0 ) ( 1184 -64 0 ) ( 1184 -256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 -64 0 ) ( 1200 -64 0 ) ( 1184 -64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 -256 0 ) ( 1184 -256 160 ) ( 1200 -256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 1184 64 160 ) ( 1184 256 160 ) ( 1200 64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 64 0 ) ( 1200 64 0 ) ( 1184 256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1200 64 0 ) ( 1200 64 160 ) ( 1200 256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 64 0 ) ( 1184 256 0 ) ( 1184 64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 256 0 ) ( 1200 256 0 ) ( 1184 256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 64 0 ) ( 1184 64 160 ) ( 1200 64 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 1184 -64 160 ) ( 1184 64 160 ) ( 1200 -64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 -64 112 ) ( 1200 -64 112 ) ( 1184 64 112 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1200 -64 112 ) ( 1200 -64 160 ) ( 1200 64 112 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 -64 112 ) ( 1184 64 112 ) ( 1184 -64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 64 112 ) ( 1200 64 112 ) ( 1184 64 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 -64 112 ) ( 1184 -64 160 ) ( 1200 -64 112 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 1200 -256 160 ) ( 1200 -240 160 ) ( 1440 -256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1200 -256 0 ) ( 1440 -256 0 ) ( 1200 -240 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1440 -256 0 ) ( 1440 -256 160 ) ( 1440 -240 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1200 -256 0 ) ( 1200 -240 0 ) ( 1200 -256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1200 -240 0 ) ( 1440 -240 0 ) ( 1200 -240 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1200 -256 0 ) ( 1200 -256 160 ) ( 1440 -256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 1200 240 160 ) ( 1200 256 160 ) ( 1440 240 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1200 240 0 ) ( 1440 240 0 ) ( 1200 256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1440 240 0 ) ( 1440 240 160 ) ( 1440 256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1200 240 0 ) ( 1200 256 0 ) ( 1200 240 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1200 256 0 ) ( 1440 256 0 ) ( 1200 256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1200 240 0 ) ( 1200 240 160 ) ( 1440 240 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 1440 -256 160 ) ( 1440 256 160 ) ( 1456 -256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1440 -256 0 ) ( 1456 -256 0 ) ( 1440 256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1456 -256 0 ) ( 1456 -256 160 ) ( 1456 256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1440 -256 0 ) ( 1440 256 0 ) ( 1440 -256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1440 256 0 ) ( 1456 256 0 ) ( 1440 256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1440 -256 0 ) ( 1440 -256 160 ) ( 1456 -256 0 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 1184 -256 176 ) ( 1184 256 176 ) ( 1456 -256 176 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 -256 160 ) ( 1456 -256 160 ) ( 1184 256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1456 -256 160 ) ( 1456 -256 176 ) ( 1456 256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 -256 160 ) ( 1184 256 160 ) ( 1184 -256 176 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 256 160 ) ( 1456 256 160 ) ( 1184 256 176 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+( 1184 -256 160 ) ( 1184 -256 176 ) ( 1456 -256 160 ) egypt_walls_sd/stucco08a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 1344 -32 40 ) ( 1344 32 40 ) ( 1392 -32 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 1344 -32 0 ) ( 1392 -32 0 ) ( 1344 32 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 1392 -32 0 ) ( 1392 -32 40 ) ( 1392 32 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 1344 -32 0 ) ( 1344 32 0 ) ( 1344 -32 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 1344 32 0 ) ( 1392 32 0 ) ( 1344 32 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 1344 -32 0 ) ( 1344 -32 40 ) ( 1392 -32 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+}
+{
+( -1424 480 40 ) ( -1424 528 40 ) ( -1328 480 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -1424 480 0 ) ( -1328 480 0 ) ( -1424 528 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -1328 480 0 ) ( -1328 480 40 ) ( -1328 528 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -1424 480 0 ) ( -1424 528 0 ) ( -1424 480 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -1424 528 0 ) ( -1328 528 0 ) ( -1424 528 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -1424 480 0 ) ( -1424 480 40 ) ( -1328 480 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+}
+{
+( -960 -256 72 ) ( -960 -64 72 ) ( -896 -256 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -960 -256 0 ) ( -896 -256 0 ) ( -960 -64 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -896 -256 0 ) ( -896 -256 72 ) ( -896 -64 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -960 -256 0 ) ( -960 -64 0 ) ( -960 -256 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -960 -64 0 ) ( -896 -64 0 ) ( -960 -64 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -960 -256 0 ) ( -960 -256 72 ) ( -896 -256 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+}
+{
+( -960 192 72 ) ( -960 448 72 ) ( -896 192 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -960 192 0 ) ( -896 192 0 ) ( -960 448 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -896 192 0 ) ( -896 192 72 ) ( -896 448 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -960 192 0 ) ( -960 448 0 ) ( -960 192 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -960 448 0 ) ( -896 448 0 ) ( -960 448 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -960 192 0 ) ( -960 192 72 ) ( -896 192 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+}
+{
+( -608 -64 72 ) ( -608 64 72 ) ( -544 -64 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -608 -64 0 ) ( -544 -64 0 ) ( -608 64 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -544 -64 0 ) ( -544 -64 72 ) ( -544 64 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -608 -64 0 ) ( -608 64 0 ) ( -608 -64 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -608 64 0 ) ( -544 64 0 ) ( -608 64 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -608 -64 0 ) ( -608 -64 72 ) ( -544 -64 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+}
+{
+( -512 -576 72 ) ( -512 -512 72 ) ( -320 -576 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -512 -576 0 ) ( -320 -576 0 ) ( -512 -512 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -320 -576 0 ) ( -320 -576 72 ) ( -320 -512 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -512 -576 0 ) ( -512 -512 0 ) ( -512 -576 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -512 -512 0 ) ( -320 -512 0 ) ( -512 -512 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -512 -576 0 ) ( -512 -576 72 ) ( -320 -576 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+}
+{
+( -512 448 72 ) ( -512 512 72 ) ( -320 448 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -512 448 0 ) ( -320 448 0 ) ( -512 512 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -320 448 0 ) ( -320 448 72 ) ( -320 512 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -512 448 0 ) ( -512 512 0 ) ( -512 448 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -512 512 0 ) ( -320 512 0 ) ( -512 512 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( -512 448 0 ) ( -512 448 72 ) ( -320 448 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+}
+{
+( 384 -512 72 ) ( 384 -320 72 ) ( 448 -512 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 384 -512 0 ) ( 448 -512 0 ) ( 384 -320 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 448 -512 0 ) ( 448 -512 72 ) ( 448 -320 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 384 -512 0 ) ( 384 -320 0 ) ( 384 -512 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 384 -320 0 ) ( 448 -320 0 ) ( 384 -320 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 384 -512 0 ) ( 384 -512 72 ) ( 448 -512 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+}
+{
+( 400 256 72 ) ( 400 480 72 ) ( 464 256 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 400 256 0 ) ( 464 256 0 ) ( 400 480 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 464 256 0 ) ( 464 256 72 ) ( 464 480 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 400 256 0 ) ( 400 480 0 ) ( 400 256 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 400 480 0 ) ( 464 480 0 ) ( 400 480 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 400 256 0 ) ( 400 256 72 ) ( 464 256 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+}
+{
+( 848 -320 72 ) ( 848 -256 72 ) ( 1040 -320 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 848 -320 0 ) ( 1040 -320 0 ) ( 848 -256 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 1040 -320 0 ) ( 1040 -320 72 ) ( 1040 -256 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 848 -320 0 ) ( 848 -256 0 ) ( 848 -320 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 848 -256 0 ) ( 1040 -256 0 ) ( 848 -256 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 848 -320 0 ) ( 848 -320 72 ) ( 1040 -320 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+}
+{
+( 848 256 72 ) ( 848 320 72 ) ( 1040 256 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 848 256 0 ) ( 1040 256 0 ) ( 848 320 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 1040 256 0 ) ( 1040 256 72 ) ( 1040 320 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 848 256 0 ) ( 848 320 0 ) ( 848 256 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 848 320 0 ) ( 1040 320 0 ) ( 848 320 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 848 256 0 ) ( 848 256 72 ) ( 1040 256 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+}
+{
+( 960 -64 72 ) ( 960 64 72 ) ( 1024 -64 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 960 -64 0 ) ( 1024 -64 0 ) ( 960 64 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 1024 -64 0 ) ( 1024 -64 72 ) ( 1024 64 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 960 -64 0 ) ( 960 64 0 ) ( 960 -64 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 960 64 0 ) ( 1024 64 0 ) ( 960 64 72 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+( 960 -64 0 ) ( 960 -64 72 ) ( 1024 -64 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 134217728 0 0
+}
+}
+{
+"classname" "func_explosive"
+"targetname" "gate"
+"scriptname" "gate"
+"type" "metal"
+"mass" "600"
+"constructible_class" "3"
+{
+( 650 -64 160 ) ( 650 64 160 ) ( 662 -64 160 ) egypt_door_sd/siwa_door2 0 0 0 0.25 0.25 0 0 0
+( 650 -64 0 ) ( 662 -64 0 ) ( 650 64 0 ) egypt_door_sd/siwa_door2 0 0 0 0.25 0.25 0 0 0
+( 662 -64 0 ) ( 662 -64 160 ) ( 662 64 0 ) egypt_door_sd/siwa_door2 0 0 0 0.25 0.25 0 0 0
+( 650 -64 0 ) ( 650 64 0 ) ( 650 -64 160 ) egypt_door_sd/siwa_door2 0 0 0 0.25 0.25 0 0 0
+( 650 64 0 ) ( 662 64 0 ) ( 650 64 160 ) egypt_door_sd/siwa_door2 0 0 0 0.25 0.25 0 0 0
+( 650 -64 0 ) ( 650 -64 160 ) ( 662 -64 0 ) egypt_door_sd/siwa_door2 0 0 0 0.25 0.25 0 0 0
+}
+}
+{
+"classname" "trigger_objective_info"
+"target" "gate"
+"track" "the Depot Gate"
+"shortname" "Depot Gate"
+"spawnflags" "17"
+"targetname" "gate_toi"
+"scriptname" "gate_toi"
+"customimage" "gfx/limbo/cm_bankdoor"
+{
+( 560 -112 160 ) ( 560 112 160 ) ( 752 -112 160 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 560 -112 0 ) ( 752 -112 0 ) ( 560 112 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 752 -112 0 ) ( 752 -112 160 ) ( 752 112 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 560 -112 0 ) ( 560 112 0 ) ( 560 -112 160 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 560 112 0 ) ( 752 112 0 ) ( 560 112 160 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 560 -112 0 ) ( 560 -112 160 ) ( 752 -112 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+}
+}
+{
+"classname" "team_CTF_redflag"
+"origin" "1368 0 58"
+"model" "models/multiplayer/secretdocs/secretdocs.md3"
+"message" "the Documents"
+"scriptname" "documents"
+"targetname" "documents"
+"count" "1"
+}
+{
+"classname" "trigger_objective_info"
+"track" "the Documents"
+"shortname" "Documents"
+"spawnflags" "17"
+"target" "documents_marker"
+"targetname" "documents_toi"
+"scriptname" "documents_toi"
+"customimage" "gfx/limbo/cm_radarbox"
+{
+( 1296 -96 112 ) ( 1296 96 112 ) ( 1440 -96 112 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 1296 -96 0 ) ( 1440 -96 0 ) ( 1296 96 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 1440 -96 0 ) ( 1440 -96 112 ) ( 1440 96 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 1296 -96 0 ) ( 1296 96 0 ) ( 1296 -96 112 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 1296 96 0 ) ( 1440 96 0 ) ( 1296 96 112 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 1296 -96 0 ) ( 1296 -96 112 ) ( 1440 -96 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+}
+}
+{
+"classname" "misc_commandmap_marker"
+"origin" "1368 0 40"
+"targetname" "documents_marker"
+}
+{
+"classname" "misc_gamemodel"
+"origin" "-1376 504 40"
+"angle" "270"
+"model" "models/mapobjects/radios_sd/compostalliedopened.md3"
+"skin" "models/mapobjects/radios_sd/compostalliedopened.skin"
+}
+{
+"classname" "trigger_flagonly_multiple"
+"spawnflags" "1"
+"scriptname" "radio"
+{
+( -1440 400 96 ) ( -1440 544 96 ) ( -1312 400 96 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -1440 400 0 ) ( -1312 400 0 ) ( -1440 544 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -1312 400 0 ) ( -1312 400 96 ) ( -1312 544 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -1440 400 0 ) ( -1440 544 0 ) ( -1440 400 96 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -1440 544 0 ) ( -1312 544 0 ) ( -1440 544 96 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -1440 400 0 ) ( -1440 400 96 ) ( -1312 400 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+}
+}
+{
+"classname" "trigger_objective_info"
+"track" "the Allied Radio"
+"shortname" "Radio"
+"target" "radio_marker"
+"targetname" "radio_toi"
+"scriptname" "radio_toi"
+"customimage" "gfx/limbo/cm_bo_allied"
+{
+( -1456 384 112 ) ( -1456 560 112 ) ( -1296 384 112 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -1456 384 0 ) ( -1296 384 0 ) ( -1456 560 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -1296 384 0 ) ( -1296 384 112 ) ( -1296 560 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -1456 384 0 ) ( -1456 560 0 ) ( -1456 384 112 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -1456 560 0 ) ( -1296 560 0 ) ( -1456 560 112 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -1456 384 0 ) ( -1456 384 112 ) ( -1296 384 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+}
+}
+{
+"classname" "misc_commandmap_marker"
+"origin" "-1376 480 40"
+"targetname" "radio_marker"
+}
+{
+"classname" "team_WOLF_checkpoint"
+"origin" "0 0 0"
+"spawnflags" "1"
+"target" "bunker_spawns"
+"targetname" "bunker_flag"
+"scriptname" "bunker_flag"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "-1456 -400 32"
+"angle" "0"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "-1456 -320 32"
+"angle" "0"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "1456 -640 32"
+"angle" "180"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "1376 -640 32"
+"angle" "180"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "-96 160 32"
+"angle" "270"
+"spawnflags" "3"
+"targetname" "bunker_spawns"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "-96 -160 32"
+"angle" "90"
+"spawnflags" "1"
+"targetname" "bunker_spawns"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "-1392 -400 32"
+"angle" "0"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "-1392 -320 32"
+"angle" "0"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "1456 -576 32"
+"angle" "180"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "1376 -576 32"
+"angle" "180"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "-32 160 32"
+"angle" "270"
+"spawnflags" "3"
+"targetname" "bunker_spawns"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "-32 -160 32"
+"angle" "90"
+"spawnflags" "1"
+"targetname" "bunker_spawns"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "-1328 -400 32"
+"angle" "0"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "-1328 -320 32"
+"angle" "0"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "1456 -512 32"
+"angle" "180"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "1376 -512 32"
+"angle" "180"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "32 160 32"
+"angle" "270"
+"spawnflags" "3"
+"targetname" "bunker_spawns"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "32 -160 32"
+"angle" "90"
+"spawnflags" "1"
+"targetname" "bunker_spawns"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "-1264 -400 32"
+"angle" "0"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "-1264 -320 32"
+"angle" "0"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "1456 -448 32"
+"angle" "180"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "1376 -448 32"
+"angle" "180"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "96 160 32"
+"angle" "270"
+"spawnflags" "3"
+"targetname" "bunker_spawns"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "96 -160 32"
+"angle" "90"
+"spawnflags" "1"
+"targetname" "bunker_spawns"
+}
+{
+"classname" "team_WOLF_objective"
+"origin" "-1360 -360 40"
+"description" "Allied Camp"
+"spawnflags" "2"
+"targetname" "camp_blob"
+}
+{
+"classname" "team_WOLF_objective"
+"origin" "0 0 40"
+"description" "Bunker"
+"spawnflags" "1"
+"targetname" "bunker_blob"
+}
+{
+"classname" "team_WOLF_objective"
+"origin" "1416 -540 40"
+"description" "Depot"
+"spawnflags" "1"
+"targetname" "depot_blob"
+}
+{
+"classname" "misc_cabinet_health"
+"origin" "-200 -200 0"
+"angle" "45"
+"targetname" "cab_health"
+}
+{
+"classname" "trigger_heal"
+"target" "cab_health"
+"healtotal" "200"
+{
+( -240 -240 72 ) ( -240 -144 72 ) ( -144 -240 72 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -240 -240 0 ) ( -144 -240 0 ) ( -240 -144 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -144 -240 0 ) ( -144 -240 72 ) ( -144 -144 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -240 -240 0 ) ( -240 -144 0 ) ( -240 -240 72 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -240 -144 0 ) ( -144 -144 0 ) ( -240 -144 72 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -240 -240 0 ) ( -240 -240 72 ) ( -144 -240 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+}
+}
+{
+"classname" "misc_cabinet_supply"
+"origin" "200 200 0"
+"angle" "225"
+"targetname" "cab_ammo"
+}
+{
+"classname" "trigger_ammo"
+"target" "cab_ammo"
+"ammototal" "10"
+{
+( 144 144 72 ) ( 144 240 72 ) ( 240 144 72 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 144 144 0 ) ( 240 144 0 ) ( 144 240 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 240 144 0 ) ( 240 144 72 ) ( 240 240 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 144 144 0 ) ( 144 240 0 ) ( 144 144 72 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 144 240 0 ) ( 240 240 0 ) ( 144 240 72 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 144 144 0 ) ( 144 144 72 ) ( 240 144 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+}
+}
+{
+"classname" "info_limbo_camera"
+"origin" "-1100 -600 340"
+"target" "look0"
+"objective" "0"
+}
+{
+"classname" "info_notnull"
+"origin" "0 0 40"
+"targetname" "look0"
+}
+{
+"classname" "info_limbo_camera"
+"origin" "-380 -300 260"
+"target" "look1"
+"objective" "1"
+}
+{
+"classname" "info_notnull"
+"origin" "0 0 60"
+"targetname" "look1"
+}
+{
+"classname" "info_limbo_camera"
+"origin" "430 -200 220"
+"target" "look2"
+"objective" "2"
+}
+{
+"classname" "info_notnull"
+"origin" "656 0 80"
+"targetname" "look2"
+}
+{
+"classname" "info_limbo_camera"
+"origin" "1230 -190 140"
+"target" "look3"
+"objective" "3"
+}
+{
+"classname" "info_notnull"
+"origin" "1368 0 50"
+"targetname" "look3"
+}
+{
+"classname" "info_limbo_camera"
+"origin" "-1180 300 180"
+"target" "look4"
+"objective" "4"
+}
+{
+"classname" "info_notnull"
+"origin" "-1376 504 50"
+"targetname" "look4"
+}
+{
+"classname" "info_limbo_camera"
+"origin" "-1150 -150 200"
+"target" "camp_blob"
+}
+{
+"classname" "info_limbo_camera"
+"origin" "-380 300 260"
+"target" "bunker_blob"
+}
+{
+"classname" "info_limbo_camera"
+"origin" "1150 -350 200"
+"target" "depot_blob"
+}
+{
+"classname" "info_player_intermission"
+"origin" "-380 -300 260"
+"target" "look1"
+}
+{
+"classname" "info_player_start"
+"origin" "-1100 0 32"
+}
+{
+"classname" "script_multiplayer"
+"origin" "-1500 0 200"
+"scriptname" "game_manager"
+}
+{
+"classname" "light"
+"origin" "0 0 130"
+"light" "320"
+}
+{
+"classname" "light"
+"origin" "0 160 130"
+"light" "320"
+}
+{
+"classname" "light"
+"origin" "0 -160 130"
+"light" "320"
+}
+{
+"classname" "light"
+"origin" "1320 0 130"
+"light" "320"
+}
