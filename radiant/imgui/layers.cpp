@@ -18,6 +18,7 @@
 #include "commands.h"
 #include "iselection.h"
 #include "map.h"
+#include "mapfile.h"
 #include "mainframe.h"
 #include "uidialogs.h"
 #include "math/vector.h"
@@ -52,6 +53,20 @@ bool g_nameDialog = false;
 
 Layers* layers(){
 	return Node_getLayers( GlobalSceneGraph().root() );
+}
+
+/// A change of the layers is a change of the map: without this, Save does nothing after layer work alone
+/// (as in Qt, which loses it). There is no undo for it.
+void layersChanged(){
+	if ( MapFile* map = Node_getMapFile( GlobalSceneGraph().root() ) )
+		map->setUnsaved();
+}
+
+void assignSelection( Layer* layer ){
+	if ( GlobalSelectionSystem().countSelected() == 0 )
+		return;
+	Layers_assignSelection( layer );
+	layersChanged();
 }
 
 void mapValidChanged(){
@@ -94,6 +109,7 @@ void applyName(){
 		parent->m_children.emplace_back( name.c_str(), parent );
 		layers()->m_currentLayer = &parent->m_children.back(); // a new layer is current
 	}
+	layersChanged();
 }
 
 void deleteLayer( Layer* layer ){
@@ -107,6 +123,7 @@ void deleteLayer( Layer* layer ){
 		g_hidden.erase( l );
 	auto& siblings = layer->m_parent->m_children;
 	siblings.erase( std::ranges::find_if( siblings, [layer]( const Layer& l ){ return &l == layer; } ) );
+	layersChanged();
 }
 
 void chooseColour( Layer* layer ){
@@ -114,6 +131,7 @@ void chooseColour( Layer* layer ){
 	if ( ui_colorDialog( colour ) ) {
 		for ( int i = 0; i < 3; ++i )
 			layer->m_color[i] = colour[i] * 255;
+		layersChanged();
 	}
 }
 
@@ -141,6 +159,7 @@ void applyDrop(){
 	}
 	parent->m_children.splice( position, source, it );
 	g_dragged->m_parent = parent;
+	layersChanged();
 }
 
 void dragDrop( Layer& layer ){
@@ -177,7 +196,7 @@ void dragDrop( Layer& layer ){
 void contextMenu( Layer* layer ){
 	Layers& root = *layers();
 	if ( ImGui::MenuItem( "Move Selection to This Layer", nullptr, false, layer != nullptr ) )
-		Layers_assignSelection( layer );
+		assignSelection( layer );
 	if ( ImGui::MenuItem( "New Layer" ) )
 		openNameDialog( nullptr, layer );
 	const bool onlyTop = layer != nullptr && layer->m_parent == &root && root.m_children.size() == 1;
@@ -230,7 +249,7 @@ void drawLayer( Layer& layer ){
 		Layer* p = &layer;
 		UI_postCall( [p, shift, ctrl, alt](){
 			if ( shift ) {
-				Layers_assignSelection( p );
+				assignSelection( p );
 			}
 			else {
 				if ( !ctrl && !alt )
@@ -290,7 +309,7 @@ void drawMoveToMenu(){
 		const bool selection = GlobalSelectionSystem().countSelected() != 0;
 		layers()->forEach( [selection]( Layer& layer ){
 			if ( ImGui::MenuItem( StringStream<128>( "-> ", layer.m_name.c_str() ), nullptr, false, selection ) )
-				Layers_assignSelection( &layer );
+				assignSelection( &layer );
 		} );
 		ImGui::EndPopup();
 	}
@@ -330,8 +349,8 @@ void LayersWindow_draw(){
 		const float buttons = ImGui::GetFrameHeightWithSpacing();
 		ImGui::BeginChild( "##list", ImVec2( 0, -buttons ), ImGuiChildFlags_Borders );
 		if ( ImGui::BeginTable( "##layers", 4, ImGuiTableFlags_RowBg ) ) {
-			ImGui::TableSetupColumn( "current", ImGuiTableColumnFlags_WidthFixed );
-			ImGui::TableSetupColumn( "name", ImGuiTableColumnFlags_WidthStretch );
+			ImGui::TableSetupColumn( "current", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_IndentDisable );
+			ImGui::TableSetupColumn( "name", ImGuiTableColumnFlags_WidthStretch | ImGuiTableColumnFlags_IndentEnable ); // the tree is here
 			ImGui::TableSetupColumn( "select", ImGuiTableColumnFlags_WidthFixed );
 			ImGui::TableSetupColumn( "visible", ImGuiTableColumnFlags_WidthFixed );
 			for ( Layer& layer : layers()->m_children )

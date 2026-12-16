@@ -162,7 +162,7 @@ void drawNode( GraphTreeNode& node, int depth ){
 	const bool childSelected = !instance.isSelected() && instance.childSelected();
 	if ( childSelected )
 		ImGui::PushStyleColor( ImGuiCol_Text, ImGui::GetStyleColorVec4( ImGuiCol_PlotHistogram ) );
-	const bool open = ImGui::TreeNodeEx( static_cast<const void*>( &node ), flags, "%s", node.m_name.c_str() );
+	const bool open = ImGui::TreeNodeEx( static_cast<const void*>( &node ), flags, "%s", node.m_name.empty() ? "(unnamed)" : node.m_name.c_str() ); // a new map has no name yet
 	if ( childSelected )
 		ImGui::PopStyleColor();
 	if ( ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen() )

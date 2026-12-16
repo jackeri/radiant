@@ -106,6 +106,11 @@ public:
 		}
 	}
 
+	void setUnsaved() override {
+		m_saved = MAPFILE_MAX_CHANGES;
+		m_changed();
+	}
+
 	void save() override {
 		m_saved = m_size;
 		m_changed();

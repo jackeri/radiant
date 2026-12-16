@@ -464,7 +464,7 @@ GeneralFunctionDialog::DrawForm(UIForm& form)
          form.label(labels[i]);
          form.sameLine();
          form.nextWidth(5);
-         form.floatEntry((std::string("##") + id + char('0' + i)).c_str(), factors[i], -999, 999, .01f, "%.3f");
+         form.floatEntry((std::string("##") + id + char('0' + i)).c_str(), factors[i], -999, 999, 0, "%.3f"); // no step buttons: twelve of them in the window
       }
       form.endDisabled();
    };

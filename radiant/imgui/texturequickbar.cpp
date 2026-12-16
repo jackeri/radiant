@@ -183,7 +183,7 @@ void TextureQuickBar_draw(){
 }
 
 void TextureQuickBar_menuItem(){
-	ImGui::MenuItem( "Favourite && Recent Textures Bar", nullptr, &g_shown );
+	ImGui::MenuItem( "Favourite & Recent Textures Bar", nullptr, &g_shown );
 	if ( ImGui::IsItemHovered( ImGuiHoveredFlags_ForTooltip ) )
 		ImGui::SetTooltip( "The bar over the textures: favourites (star them from a texture's right click menu), then the recently used" );
 }

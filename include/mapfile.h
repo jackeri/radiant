@@ -36,6 +36,7 @@ public:
 	virtual void save() = 0;
 	virtual bool saved() const = 0;
 	virtual void changed() = 0;
+	virtual void setUnsaved() = 0; ///< a change without undo: no undo leads back to the saved state
 	virtual void setChangedCallback( const Callback<void()>& changed ) = 0;
 	virtual std::size_t changes() const = 0;
 };

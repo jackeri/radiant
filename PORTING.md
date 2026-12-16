@@ -760,3 +760,11 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
 - ImGui editor: two commands on the same shortcut: the first by name runs (Qt runs none and reports an
   ambiguous shortcut). Held keys repeat at ImGui's rate.
 - In-tree assimp is linked statically into `assmodel` (upstream: shared `libassimp_`); its `-Werror` is off.
+- ImGui editor: changes to layers (new, rename, delete, colour, order, moving objects between them) mark the map as
+  changed (`MapFile::setUnsaved`), so closing asks to save them. They have no undo step and were lost silently; the Qt
+  layers window still behaves so.
+- ImGui editor: the views are opaque and show the background colours of the settings; before, the window colour showed
+  through (`viewfbo.h`).
+- Shader tags: the search expression was read from a buffer that no longer existed, so tags were missed (both editors).
+- ImGui editor: HTML in the plugins' message texts (line breaks, links) is shown as plain text; links are not clickable.
+  MeshTex's General Function has no step buttons.

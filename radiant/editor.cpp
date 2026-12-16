@@ -61,6 +61,7 @@
 #include "server.h"
 #include "surfacedialog.h"
 #include "textures.h"
+#include "texturebrowser.h"
 #include "texwindow.h"
 #include "modelwindow.h"
 #include "layerswindow.h"
@@ -919,6 +920,7 @@ void OpenGLFont_select(){
 			OpenGLFont_use();
 		}
 		UpdateAllWindows();
+		g_TexBro.queueDraw(); // the names under the textures
 	}
 }
 

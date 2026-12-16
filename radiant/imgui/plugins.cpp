@@ -19,6 +19,7 @@
 #include "imgui_internal.h" // GetActiveID, FindRenderedTextEnd
 
 #include <algorithm>
+#include <cstring>
 #include <set>
 #include <stack>
 #include <string>
@@ -69,7 +70,10 @@ class ImGuiForm final : public UIForm
 	}
 public:
 	void label( const char* text ) override {
-		ImGui::TextWrapped( "%s", text );
+		if ( ImGui::GetCurrentWindow()->DC.IsSameLine ) // beside a widget: wrapping would break it after each letter
+			ImGui::TextUnformatted( text );
+		else
+			ImGui::TextWrapped( "%s", text );
 	}
 	void separator( const char* title ) override {
 		if ( title != nullptr )
@@ -382,9 +386,12 @@ std::vector<FormWindow> g_windows;
 int formDialog( const char* title, const std::function<int( UIForm& )>& draw ){
 	ImGuiForm form;
 	return UI_dialog( title, 0, 0, [&](){
+		// Escape cancels dialogs without okCancel() too; not while it ends the editing of an entry
+		const bool cancel = ImGui::IsKeyPressed( ImGuiKey_Escape ) && !ImGui::IsAnyItemActive()
+		                 && ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows );
 		const int result = draw( form );
 		form.endFrame();
-		return result;
+		return result == 0 && cancel ? int( eIDCANCEL ) : result;
 	}, eIDCANCEL );
 }
 
@@ -400,6 +407,24 @@ void formWindow( const char* id, const char* title, const std::function<bool( UI
 		g_windows.push_back( { id, title, draw, closed } );
 	}
 	UI_requestFrame();
+}
+
+/// \p text without the HTML the plugins use in their About texts (for Qt's message box): line breaks and links
+std::string plainText( const char* text ){
+	std::string result;
+	while ( *text != '\0' ) {
+		const char* end = *text == '<' ? strchr( text, '>' ) : nullptr;
+		if ( end != nullptr && string_equal_prefix( text, "<br" ) )
+			result += '\n';
+		else if ( end == nullptr || !( string_equal_prefix( text, "<a " ) || string_equal_prefix( text, "</a>" ) ) ) {
+			result += *text++;
+			continue;
+		}
+		text = end + 1;
+	}
+	while ( !result.empty() && result.back() == '\n' )
+		result.pop_back();
+	return result;
 }
 
 /// a modal plugin dialog asked for while a frame is drawn: it cannot open
@@ -464,7 +489,7 @@ void PluginAPI_setDialogs( _QERFuncTable_1& table ){
 	table.m_pfnMessageBox = []( void*, const char* text, const char* caption, EMessageBoxType type, int buttons ){
 		if ( refuseInFrame( "message box" ) )
 			return buttons & eIDCANCEL ? eIDCANCEL : buttons & eIDNO ? eIDNO : eIDOK;
-		return ui_messageBox( text, caption, type, buttons );
+		return ui_messageBox( plainText( text ).c_str(), caption, type, buttons );
 	};
 	table.m_pfnFileDialog = []( void*, bool open, const char* title, const char* path, const char* pattern, bool want_load, bool want_import, bool want_save ) -> const char* {
 		if ( refuseInFrame( "file dialog" ) )

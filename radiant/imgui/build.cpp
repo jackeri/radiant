@@ -415,13 +415,12 @@ void DoBuildMenu(){
 	g_editor = nullptr;
 
 	if ( ret == eIDCANCEL ) {
-		if ( editor.changed || g_build_changed != bakBuildChanged || g_tools_changed != bakToolsChanged ) {
-			g_build_project.swap( bakProj );
-			g_lastExecutedBuild = std::next( g_build_project.cbegin(), bakLastIdx );
-			g_build_tools.swap( bakTools );
-			g_build_changed = bakBuildChanged;
-			g_tools_changed = bakToolsChanged;
-		}
+		// always: after an earlier change g_build_changed is set already and does not tell whether there is a new one
+		g_build_project.swap( bakProj );
+		g_lastExecutedBuild = std::next( g_build_project.cbegin(), bakLastIdx );
+		g_build_tools.swap( bakTools );
+		g_build_changed = bakBuildChanged;
+		g_tools_changed = bakToolsChanged;
 	}
 	else if ( ret == eIDNO ) { // reset
 		build_commands_clear();

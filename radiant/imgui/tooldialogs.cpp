@@ -255,7 +255,7 @@ void DoMapInfo(){
 	UI_dialog( "Map Info", 420, 480, [&](){
 		static const char* const labels[] = { "Total Brushes:", "Total Patches:", "Total Entities:",
 		                                      "Ingame Entities:", "Group Entities:", "Ingame Group Entities:" };
-		if ( ImGui::BeginTable( "##counts", 4 ) ) {
+		if ( ImGui::BeginTable( "##counts", 4, ImGuiTableFlags_SizingStretchProp ) ) { // columns as wide as their texts need
 			for ( int row = 0; row < 3; ++row ) {
 				for ( int column = 0; column < 2; ++column ) {
 					const int i = column * 3 + row;
