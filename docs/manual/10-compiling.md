@@ -88,7 +88,7 @@ For example, a fast build without light:
 [q3map2] -vis -fast "[MapFile]"
 ```
 
-All switches are in the [compiler options](../Complete_list_of_command_line_parameters.htm).
+All switches are in the [compiler options](../reference/05-compiler-options.md).
 
 ## Light on the graphics card
 

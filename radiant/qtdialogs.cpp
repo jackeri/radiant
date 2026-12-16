@@ -1467,7 +1467,7 @@ class TextEditor : public QObject
 						if( page.back() == '#' ){ // no explicit id, id = 1st word
 							const QRegularExpression regex( "\\w+" );
 							const QString id = regex.match( shaderFormat->key ).captured();
-							page += id;
+							page += id.toLower();
 						}
 						else if( page.back() == '$' ){ // no explicit id, id = one of values
 							page.back() = '#';
@@ -1479,7 +1479,7 @@ class TextEditor : public QObject
 								}
 							}
 						}
-						label->setText( QString( "<a href='file:///" ) + AppPath_get() + "docs/shaderManual/"
+						label->setText( QString( "<a href='file:///" ) + AppPath_get() + "docs/reference/"
 							+ page + "'>"
 							+ page + "</a>" );
 						return;

@@ -70,14 +70,14 @@ What to know about maps for this game, whichever editor you use.
 
 ## Reference
 
-- [Shader manual](shaderManual/index.html)
-- [Entity keys](Complete_list_of_entity_keys.htm)
-- [Shader keywords](Complete_list_of_shader_keywords.htm)
-- [Compiler options](Complete_list_of_command_line_parameters.htm) and [compiler features](Additional_map_compiler_features.htm)
-- [Editor features added by NetRadiant](Additional_map_editor_features.htm)
-- [Mouse controls](mouse%20shortcuts.txt)
-
-These pages come from NetRadiant and describe the Qt editor where they show one.
+- [Shader keywords](reference/01-shader-keywords.md): what the game and the editor read
+- [Compiler keywords](reference/02-compiler-keywords.md): every `q3map_` word
+- [Surface parameters](reference/03-surface-parameters.md): water, ladders, footsteps
+- [Entity keys](reference/04-entity-keys.md): what the compiler reads
+- [Compiler options](reference/05-compiler-options.md): BSP, vis and light
+- [Compiler tools](reference/06-compiler-tools.md): pack, convert, change finished maps
+- [Mouse controls](reference/07-mouse.md)
+- [What changed since GtkRadiant](reference/08-differences.md)
 
 ## Tutorials on other sites
 

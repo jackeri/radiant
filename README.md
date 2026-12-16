@@ -34,7 +34,7 @@ Development is focused on smoothing and tweaking editing process.
 * Model browser
 * Brush faces extrusion
 * Left mouse button click tunnel selector, paint selector
-* Numerous mouse shortcuts (see help->General->Mouse Shortcuts)
+* Numerous mouse shortcuts (see help->Manual)
 * Focus camera on selected (Tab)
 * Snapped modes of manipulators
 * Draggable renderable transform origin for manipulators

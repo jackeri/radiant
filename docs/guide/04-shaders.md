@@ -154,6 +154,6 @@ textures/mymap/stream
 
 ## More
 
-The [shader manual](../shaderManual/index.html) explains every word, the [list of
-keywords](../Complete_list_of_shader_keywords.htm) is short. To learn, open the shaders of the game: **Shift+click** any
+The reference explains every word: [shader keywords](../reference/01-shader-keywords.md), [compiler
+keywords](../reference/02-compiler-keywords.md) and [surface parameters](../reference/03-surface-parameters.md). To learn, open the shaders of the game: **Shift+click** any
 texture with a dashed frame.

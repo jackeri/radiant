@@ -144,11 +144,11 @@ R"(
 	},
 };
 
-static const char c_pageGen[] = "general-directives.html#";
-static const char c_pageGlob[] = "q3map-global-directives.html#";
-static const char c_pageSurf[] = "q3map-surface-parameter-directives.html$";
-static const char c_pageQER[] = "quake-editor-radiant-directives.html#";
-static const char c_pageStage[] = "stage-directives.html#";
+static const char c_pageGen[] = "01-shader-keywords.html#";
+static const char c_pageGlob[] = "02-compiler-keywords.html#";
+static const char c_pageSurf[] = "03-surface-parameters.html$";
+static const char c_pageQER[] = "01-shader-keywords.html#";
+static const char c_pageStage[] = "01-shader-keywords.html#";
 
 static constexpr ShaderColor c_colorKeyLv1 = ShaderColors::keyLv1;
 static constexpr ShaderColor c_colorKeyLv1E = ShaderColors::keyLv1E;
@@ -303,7 +303,7 @@ const std::vector<ShaderFormat> g_shaderGeneralFormats{
 		}
 	},
 	{
-		"light %p", c_pageGlob, c_colorKeyLv1
+		"light %p", c_pageGen, c_colorKeyLv1
 	},
 	{
 		"q3map_alphaGen const %f", c_pageGlob, c_colorKeyLv1
@@ -531,7 +531,7 @@ const std::vector<ShaderFormat> g_shaderGeneralFormats{
 		"q3map_tessSize %f", c_pageGlob, c_colorKeyLv1
 	},
 	{
-		"tessSize %f", "q3map-global-directives.html#q3map_tessSize", c_colorKeyLv1
+		"tessSize %f", "02-compiler-keywords.html#q3map_tesssize", c_colorKeyLv1
 	},
 	{
 		"q3map_vertexScale %f", c_pageGlob, c_colorKeyLv1
@@ -1163,9 +1163,8 @@ std::string ShaderSyntax_manualPage( const ShaderFormat& format, std::string_vie
 	std::string page( format.page );
 	if( page.back() == '#' ){ // no explicit id, id = 1st word
 		const char* end = format.key;
-		while( std::isalnum( (unsigned char)*end ) || *end == '_' )
-			++end;
-		page.append( format.key, end );
+		for( ; std::isalnum( (unsigned char)*end ) || *end == '_'; ++end )
+			page += std::tolower( (unsigned char)*end ); // ids are in small letters
 	}
 	else if( page.back() == '$' ){ // no explicit id, id = one of values
 		page.back() = '#';

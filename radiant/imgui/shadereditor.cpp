@@ -7,7 +7,7 @@
    With "external editor" and a Shader Editor Command set, the command opens the file instead.
    The text is drawn by the TextEditor widget (texteditor.cpp) with the shader language of the Qt editor
    (shadersyntax.cpp): colours, completion of directives, values, texture paths and templates, line
-   numbers; the footer links the current directive's page of the shader manual (docs/shaderManual).
+   numbers; the footer links the current directive's place in the manual (docs/reference).
 
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
@@ -282,12 +282,12 @@ void ShaderEditor_draw(){
 			ImGui::SameLine();
 			ImGui::TextDisabled( "read only (in an archive)" );
 		}
-		if ( const ShaderFormat* format = currentFormat() ) { // the directive's page of the shader manual
+		if ( const ShaderFormat* format = currentFormat() ) { // the directive's place in the manual
 			const std::string page = ShaderSyntax_manualPage( *format, g_editor.text.lines()[g_editor.text.cursor().line] );
 			ImGui::SameLine();
 			ImGui::AlignTextToFramePadding();
-			if ( ImGui::TextLink( page.c_str() ) )
-				OpenURL( StringStream( "file://", AppPath_get(), "docs/shaderManual/", page.c_str() ) );
+			if ( ImGui::TextLink( ( "Manual: " + page.substr( page.find( '#' ) + 1 ) ).c_str() ) )
+				OpenURL( StringStream( "file://", AppPath_get(), "docs/reference/", page.c_str() ) );
 		}
 		ImGui::SameLine();
 		const float findWidth = ImGui::GetFontSize() * 14;

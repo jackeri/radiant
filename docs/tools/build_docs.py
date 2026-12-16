@@ -35,6 +35,7 @@ li { margin: 4px 0; } footer { display: flex; justify-content: space-between; ma
 """
 
 errors = []
+row_ids = set()  # of the page being made
 
 
 def slug(text):
@@ -73,6 +74,16 @@ def inline(text, page):
     return text
 
 
+def word_ids(cell):
+    """the `code` words in the first cell of a table row can be linked, in small letters: #q3map_sun"""
+    anchors = ''
+    for word in re.findall(r'`\W*(\w+)[^`]*`', cell):
+        if word.lower() not in row_ids:
+            row_ids.add(word.lower())
+            anchors += f'<a id="{word.lower()}"></a>'
+    return anchors
+
+
 ITEM = re.compile(r'(\d+\.|-) +')
 
 
@@ -106,7 +117,8 @@ def blocks(lines, page):
                 rows.append([c.strip() for c in lines[i].strip().strip('|').split('|')])
                 i += 1
             cells = lambda row, tag: '<tr>' + ''.join(f'<{tag}>{inline(c, page)}</{tag}>' for c in row) + '</tr>'
-            out.append('<table>' + cells(rows[0], 'th') + ''.join(cells(r, 'td') for r in rows[2:]) + '</table>')
+            body = [cells(r, 'td').replace('<td>', '<td>' + word_ids(r[0]), 1) for r in rows[2:]]
+            out.append('<table>' + cells(rows[0], 'th') + ''.join(body) + '</table>')
         elif m := ITEM.match(line):
             tag = 'ul' if m[1] == '-' else 'ol'
             start = f' start="{m[1][:-1]}"' if m[1] not in ('-', '1.') else ''  # goes on after a picture or a note
@@ -175,6 +187,8 @@ def main():
                 if page == other:
                     nav += ''.join(f'<a class=part href="#{slug(l[3:])}">{inline(l[3:], page)}</a>'
                                    for l in read(page) if l.startswith('## '))
+        row_ids.clear()
+        row_ids.update(slug(l.lstrip('# ')) for l in read(page) if l.startswith('#'))  # headings come first
         body = blocks(read(page), page)
         if page in order:
             at = order.index(page)

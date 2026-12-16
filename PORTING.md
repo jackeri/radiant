@@ -364,7 +364,7 @@ Done:
   tabs every 4 characters, no wrap): the Qt colours, line numbers, current line frame, completion list at
   the cursor (Up/Down, Return/Tab/click, Escape), Cmd+D duplicate, Option+Up/Down move lines, Cmd+X/C
   without a selection take the whole line, Cmd+wheel zoom, undo/redo; the footer links the current
-  directive's page of `docs/shaderManual`. The cursor does not blink (frames are drawn on events).
+  directive's place in `docs/reference`. The cursor does not blink (frames are drawn on events).
 - Install Map Developer's Files (`tooldialogs.cpp`): file list, .description, overwrite and failure
   questions as in Qt. OK copies with the dialog open: copied files get a check mark, the questions and the
   result show over the list, then it closes (as Qt). The list is not redrawn between two files without a
@@ -683,12 +683,14 @@ export. Most pictures are drawn from the compiled maps by a script, as the edito
 machines ran in the dedicated server; what players see has not been looked at in the game.
 Also 5, releasing a map (`docs/game/08-release.md`), with the files of `depot`. Its `.pk3` was loaded by the dedicated
 server from an empty home path. The tracemap, the menus and the command map have not been looked at in the game.
-Also 6: links, shortcuts and the names of menus checked by script, everything read once more. The five reference
-pages from NetRadiant's wiki lost the dead frame of that website; their text is unchanged.
-Next, its own commit:
-
-7. Differences: what changed from GtkRadiant to NetRadiant, to NetRadiant-custom and to this editor (asked for by the user,
-   after the others). Sources: the histories of the projects, and the deviations listed in this file.
+Also 6: links, shortcuts and the names of menus checked by script, everything read once more.
+Also 7, the reference (`docs/reference/`): shader and compiler keywords, surface parameters, entity keys, compiler options and
+tools, mouse controls, and what changed from GtkRadiant to NetRadiant, NetRadiant-custom and this editor. It replaces
+upstream's wiki pages and shader manual, which are deleted. A script compared it with the sources: every word that ET:
+Legacy's renderer, q3map2 and the shader editor know, and every option q3map2 lists, is in it. A change to the
+keywords or options has to be entered there. Most of its pictures are from the docs of the Rust port of q3map2.
+In a table, a row that begins with `code` can be linked by its first word in small letters (`#q3map_sun`): the shader
+editors' links use this.
 
 Sources of subjects for 2 to 5: https://etjump.com/tutorials/ (site source: BSD 3-clause),
 http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.simonoc.com/pages/articles.html

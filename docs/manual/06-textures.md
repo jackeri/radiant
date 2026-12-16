@@ -100,7 +100,7 @@ they stay where they are in the world and the brush slides under them. It is off
 
 A *shader* is a text that describes a surface: transparent, shining, animated, or water. **Shift+click** a texture to
 open its shader in the editor's own text editor. It has colours, completes keywords while you type and links to the
-[shader manual](../shaderManual/index.html) for the keyword at the cursor.
+[reference](../reference/01-shader-keywords.md) for the keyword at the cursor.
 
 Shaders inside a `.pk3` can be read only. Put your own in `etmain/scripts` in the home path, then click **Refresh**.
 
