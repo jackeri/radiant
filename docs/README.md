@@ -18,7 +18,7 @@ Do them in order: most continue the map of the one before. Each one comes with i
 ## Game elements
 
 What a map for ET: Legacy is made of. Pages 1 to 5 belong to one example map where you can try everything, pages 6 and 7
-are small complete maps.
+are small complete maps. Page 8 packs one for others.
 
 1. [Things that break](game/01-breakable.md): a window, crates, a gate that needs dynamite
 2. [Ladders and water](game/02-ladder-water.md)
@@ -27,6 +27,7 @@ are small complete maps.
 5. [Constructions](game/05-constructions.md): a ramp, a machine gun nest, a command post
 6. [A small objective map](game/06-objective-map.md): flag, gate, documents, the end, limbo menu, voices
 7. [A tank](game/07-tank.md): repair it, escort it, stop it with a barrier
+8. [Release a map](game/08-release.md): command map, tracemap, loading picture, the finished `.pk3`
 
 ## Advanced techniques
 

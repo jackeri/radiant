@@ -178,5 +178,5 @@ Axis with `axis_hq_` in front:
 - Put a command post into the bunker.
 - Add the sound of wind.
 
-For a map that others can play, the command map is still missing. The values `mapcoordsmins` and `mapcoordsmaxs` on
-`worldspawn` already say what it covers.
+For a map that others can play, the command map is still missing, and everything has to go into one file. See
+[Release a map](08-release.md).

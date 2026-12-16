@@ -1,0 +1,9 @@
+{
+	map			"depot"
+	longname		"Depot"
+	type			"wolfmp wolfsw"
+	timelimit		15
+	axisrespawntime		20
+	alliedrespawntime	15
+	briefing		"The Axis keep secret documents in a desert depot. The Allies must capture the bunker, blow up the gate and bring the documents to their radio."
+}

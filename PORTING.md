@@ -681,9 +681,10 @@ the dedicated server a test script played the rounds of `depot` and `tank` until
 Also 4, the advanced techniques (`docs/advanced/`). The maps were written by a script, the letters made by Blender's own
 export. Most pictures are drawn from the compiled maps by a script, as the editor does not show blending or fog. The
 machines ran in the dedicated server; what players see has not been looked at in the game.
+Also 5, releasing a map (`docs/game/08-release.md`), with the files of `depot`. Its `.pk3` was loaded by the dedicated
+server from an empty home path. The tracemap, the menus and the command map have not been looked at in the game.
 Next, each its own commit:
 
-5. Packaging: tracemap, command map, loading picture, arena file, pk3.
 6. Links checked and everything read once more.
 7. Differences: what changed from GtkRadiant to NetRadiant, to NetRadiant-custom and to this editor (asked for by the user,
    after the others). Sources: the histories of the projects, and the deviations listed in this file.

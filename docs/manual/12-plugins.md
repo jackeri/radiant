@@ -45,7 +45,8 @@ Shows the *portals* that the compiler makes between the parts of a map. Compile 
 ## SunPlug
 
 **ET-MapCoordinator** enters the area of the command map for Enemy Territory in `worldspawn` (`mapcoordsmins` and
-`mapcoordsmaxs`). **Get optimal mapcoords** takes it from the size of the map.
+`mapcoordsmaxs`). **Get optimal mapcoords** takes it from the size of the map. What it is
+for: [Release a map](../game/08-release.md#2-the-area-of-the-command-map).
 
 ## Others
 

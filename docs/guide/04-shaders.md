@@ -13,6 +13,7 @@ through, sound like metal, be a sky. A plain wall needs none.
 Use small letters and no spaces in all names. Windows does not care, but game servers on Linux do.
 
 > **Keep in mind:** Other players do not have your files. They go into the `.pk3` together with the map.
+> See [Release a map](../game/08-release.md).
 
 ## Your own shader
 
