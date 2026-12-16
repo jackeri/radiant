@@ -2011,7 +2011,7 @@ void OpenGLShader::construct( const char* name ){
 			state.m_sort = OpenGLState::eSortFullbright;
 		}
 		else if ( string_equal( name + 1, "CAM_HIGHLIGHT" ) ) {
-			state.m_colour = Vector4( g_camwindow_globals.color_selbrushes3d, 0.3f );
+			state.m_colour = Vector4( g_camwindow_globals.color_selbrushes3d, g_camwindow_globals.m_selectionTint / 100.f );
 			state.m_state = RENDER_FILL | RENDER_DEPTHTEST | RENDER_CULLFACE | RENDER_BLEND | RENDER_COLOURWRITE/* | RENDER_DEPTHWRITE*/;
 			state.m_sort = OpenGLState::eSortHighlight;
 			state.m_depthfunc = GL_LEQUAL;

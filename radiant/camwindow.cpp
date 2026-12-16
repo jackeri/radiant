@@ -149,6 +149,7 @@ struct camwindow_globals_private_t
 	bool m_bOutlines = false; ///< CamWnd_constructOutlines
 	bool m_bFadeOutlines = false; ///< CamWnd_constructOutlines
 	bool m_bSolidSelection = false; ///< CamWnd_constructOutlines
+	bool m_bSelectionTint = false; ///< CamWnd_constructSelectionTint was called
 };
 
 camwindow_globals_private_t g_camwindow_globals_private;
@@ -2450,6 +2451,18 @@ void fieldOfViewImport( float value ){
 }
 typedef FreeCaller<void(float), fieldOfViewImport> fieldOfViewImportCaller;
 
+static void SelectionTintImport( int value ){
+	value = std::clamp( value, 0, 100 );
+	if ( g_camwindow_globals.m_selectionTint != value ) {
+		g_camwindow_globals.m_selectionTint = value;
+		CamWnd_reconstructStatic();
+		if ( g_camwnd != 0 ) {
+			CamWnd_Update( *g_camwnd );
+		}
+	}
+}
+typedef FreeCaller<void(int), SelectionTintImport> SelectionTintImportCaller;
+
 void Camera_constructPreferences( PreferencesPage& page ){
 	page.appendSpinner( "Movement Speed", g_camwindow_globals_private.m_nMoveSpeed, 1, CAM_MAX_SPEED );
 	page.appendSpinner( "Time to Max Speed", g_camwindow_globals_private.m_time_toMaxSpeed, 0, 5000 );
@@ -2468,11 +2481,19 @@ void Camera_constructPreferences( PreferencesPage& page ){
 	    FreeCaller<void(bool), Camera_SetFarClip>(),
 	    BoolExportCaller( g_camwindow_globals_private.m_bCubicClipping )
 	);
-	page.appendCheckBox(
+	PreferenceItem* colorize = page.appendCheckBox(
 	    "", "Colorize selection",
 	    BoolImportCaller( g_camwindow_globals_private.m_bFaceFill ),
 	    BoolExportCaller( g_camwindow_globals_private.m_bFaceFill )
 	);
+	if ( g_camwindow_globals_private.m_bSelectionTint ) {
+		PreferenceItem* tint = page.appendSpinner(
+		    "Selection Tint (%)", 0, 100,
+		    IntImportCallback( SelectionTintImportCaller() ),
+		    IntExportCallback( IntExportCaller( g_camwindow_globals.m_selectionTint ) )
+		);
+		page.connectToggleDependency( tint, colorize );
+	}
 	page.appendCheckBox(
 	    "", "Selected faces wire",
 	    BoolImportCaller( g_camwindow_globals_private.m_bFaceWire ),
@@ -2644,4 +2665,10 @@ void CamWnd_constructOutlines(){
 	GlobalPreferenceSystem().registerPreference( "CameraOutlines", BoolImportStringCaller( g_camwindow_globals_private.m_bOutlines ), BoolExportStringCaller( g_camwindow_globals_private.m_bOutlines ) );
 	GlobalPreferenceSystem().registerPreference( "CameraFadeOutlines", BoolImportStringCaller( g_camwindow_globals_private.m_bFadeOutlines ), BoolExportStringCaller( g_camwindow_globals_private.m_bFadeOutlines ) );
 	GlobalPreferenceSystem().registerPreference( "CameraSolidSelection", BoolImportStringCaller( g_camwindow_globals_private.m_bSolidSelection ), BoolExportStringCaller( g_camwindow_globals_private.m_bSolidSelection ) );
+}
+
+void CamWnd_constructSelectionTint(){
+	g_camwindow_globals_private.m_bSelectionTint = true;
+	SelectionTintImport( 12 );
+	GlobalPreferenceSystem().registerPreference( "CameraSelectionTint", makeIntStringImportCallback( SelectionTintImportCaller() ), IntExportStringCaller( g_camwindow_globals.m_selectionTint ) );
 }

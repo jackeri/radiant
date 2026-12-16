@@ -779,6 +779,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	CommandPalette_construct();
 	CamWnd_constructFaceGrid();
 	CamWnd_constructOutlines();
+	CamWnd_constructSelectionTint();
 	ViewHints_construct();
 	ProblemList_construct();
 	Search_construct();

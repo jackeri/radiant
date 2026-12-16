@@ -98,6 +98,7 @@ struct camwindow_globals_t
 {
 	float m_faceGridStrength = 1;
 	float m_outlineFarStrength = 1;
+	int m_selectionTint = 30; ///< percent of color_selbrushes3d over selected faces
 	Vector3 color_cameraback = { 0.25f, 0.25f, 0.25f };
 	Vector3 color_selbrushes3d = { 1.0f, 0.627451f, 0.0f };
 
@@ -120,3 +121,5 @@ void CamWnd_constructFaceGrid();
 /// outlines of all primitives in the filled modes, and solid ones of the selected, seen through walls:
 /// their toggles and preferences, on by default; not called (the Qt editor): none, and the dashed ones
 void CamWnd_constructOutlines();
+/// the strength of the tint on selected faces: its preference, lighter by default; not called (the Qt editor): 30%
+void CamWnd_constructSelectionTint();

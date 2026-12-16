@@ -477,6 +477,8 @@ Done:
   with the far edges too, instead of white and grey dashes. `Renderer::addOutline` takes one renderable per
   primitive, so that a shared edge is drawn once; `RENDER_LINEFRONT` scales the lines towards the eye by 0.1%, which
   keeps them clear of the faces without moving them on the screen, and their width follows the display's scale.
+- Lighter tint on selected faces in the 3D view (not in Qt, which never calls `CamWnd_constructSelectionTint`): 12%
+  instead of 30%, as the outline shows the selection; Preferences > Camera > Selection Tint (%).
 - Faster 3D view (both editors): filled brush faces and patches with the same texture are drawn with one call
   instead of one each (`OpenGLRenderable::appendTriangles`, `Renderables_flush`). The vertices of brush faces stay
   in graphics memory (`radiant/trianglestore.*`) and only the list of the visible ones is sent. `Face` marks its copy
