@@ -26,6 +26,8 @@ typedef unsigned char byte;
 #include <cstdlib>
 #include <algorithm>
 #include <list>
+#include <string>
+#include <vector>
 
 #include "iscenegraph.h"
 #include "irender.h"
@@ -59,7 +61,45 @@ typedef unsigned char byte;
 
 class AssLogger : public Assimp::Logger
 {
+	// the warnings and errors of the model being loaded, each once: broken files repeat them for every face
+	struct Message
+	{
+		std::string text;
+		bool error;
+		std::size_t count;
+	};
+	std::vector<Message> m_messages;
+	bool m_collecting = false;
+
+	static TextOutputStream& stream( bool error ){
+		return error ? globalErrorStream() : globalWarningStream();
+	}
+	void add( const char* text, bool error ){
+		if( !m_collecting ){
+			stream( error ) << text << '\n';
+			return;
+		}
+		const auto found = std::ranges::find_if( m_messages, [&]( const Message& m ){ return m.error == error && m.text == text; } );
+		if( found != m_messages.end() )
+			++found->count;
+		else
+			m_messages.push_back( { text, error, 1 } );
+	}
 public:
+	void beginModel(){
+		m_collecting = true;
+	}
+	void endModel( const char* name ){
+		m_collecting = false;
+		for( const Message& m : m_messages ){
+			stream( m.error ) << name << ": " << m.text.c_str();
+			if( m.count > 1 )
+				stream( m.error ) << " (" << m.count << " times)";
+			stream( m.error ) << '\n';
+		}
+		m_messages.clear();
+	}
+
 	void OnDebug( const char* message ) override {
 #ifdef _DEBUG
 		globalOutputStream() << message << '\n';
@@ -76,10 +116,10 @@ public:
 #endif
 	}
 	void OnWarn( const char* message ) override {
-		globalWarningStream() << message << '\n';
+		add( message, false );
 	}
 	void OnError( const char* message ) override {
-		globalErrorStream() << message << '\n';
+		add( message, true );
 	}
 
 	bool attachStream( Assimp::LogStream *pStream, unsigned int severity ) override {
@@ -193,6 +233,7 @@ private:
 };
 
 static Assimp::Importer *s_assImporter = nullptr;
+static AssLogger *s_assLogger = nullptr; // owned by Assimp::DefaultLogger
 
 void pico_initialise(){
 	s_assImporter = new Assimp::Importer();
@@ -204,7 +245,8 @@ void pico_initialise(){
 	s_assImporter->SetPropertyString( AI_CONFIG_IMPORT_MD3_SHADER_SRC, "scripts/" );
 	s_assImporter->SetPropertyBool( AI_CONFIG_IMPORT_MD3_HANDLE_MULTIPART, false );
 
-	Assimp::DefaultLogger::set( new AssLogger );
+	s_assLogger = new AssLogger;
+	Assimp::DefaultLogger::set( s_assLogger );
 
 	s_assImporter->SetIOHandler( new AssIOSystem );
 }
@@ -214,7 +256,10 @@ class PicoModelLoader : public ModelLoader
 {
 public:
 	scene::Node& loadModel( ArchiveFile& file ) override {
-		return loadPicoModel( *s_assImporter, file );
+		s_assLogger->beginModel();
+		scene::Node& node = loadPicoModel( *s_assImporter, file );
+		s_assLogger->endModel( file.getName() );
+		return node;
 	}
 };
 

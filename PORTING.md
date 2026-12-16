@@ -828,6 +828,8 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
 - ImGui editor: the views are opaque and show the background colours of the settings; before, the window colour showed
   through (`viewfbo.h`).
 - Shader tags: the search expression was read from a buffer that no longer existed, so tags were missed (both editors).
+- Model warnings (`plugins/assmodel/plugin.cpp`, both editors): what assimp reports while a model loads is printed at
+  its end, once per message, with the model's name and the count. goldrush had 656 equal lines from two models.
 - ImGui editor: HTML in the plugins' message texts (line breaks, links) is shown as plain text; links are not clickable.
   MeshTex's General Function has no step buttons.
 - Memory errors found with clang-tidy, fixed for both editors: PCX images with padded lines wrote past their buffer,
