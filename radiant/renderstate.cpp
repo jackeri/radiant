@@ -498,6 +498,50 @@ public:
 GLSLFaceGridProgram g_faceGridGLSL;
 
 
+/// the outlines in the 3D view, fading with the distance
+class GLSLOutlineProgram : public GLProgram
+{
+	GLuint m_program = 0;
+	GLint u_far;
+public:
+	void create(){
+		m_program = gl().glCreateProgram();
+
+		StringOutputStream filename( 256 );
+		createShader( m_program, filename( GlobalRadiant().getAppPath(), "gl/outline_vp.glsl" ), GL_VERTEX_SHADER );
+		createShader( m_program, filename( GlobalRadiant().getAppPath(), "gl/outline_fp.glsl" ), GL_FRAGMENT_SHADER );
+
+		GLSLProgram_link( m_program );
+		GLSLProgram_validate( m_program );
+
+		u_far = gl().glGetUniformLocation( m_program, "u_far" );
+
+		GlobalOpenGL_debugAssertNoErrors();
+	}
+
+	void destroy(){
+		gl().glDeleteProgram( m_program );
+		m_program = 0;
+	}
+
+	void enable() override {
+		gl().glUseProgram( m_program );
+		gl().glUniform1f( u_far, g_camwindow_globals.m_outlineFarStrength );
+		GlobalOpenGL_debugAssertNoErrors();
+	}
+
+	void disable() override {
+		gl().glUseProgram( 0 );
+		GlobalOpenGL_debugAssertNoErrors();
+	}
+
+	void setParameters( const Vector3& viewer, const Matrix4& localToWorld, const Vector3& origin, const Vector3& colour, const Matrix4& world2light ) override {
+	}
+};
+
+GLSLOutlineProgram g_outlineGLSL;
+
+
 
 bool g_vertexArray_enabled = false;
 bool g_normalArray_enabled = false;
@@ -1058,6 +1102,7 @@ public:
 
 			g_skyboxGLSL.create();
 			g_faceGridGLSL.create();
+			g_outlineGLSL.create();
 
 			for ( auto& shader : m_shaders )
 			{
@@ -1082,6 +1127,7 @@ public:
 			if( GlobalOpenGL().contextValid ){
 				g_skyboxGLSL.destroy();
 				g_faceGridGLSL.destroy();
+				g_outlineGLSL.destroy();
 			}
 		}
 	}
@@ -2002,7 +2048,9 @@ void OpenGLShader::construct( const char* name ){
 			state.m_depthfunc = GL_LEQUAL;
 		}
 		else if ( string_equal( name + 1, "CAM_OUTLINE" ) ) {
-			state.m_state = RENDER_DEPTHTEST | RENDER_COLOURWRITE | RENDER_BLEND | RENDER_LINEFRONT;
+			// RENDER_OVERRIDE for the program in the flat shaded mode too
+			state.m_state = RENDER_DEPTHTEST | RENDER_COLOURWRITE | RENDER_BLEND | RENDER_LINEFRONT | RENDER_PROGRAM | RENDER_OVERRIDE;
+			state.m_program = &g_outlineGLSL;
 			state.m_colour = Vector4( 0.9, 0.9, 0.9, 0.8 );
 			state.m_sort = OpenGLState::eSortOverlayFirst;
 			state.m_depthfunc = GL_LEQUAL;

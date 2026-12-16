@@ -147,6 +147,7 @@ struct camwindow_globals_private_t
 	bool m_bShowSize = true;
 	bool m_bFaceGrid = false; ///< CamWnd_constructFaceGrid
 	bool m_bOutlines = false; ///< CamWnd_constructOutlines
+	bool m_bFadeOutlines = false; ///< CamWnd_constructOutlines
 	bool m_bSolidSelection = false; ///< CamWnd_constructOutlines
 };
 
@@ -1931,6 +1932,16 @@ static void OutlinesToggle(){
 	}
 }
 
+static ToggleItem g_fade_outlines( BoolExportCaller( g_camwindow_globals_private.m_bFadeOutlines ) );
+
+static void FadeOutlinesToggle(){
+	g_camwindow_globals_private.m_bFadeOutlines ^= 1;
+	g_fade_outlines.update();
+	if ( g_camwnd != 0 ) {
+		CamWnd_Update( *g_camwnd );
+	}
+}
+
 static ToggleItem g_solid_selection( BoolExportCaller( g_camwindow_globals_private.m_bSolidSelection ) );
 
 static void SolidSelectionToggle(){
@@ -2053,6 +2064,7 @@ void CamWnd::Cam_Draw(){
 		const bool outlines = g_camwindow_globals_private.m_bOutlines && filled;
 		const bool solidSelection = g_camwindow_globals_private.m_bSolidSelection && filled;
 		g_camwindow_globals.m_faceGridStrength = outlines ? 0.5f : 1.f; // behind the outlines
+		g_camwindow_globals.m_outlineFarStrength = g_camwindow_globals_private.m_bFadeOutlines ? 0.2f : 1.f;
 		CamRenderer renderer( globalstate,
 		                      !g_camwindow_globals_private.m_bFaceWire ? 0 : solidSelection ? m_state_selected_outline : m_state_facewire,
 		                      g_camwindow_globals_private.m_bFaceGrid && filled ? m_state_facegrid : 0,
@@ -2624,9 +2636,12 @@ void CamWnd_constructFaceGrid(){
 
 void CamWnd_constructOutlines(){
 	g_camwindow_globals_private.m_bOutlines = true;
+	g_camwindow_globals_private.m_bFadeOutlines = true;
 	g_camwindow_globals_private.m_bSolidSelection = true;
 	GlobalToggles_insert( "ShowOutlines", makeCallbackF( OutlinesToggle ), ToggleItem::AddCallbackCaller( g_show_outlines ) );
+	GlobalToggles_insert( "FadeOutlines", makeCallbackF( FadeOutlinesToggle ), ToggleItem::AddCallbackCaller( g_fade_outlines ) );
 	GlobalToggles_insert( "SolidSelectionOutlines", makeCallbackF( SolidSelectionToggle ), ToggleItem::AddCallbackCaller( g_solid_selection ) );
 	GlobalPreferenceSystem().registerPreference( "CameraOutlines", BoolImportStringCaller( g_camwindow_globals_private.m_bOutlines ), BoolExportStringCaller( g_camwindow_globals_private.m_bOutlines ) );
+	GlobalPreferenceSystem().registerPreference( "CameraFadeOutlines", BoolImportStringCaller( g_camwindow_globals_private.m_bFadeOutlines ), BoolExportStringCaller( g_camwindow_globals_private.m_bFadeOutlines ) );
 	GlobalPreferenceSystem().registerPreference( "CameraSolidSelection", BoolImportStringCaller( g_camwindow_globals_private.m_bSolidSelection ), BoolExportStringCaller( g_camwindow_globals_private.m_bSolidSelection ) );
 }

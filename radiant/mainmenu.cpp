@@ -228,6 +228,7 @@ static void create_view_menu( Menu& bar, const MainMenuStyle& style ){
 			create_check_menu_item_with_mnemonic( submenu, "Show Grid on 3D Faces", "ShowFaceGrid" );
 		if ( style.outlines ) {
 			create_check_menu_item_with_mnemonic( submenu, "Show 3D Outlines", "ShowOutlines" );
+			create_check_menu_item_with_mnemonic( submenu, "Fade Distant 3D Outlines", "FadeOutlines" );
 			create_check_menu_item_with_mnemonic( submenu, "Solid 3D Selection Outlines", "SolidSelectionOutlines" );
 		}
 		create_check_menu_item_with_mnemonic( submenu, "Show Blocks", "ShowBlocks" );

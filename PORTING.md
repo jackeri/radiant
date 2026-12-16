@@ -471,7 +471,8 @@ Done:
   brush is selected; patches, models and the wireframe mode have none.
 - Outlines in the 3D view (not in Qt, which never calls `CamWnd_constructOutlines`), each on by default with its
   own setting. View > Show > Show 3D Outlines: the edges of every brush and the border of every patch in all filled
-  modes, also in Flatshade and Textured; the face grid is drawn at half strength then. View > Show > Solid 3D
+  modes, also in Flatshade and Textured; the face grid is drawn at half strength then. Fade Distant 3D Outlines:
+  from 384 to 3072 units away they fade to a fifth (`gl/outline_*.glsl`), the selected do not. Solid 3D
   Selection Outlines: the selected in the camera selection colour, through walls as the same lines at half strength
   with the far edges too, instead of white and grey dashes. `Renderer::addOutline` takes one renderable per
   primitive, so that a shared edge is drawn once; `RENDER_LINEFRONT` scales the lines towards the eye by 0.1%, which

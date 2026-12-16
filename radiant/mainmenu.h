@@ -27,7 +27,7 @@ struct MainMenuStyle
 	bool groups = false;      ///< Edit > Group
 	bool isolate = false; ///< Isolate selected
 	bool faceGrid = false; ///< Show grid on 3D faces
-	bool outlines = false; ///< Show 3D Outlines, Solid 3D Selection Outlines
+	bool outlines = false; ///< Show 3D Outlines, Fade Distant 3D Outlines, Solid 3D Selection Outlines
 	bool maximizeInViews = false; ///< Maximize view over the views only
 	void ( *pluginsMenu )( Menu& bar ) = nullptr; ///< adds the Plugins menu; null: none
 	void ( *layoutMenu )( Menu& view ) = nullptr;  ///< adds the window layouts to the View menu; null: none
