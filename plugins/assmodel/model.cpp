@@ -82,6 +82,7 @@ class PicoSurface final :
 {
 	AABB m_aabb_local;
 	CopiedString m_shader;
+	CopiedString m_name; // of the surface in an md3 file, for skins
 	Shader* m_state;
 
 	Array<ArbitraryMeshVertex> m_vertices;
@@ -171,6 +172,9 @@ public:
 	const char* getShader() const {
 		return m_shader.c_str();
 	}
+	const char* getName() const {
+		return m_name.c_str();
+	}
 	Shader* getState() const {
 		return m_state;
 	}
@@ -222,6 +226,13 @@ private:
 			aiMaterial *material = scene.m_scene->mMaterials[mesh->mMaterialIndex];
 
 			aiString matname = material->GetName();
+			/* assimp names the materials of md3 files "MD3_[skin][surface]" */
+			if( const char *name = matname.C_Str(); string_equal_prefix( name, "MD3_[" ) ){
+				const char *begin = strstr( name, "][" );
+				const char *end = strrchr( name, ']' );
+				if( begin != nullptr && begin + 2 <= end )
+					m_name = { begin + 2, end };
+			}
 #ifdef _DEBUG
 						globalOutputStream() << "matname: " << matname.C_Str() << '\n';
 #endif
@@ -515,7 +526,7 @@ public:
 			SurfaceRemaps::iterator j = m_skins.begin();
 			for ( PicoModel::const_iterator i = m_picomodel.begin(); i != m_picomodel.end(); ++i, ++j )
 			{
-				const char* remap = skin->getRemap( ( *i )->getShader() );
+				const char* remap = skin->getRemap( ( *i )->getShader(), ( *i )->getName() );
 				if ( !string_empty( remap ) ) {
 					( *j ).first = remap;
 					( *j ).second = GlobalShaderCache().capture( remap );

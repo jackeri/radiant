@@ -410,7 +410,7 @@
 {
 "classname" "misc_gamemodel"
 "origin" "-1376 504 40"
-"angle" "270"
+"angle" "0"
 "model" "models/mapobjects/radios_sd/compostalliedopened.md3"
 "skin" "models/mapobjects/radios_sd/compostalliedopened.skin"
 }

@@ -147,6 +147,10 @@ Both teams can build it, one at a time. It speeds up the charge bar of the team 
 - They are brushes with `common/clip` at the place of the radio. What players see are the models, from
   `models/mapobjects/radios_sd/`. Each needs its `skin`.
 
+![The command post](../images/e-compost.png)
+
+All three radios stand in the same place, so the editor shows them inside each other. In the game the script hides two.
+
 The script has a part for each team. What is new in it:
 
 ```

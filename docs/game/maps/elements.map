@@ -805,18 +805,18 @@
 "scriptname" "compost_axis"
 "spawnflags" "4"
 {
-( 1416 -424 56 ) ( 1416 -376 56 ) ( 1464 -424 56 ) common/clip 0 0 0 0.25 0.25 0 0 0
-( 1416 -424 0 ) ( 1464 -424 0 ) ( 1416 -376 0 ) common/clip 0 0 0 0.25 0.25 0 0 0
-( 1464 -424 0 ) ( 1464 -424 56 ) ( 1464 -376 0 ) common/clip 0 0 0 0.25 0.25 0 0 0
-( 1416 -424 0 ) ( 1416 -376 0 ) ( 1416 -424 56 ) common/clip 0 0 0 0.25 0.25 0 0 0
-( 1416 -376 0 ) ( 1464 -376 0 ) ( 1416 -376 56 ) common/clip 0 0 0 0.25 0.25 0 0 0
-( 1416 -424 0 ) ( 1416 -424 56 ) ( 1464 -424 0 ) common/clip 0 0 0 0.25 0.25 0 0 0
+( 1396 -412 72 ) ( 1396 -388 72 ) ( 1484 -412 72 ) common/clip 0 0 0 0.25 0.25 0 0 0
+( 1396 -412 0 ) ( 1484 -412 0 ) ( 1396 -388 0 ) common/clip 0 0 0 0.25 0.25 0 0 0
+( 1484 -412 0 ) ( 1484 -412 72 ) ( 1484 -388 0 ) common/clip 0 0 0 0.25 0.25 0 0 0
+( 1396 -412 0 ) ( 1396 -388 0 ) ( 1396 -412 72 ) common/clip 0 0 0 0.25 0.25 0 0 0
+( 1396 -388 0 ) ( 1484 -388 0 ) ( 1396 -388 72 ) common/clip 0 0 0 0.25 0.25 0 0 0
+( 1396 -412 0 ) ( 1396 -412 72 ) ( 1484 -412 0 ) common/clip 0 0 0 0.25 0.25 0 0 0
 }
 }
 {
 "classname" "misc_gamemodel"
 "origin" "1440 -400 0"
-"angle" "90"
+"angle" "180"
 "model" "models/mapobjects/radios_sd/compostaxisopened.md3"
 "skin" "models/mapobjects/radios_sd/compostaxisopened.skin"
 "targetname" "compost_axis_model"
@@ -828,18 +828,18 @@
 "scriptname" "compost_allied"
 "spawnflags" "8"
 {
-( 1416 -424 56 ) ( 1416 -376 56 ) ( 1464 -424 56 ) common/clip 0 0 0 0.25 0.25 0 0 0
-( 1416 -424 0 ) ( 1464 -424 0 ) ( 1416 -376 0 ) common/clip 0 0 0 0.25 0.25 0 0 0
-( 1464 -424 0 ) ( 1464 -424 56 ) ( 1464 -376 0 ) common/clip 0 0 0 0.25 0.25 0 0 0
-( 1416 -424 0 ) ( 1416 -376 0 ) ( 1416 -424 56 ) common/clip 0 0 0 0.25 0.25 0 0 0
-( 1416 -376 0 ) ( 1464 -376 0 ) ( 1416 -376 56 ) common/clip 0 0 0 0.25 0.25 0 0 0
-( 1416 -424 0 ) ( 1416 -424 56 ) ( 1464 -424 0 ) common/clip 0 0 0 0.25 0.25 0 0 0
+( 1396 -412 72 ) ( 1396 -388 72 ) ( 1484 -412 72 ) common/clip 0 0 0 0.25 0.25 0 0 0
+( 1396 -412 0 ) ( 1484 -412 0 ) ( 1396 -388 0 ) common/clip 0 0 0 0.25 0.25 0 0 0
+( 1484 -412 0 ) ( 1484 -412 72 ) ( 1484 -388 0 ) common/clip 0 0 0 0.25 0.25 0 0 0
+( 1396 -412 0 ) ( 1396 -388 0 ) ( 1396 -412 72 ) common/clip 0 0 0 0.25 0.25 0 0 0
+( 1396 -388 0 ) ( 1484 -388 0 ) ( 1396 -388 72 ) common/clip 0 0 0 0.25 0.25 0 0 0
+( 1396 -412 0 ) ( 1396 -412 72 ) ( 1484 -412 0 ) common/clip 0 0 0 0.25 0.25 0 0 0
 }
 }
 {
 "classname" "misc_gamemodel"
 "origin" "1440 -400 0"
-"angle" "90"
+"angle" "180"
 "model" "models/mapobjects/radios_sd/compostalliedopened.md3"
 "skin" "models/mapobjects/radios_sd/compostalliedopened.skin"
 "targetname" "compost_allied_model"
@@ -848,7 +848,7 @@
 {
 "classname" "misc_gamemodel"
 "origin" "1440 -400 0"
-"angle" "90"
+"angle" "180"
 "model" "models/mapobjects/radios_sd/compostneutralclosed.md3"
 "skin" "models/mapobjects/radios_sd/compostneutralclosed.skin"
 "targetname" "compost_neutral"

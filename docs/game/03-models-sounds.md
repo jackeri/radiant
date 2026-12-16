@@ -43,8 +43,11 @@ The wire is only a picture. What hurts is a `trigger_hurt` brush around it:
 ### Blue models in the editor
 
 Some models, such as the crates with tools and the radios, have no textures of their own but a *skin* file. Set the key
-`skin` to the file with the same name, such as `models/mapobjects/radios_sd/compostaxisopened.skin`. This editor still
-shows them blue, with **SHADER NOT FOUND**. In the game they are right.
+`skin` to the file that belongs to it, such as `models/mapobjects/radios_sd/compostaxisopened.skin`. Write it in full,
+with `.skin` at the end. The model then looks in the editor as in the game.
+
+This works for `misc_gamemodel`. The compiler does not read such a file for a `misc_model`, so there it stays blue, and
+it is wrong in the game too.
 
 ## Sounds
 

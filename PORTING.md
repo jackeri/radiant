@@ -783,6 +783,9 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
   only if it exists and ET:Legacy's does not (macOS never creates it). Other games on macOS: `Application Support/<name>`
   is found, upstream lacked a slash. Preferences > Game > Paths > Home Path overrides it all. On a first start on macOS the
   engine path suggested for ET is `/Applications/ETLegacy`, if it exists. Linux and Windows are not tested.
+- Skins of models (both editors): the key `skin` of `misc_gamemodel` is read as in ET, a `.skin` file with one
+  `surface,shader` per line (`plugins/entity/skincache.cpp`). Upstream knew only Doom 3 skins there and showed such models
+  without textures. Not for `misc_model`: q3map2 does not read the path of a skin file from that key.
 - Autosave (both editors): every change counts (`MapFile::changes()`); upstream compared the length of the undo list,
   which missed a change made after an undo, and layer changes. A map without unsaved changes is not autosaved.
 - JPEG/PNG through stb_image: 4-channel (CMYK) JPEGs are converted to RGB with alpha 255; the libjpeg

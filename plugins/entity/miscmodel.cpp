@@ -81,12 +81,13 @@ class RemapKeysObserver : public Entity::Observer, public ModelSkin
 	typedef std::multimap<CopiedString, RemapKey> RemapKeys;
 	RemapKeys m_remapKeys;
 	const Callback<void()> m_skinChangedCallback;
+	const ModelSkinKey& m_skin;
 
 public:
 	RemapKeysObserver() = delete;
 	RemapKeysObserver( const RemapKeysObserver& ) = delete;
 	RemapKeysObserver operator=( const RemapKeysObserver& ) = delete;
-	RemapKeysObserver( const Callback<void()>& skinChangedCallback ) : m_skinChangedCallback( skinChangedCallback ){
+	RemapKeysObserver( const Callback<void()>& skinChangedCallback, const ModelSkinKey& skin ) : m_skinChangedCallback( skinChangedCallback ), m_skin( skin ){
 	}
 
 	void insert( const char* key, EntityKeyValue& value ) override {
@@ -110,7 +111,15 @@ public:
 	bool realised() const override {
 		return true;
 	}
-	const char* getRemap( const char* name ) const override { // this logic is supposed to respect one in q3map2
+	const char* getRemap( const char* shader, const char* surface ) const override {
+		if( m_skin.get().realised() ){
+			const char* to = m_skin.get().getRemap( shader, surface );
+			if( !string_empty( to ) )
+				return to;
+		}
+		return getKeyRemap( shader );
+	}
+	const char* getKeyRemap( const char* name ) const { // this logic is supposed to respect one in q3map2
 		const char* to = "";
 		std::size_t fromlen = 0;
 		for( const auto& pair : m_remapKeys ){
@@ -148,6 +157,7 @@ class MiscModel :
 	Vector3 m_scale;
 
 	SingletonModel m_model;
+	ModelSkinKey m_skin; // after m_model: it calls skinChanged() already when constructed
 
 	ClassnameFilter m_filter;
 	NamedEntity m_named;
@@ -165,6 +175,9 @@ class MiscModel :
 		m_keyObservers.insert( "classname", ClassnameFilter::ClassnameChangedCaller( m_filter ) );
 		m_keyObservers.insert( Static<KeyIsName>::instance().m_nameKey, NamedEntity::IdentifierChangedCaller( m_named ) );
 		m_keyObservers.insert( m_entity.getEntityClass().miscmodel_key(), SingletonModel::ModelChangedCaller( m_model ) );
+		// misc_model is built into the map by q3map2, which does not read the path of a .skin file from this key
+		if( !string_equal( m_entity.getEntityClass().name(), EXCLUDE_NAME ) )
+			m_keyObservers.insert( "skin", SkinKeyChangedCaller( *this ) );
 		m_keyObservers.insert( "origin", OriginKey::OriginChangedCaller( m_originKey ) );
 		m_keyObservers.insert( "angle", m_anglesKey.getAngleChangedCallback() );
 		m_keyObservers.insert( "angles", m_anglesKey.getAnglesChangedCallback() );
@@ -206,18 +219,24 @@ public:
 		}
 	}
 	typedef MemberCaller<MiscModel, void(), &MiscModel::skinChanged> SkinChangedCaller;
+	void skinKeyChanged( const char* value ){
+		// the game opens exactly this file, so without the extension there is no skin
+		m_skin.skinChanged( path_extension_is( value, "skin" ) ? value : "" );
+	}
+	typedef MemberCaller<MiscModel, void(const char*), &MiscModel::skinKeyChanged> SkinKeyChangedCaller;
 
 public:
 
 	MiscModel( EntityClass* eclass, scene::Node& node, const Callback<void()>& transformChanged, const Callback<void()>& evaluateTransform ) :
 		m_entity( eclass ),
-		m_remapKeysObserver( SkinChangedCaller( *this ) ),
+		m_remapKeysObserver( SkinChangedCaller( *this ), m_skin ),
 		m_originKey( OriginChangedCaller( *this ) ),
 		m_origin( ORIGINKEY_IDENTITY ),
 		m_anglesKey( AnglesChangedCaller( *this ), m_entity ),
 		m_angles( ANGLESKEY_IDENTITY ),
 		m_scaleKey( ScaleChangedCaller( *this ), m_entity ),
 		m_scale( SCALEKEY_IDENTITY ),
+		m_skin( SkinChangedCaller( *this ) ),
 		m_filter( m_entity, node ),
 		m_named( m_entity ),
 		m_nameKeys( m_entity ),
@@ -231,13 +250,14 @@ public:
 	}
 	MiscModel( const MiscModel& other, scene::Node& node, const Callback<void()>& transformChanged, const Callback<void()>& evaluateTransform ) :
 		m_entity( other.m_entity ),
-		m_remapKeysObserver( SkinChangedCaller( *this ) ),
+		m_remapKeysObserver( SkinChangedCaller( *this ), m_skin ),
 		m_originKey( OriginChangedCaller( *this ) ),
 		m_origin( ORIGINKEY_IDENTITY ),
 		m_anglesKey( AnglesChangedCaller( *this ), m_entity ),
 		m_angles( ANGLESKEY_IDENTITY ),
 		m_scaleKey( ScaleChangedCaller( *this ), m_entity ),
 		m_scale( SCALEKEY_IDENTITY ),
+		m_skin( SkinChangedCaller( *this ) ),
 		m_filter( m_entity, node ),
 		m_named( m_entity ),
 		m_nameKeys( m_entity ),

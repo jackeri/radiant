@@ -82,7 +82,7 @@ taken away. The [objective map](06-objective-map.md) uses them for the voice of 
 | What you see | What to do |
 |---|---|
 | The map stops: *has a missing target* | `target` of the trigger and `targetname` of the gate differ |
-| Dynamite goes off, the gate stays | Set outside the trigger, no `constructible_class`, or the spawnflag of the wrong team |
+| Dynamite goes off, the gate stays | Set outside the trigger, no `constructible_class`, or the wrong spawnflag |
 | Any grenade breaks the gate | `constructible_class` is missing |
 | The glass cannot be shot | `health` is 0. Then only a trigger or a script can break it |
 | A shadow stays where the crate was | Entities throw no shadow unless you set `_castShadows`. Remove it |

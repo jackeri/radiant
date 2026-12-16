@@ -26,7 +26,9 @@
 #include "iarchive.h"
 #include "modelskin.h"
 
+#include <cstring>
 #include <map>
+#include <vector>
 
 #include "stream/stringstream.h"
 #include "generic/callback.h"
@@ -44,8 +46,32 @@ void parseShaderName( CopiedString& name, const char* token ){
 class Doom3ModelSkin
 {
 	typedef std::map<CopiedString, CopiedString> Remaps;
-	Remaps m_remaps;
+	Remaps m_remaps; // shader -> shader, Doom 3
+	std::vector<std::pair<CopiedString, CopiedString>> m_surfaces; // surface -> shader, Quake 3 and ET
 public:
+	/// \brief Parses a Quake 3 .skin file: one "surface,shader" per line.
+	void parseSurfaces( const char* text ){
+		const auto isSeparator = []( char c ){ return c == ',' || static_cast<unsigned char>( c ) <= ' '; };
+		while ( *text != '\0' )
+		{
+			const char* const lineEnd = text + strcspn( text, "\r\n" );
+			CopiedString words[2];
+			const char* p = text;
+			for ( auto& word : words )
+			{
+				while ( p != lineEnd && isSeparator( *p ) )
+					++p;
+				const char* const start = p;
+				while ( p != lineEnd && !isSeparator( *p ) )
+					++p;
+				word = { start, p };
+			}
+			if ( !words[1].empty() ) { // "tag_head," has no shader
+				m_surfaces.emplace_back( words[0], StringStream<64>( PathCleaned( PathExtensionless( words[1].c_str() ) ) ) );
+			}
+			text = lineEnd + strspn( lineEnd, "\r\n" );
+		}
+	}
 	bool parseTokens( Tokeniser& tokeniser ){
 		RETURN_FALSE_IF_FAIL( Tokeniser_parseToken( tokeniser, "{" ) );
 		tokeniser.nextLine();
@@ -79,8 +105,14 @@ public:
 			tokeniser.nextLine();
 		}
 	}
-	const char* getRemap( const char* name ) const {
-		Remaps::const_iterator i = m_remaps.find( name );
+	const char* getRemap( const char* shader, const char* surface ) const {
+		for ( const auto& [ name, to ] : m_surfaces )
+		{
+			if ( string_equal_nocase( name.c_str(), surface ) ) {
+				return to.c_str();
+			}
+		}
+		Remaps::const_iterator i = m_remaps.find( shader );
 		if ( i != m_remaps.end() ) {
 			return ( *i ).second.c_str();
 		}
@@ -105,6 +137,16 @@ public:
 		SkinMap::iterator i = m_skins.find( name );
 		if ( i != m_skins.end() ) {
 			return ( *i ).second;
+		}
+
+		if ( !string_empty( name ) ) { // a skin of its own file, named without the extension
+			void* buffer = nullptr;
+			if ( GlobalFileSystem().loadFile( StringStream<64>( name, ".skin" ), &buffer ) != std::size_t( -1 ) && buffer != nullptr ) {
+				Doom3ModelSkin& skin = m_skins[name];
+				skin.parseSurfaces( static_cast<const char*>( buffer ) );
+				GlobalFileSystem().freeFile( buffer );
+				return skin;
+			}
 		}
 
 		return g_nullSkin;
@@ -205,9 +247,9 @@ public:
 		m_observers.unrealise();
 		m_skin = 0;
 	}
-	const char* getRemap( const char* name ) const override {
+	const char* getRemap( const char* shader, const char* surface ) const override {
 		ASSERT_MESSAGE( realised(), "Doom3ModelSkinCacheElement::getRemap: not realised" );
-		return m_skin->getRemap( name );
+		return m_skin->getRemap( shader, surface );
 	}
 	void forEachRemap( const SkinRemapCallback& callback ) const override {
 		ASSERT_MESSAGE( realised(), "Doom3ModelSkinCacheElement::forEachRemap: not realised" );
