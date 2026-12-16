@@ -418,7 +418,7 @@ static void create_help_menu( Menu& bar ){
 	// Help menu
 	Menu* menu = bar.addMenu( "&Help" );
 
-//	create_menu_item_with_mnemonic( menu, "Manual", "OpenManual" );
+	create_menu_item_with_mnemonic( menu, "&Manual", "OpenManual" );
 
 	// this creates all the per-game drop downs for the game pack helps
 	// it will take care of hooking the Sys_OpenURL calls etc.

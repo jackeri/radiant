@@ -37,6 +37,8 @@ Manual
 ------
 docs/README.md and the pages it links to are the manual. With Python 3 the build makes HTML pages from them in
 build/install/docs (docs/tools/build_docs.py), which Help > Manual opens. The build fails on broken local links.
+docs/manual/commands.md is made from the source: run python3 docs/tools/command_reference.py after changing a menu,
+a command or a shortcut.
 
 Running
 -------

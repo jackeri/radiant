@@ -665,6 +665,30 @@ console). What remains is the user's check of each panel and plugin dialog; each
 is then deleted, and Qt leaves CMake once nothing uses it. The list to go through is
 `QT-CHECKLIST.md`.
 
+## Documentation
+
+In `docs/`, for ET: Legacy and the ImGui editor: Markdown, made into HTML by the build (see COMPILING). Each tutorial comes
+with its finished map. Own text and pictures: the sites below are sources of subjects and are credited, not copied.
+Game facts are checked against ET: Legacy's source, editor facts against this one.
+
+Done: tutorial 1, the editor manual, the command reference. Next, each its own commit:
+
+1. Basic tutorials: two rooms with a doorway and a door; shaping (clipper, vertices, shapes); texturing; curves; outdoors
+   (terrain, sky, sun); organising; finding a leak.
+2. Mapping guide: sizes and limits, structural and detail, caulk and hints, lighting, shaders, scripting, performance,
+   common errors.
+3. ET game elements: destructible window, gate and crates; ladder; water; ambient sounds; models and trees; barbed wire; team
+   doors; cabinets; command post; constructible ramp and MG42; forward spawn flag; team speech; end of the game; limbo
+   camera and objective texts; a small objective map from these; tank.
+4. Advanced techniques: terrain blending, rock walls, phong shading, lifts and scripted doors, puzzle logic, triggered
+   shaders, directional fog, several skies in one map, letters from Blender.
+5. Packaging: tracemap, command map, loading picture, arena file, pk3.
+6. Links checked and everything read once more.
+
+Sources of subjects for 2 to 5: https://etjump.com/tutorials/ (site source: BSD 3-clause),
+http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.simonoc.com/pages/articles.html
+(CC BY-NC-SA 3.0: not for commercial use, so its text does not fit this GPL project).
+
 ## Future tasks
 
 Ideas with a plan, not started. Each needs the user's go-ahead first.
