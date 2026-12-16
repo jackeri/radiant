@@ -1,6 +1,7 @@
 // the editing grid on brush faces: light lines with a dark edge, to show on any texture
 
 varying vec2	var_grid;
+uniform float	u_strength;
 
 // x: the line, y: its edge; faded out where the lines get dense
 vec2	gridLines( vec2 position )
@@ -18,5 +19,5 @@ void	main()
 	vec2 lines = max( gridLines( var_grid ) * 0.3, gridLines( var_grid / 8.0 ) * 0.6 );
 	float dark = lines.y * 0.7 * ( 1.0 - lines.x );
 	float alpha = lines.x + dark;
-	gl_FragColor = vec4( vec3( lines.x / max( alpha, 1e-6 ) ), alpha );
+	gl_FragColor = vec4( vec3( lines.x / max( alpha, 1e-6 ) ), alpha * u_strength );
 }

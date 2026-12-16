@@ -10,6 +10,7 @@
 
 #include "mainframe.h"
 #include "camwindow.h"
+#include "renderstate.h"
 #include "clippertool.h"
 #include "xywindow.h"
 #include "grid.h"
@@ -302,6 +303,7 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 		m_screenX = pos.x;
 		m_screenY = pos.y;
 		OpenGLFont_setScale( m_scale * UI_glFontScale );
+		Renderer_setLineScale( m_scale );
 		const int width = std::max( 1, int( size.x * m_scale ) );
 		const int height = std::max( 1, int( size.y * m_scale ) );
 		if ( width != m_width || height != m_height ) {
@@ -776,6 +778,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	Viewports_construct();
 	CommandPalette_construct();
 	CamWnd_constructFaceGrid();
+	CamWnd_constructOutlines();
 	ViewHints_construct();
 	ProblemList_construct();
 	Search_construct();

@@ -55,6 +55,11 @@ public:
 	virtual void setLights( const LightList& lights ){
 	}
 	virtual void addRenderable( const OpenGLRenderable& renderable, const Matrix4& world ) = 0;
+	/// \brief Adds the outline of a whole primitive, selected if ePrimitive is on.
+	/// Returns false if the view does not draw these: the highlights show the edges then.
+	virtual bool addOutline( const OpenGLRenderable& outline, const Matrix4& world ){
+		return false;
+	}
 };
 
 class VolumeTest;

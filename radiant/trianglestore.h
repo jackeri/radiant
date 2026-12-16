@@ -42,6 +42,11 @@ public:
 			*index++ = m_first + ( i + 1 == m_count ? 0 : i + 1 );
 		}
 	}
+	/// appends the edge from vertex \p i to the next one as indices of the store
+	void appendEdge( unsigned int i, std::vector<unsigned int>& indices ) const {
+		indices.push_back( m_first + i );
+		indices.push_back( m_first + ( i + 1 == m_count ? 0 : i + 1 ) );
+	}
 	/// appends the polygon's triangles as indices of the store
 	void append( std::vector<unsigned int>& indices ) const {
 		const std::size_t size = indices.size();

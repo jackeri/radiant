@@ -449,6 +449,7 @@ class GLSLFaceGridProgram : public GLProgram
 	GLint u_local_to_world;
 	GLint u_origin;
 	GLint u_grid;
+	GLint u_strength;
 public:
 	void create(){
 		m_program = gl().glCreateProgram();
@@ -463,6 +464,7 @@ public:
 		u_local_to_world = gl().glGetUniformLocation( m_program, "u_local_to_world" );
 		u_origin = gl().glGetUniformLocation( m_program, "u_origin" );
 		u_grid = gl().glGetUniformLocation( m_program, "u_grid" );
+		u_strength = gl().glGetUniformLocation( m_program, "u_strength" );
 
 		GlobalOpenGL_debugAssertNoErrors();
 	}
@@ -488,6 +490,7 @@ public:
 		gl().glUniformMatrix4fv( u_local_to_world, 1, GL_FALSE, reinterpret_cast<const float*>( &localToWorld ) );
 		gl().glUniform3f( u_origin, near.x(), near.y(), near.z() );
 		gl().glUniform1f( u_grid, grid );
+		gl().glUniform1f( u_strength, g_camwindow_globals.m_faceGridStrength );
 		GlobalOpenGL_debugAssertNoErrors();
 	}
 };
@@ -870,6 +873,11 @@ inline void setFogState( const OpenGLFogState& state ){
 #define DEBUG_SHADERS 0
 void OpenGLState_apply( const OpenGLState& self, OpenGLState& current, unsigned int globalstate );
 
+static float g_lineScale = 1;
+void Renderer_setLineScale( float scale ){
+	g_lineScale = scale;
+}
+
 class OpenGLShaderCache final : public ShaderCache, public TexturesCacheObserver, public ModuleObserver
 {
 	class CreateOpenGLShader
@@ -1037,7 +1045,7 @@ public:
 		debug_string( "end rendering" );
 
 		OpenGLState reset = current; /* reset some states */
-		reset.m_state = current.m_state & ~RENDER_TEXT; /* popmatrix after RENDER_TEXT */
+		reset.m_state = current.m_state & ~( RENDER_TEXT | RENDER_LINEFRONT ); /* popmatrix after these */
 		reset.m_program = nullptr; /* disable shader */
 		OpenGLState_apply( reset, current, globalstate );
 	}
@@ -1294,6 +1302,13 @@ void OpenGLState_apply( const OpenGLState& self, OpenGLState& current, unsigned 
 
 	GlobalOpenGL_debugAssertNoErrors();
 
+	if ( delta & ~state & RENDER_LINEFRONT ) { // before RENDER_TEXT pushes its projection
+		gl().glMatrixMode( GL_PROJECTION );
+		gl().glPopMatrix();
+		gl().glMatrixMode( GL_MODELVIEW );
+		GlobalOpenGL_debugAssertNoErrors();
+	}
+
 	if ( delta & state & RENDER_TEXT ) {
 		gl().glMatrixMode( GL_PROJECTION );
 		gl().glPushMatrix();
@@ -1346,6 +1361,16 @@ void OpenGLState_apply( const OpenGLState& self, OpenGLState& current, unsigned 
 	}
 
 	setState( state, delta, RENDER_OFFSETLINE, GL_POLYGON_OFFSET_LINE );
+
+	if ( delta & state & RENDER_LINEFRONT ) {
+		// scaled about the eye: the same place on the screen, and nearer in proportion to the distance
+		constexpr float scale = 0.999f;
+		gl().glMatrixMode( GL_PROJECTION );
+		gl().glPushMatrix();
+		gl().glScalef( scale, scale, scale );
+		gl().glMatrixMode( GL_MODELVIEW );
+		GlobalOpenGL_debugAssertNoErrors();
+	}
 
 	if ( delta & state & RENDER_LIGHTING ) {
 		gl().glEnable( GL_LIGHTING );
@@ -1587,11 +1612,12 @@ void OpenGLState_apply( const OpenGLState& self, OpenGLState& current, unsigned 
 		current.m_blend_dst = self.m_blend_dst;
 	}
 
+	const float linewidth = ( state & RENDER_LINEFRONT ) ? self.m_linewidth * g_lineScale : self.m_linewidth;
 	if ( !( state & RENDER_FILL )
-	     && self.m_linewidth != current.m_linewidth ) {
-		gl().glLineWidth( self.m_linewidth );
+	     && linewidth != current.m_linewidth ) {
+		gl().glLineWidth( linewidth );
 		GlobalOpenGL_debugAssertNoErrors();
-		current.m_linewidth = self.m_linewidth;
+		current.m_linewidth = linewidth;
 	}
 
 	if ( !( state & RENDER_FILL )
@@ -1974,6 +2000,25 @@ void OpenGLShader::construct( const char* name ){
 			state.m_linewidth = 0.5;
 			state.m_sort = OpenGLState::eSortOverlayFirst + 1;
 			state.m_depthfunc = GL_LEQUAL;
+		}
+		else if ( string_equal( name + 1, "CAM_OUTLINE" ) ) {
+			state.m_state = RENDER_DEPTHTEST | RENDER_COLOURWRITE | RENDER_BLEND | RENDER_LINEFRONT;
+			state.m_colour = Vector4( 0.9, 0.9, 0.9, 0.8 );
+			state.m_sort = OpenGLState::eSortOverlayFirst;
+			state.m_depthfunc = GL_LEQUAL;
+		}
+		else if ( string_equal( name + 1, "CAM_SELECTED_OUTLINE" ) ) {
+			state.m_state = RENDER_DEPTHTEST | RENDER_COLOURWRITE | RENDER_LINEFRONT;
+			state.m_colour = Vector4( g_camwindow_globals.color_selbrushes3d, 1 );
+			state.m_sort = OpenGLState::eSortOverlayFirst + 2;
+			state.m_depthfunc = GL_LEQUAL;
+			state.m_linewidth = 1.5;
+
+			OpenGLState& hiddenLine = appendDefaultPass();
+			hiddenLine.m_state = RENDER_DEPTHTEST | RENDER_COLOURWRITE | RENDER_BLEND | RENDER_LINEFRONT;
+			hiddenLine.m_colour = Vector4( g_camwindow_globals.color_selbrushes3d, 0.5 );
+			hiddenLine.m_sort = OpenGLState::eSortOverlayFirst + 1;
+			hiddenLine.m_depthfunc = GL_GREATER;
 		}
 		else if ( string_equal( name + 1, "CAM_FACEWIRE" ) ) {
 			state.m_colour = Vector4( g_camwindow_globals.color_selbrushes3d, 1 );

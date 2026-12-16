@@ -469,6 +469,13 @@ Done:
   fade out where they get dense. The faces are drawn at once, as all filled faces (see
   "Faster 3D view"). Translucent faces (clip, triggers) have it only while their
   brush is selected; patches, models and the wireframe mode have none.
+- Outlines in the 3D view (not in Qt, which never calls `CamWnd_constructOutlines`), each on by default with its
+  own setting. View > Show > Show 3D Outlines: the edges of every brush and the border of every patch in all filled
+  modes, also in Flatshade and Textured; the face grid is drawn at half strength then. View > Show > Solid 3D
+  Selection Outlines: the selected in the camera selection colour, through walls as the same lines at half strength
+  with the far edges too, instead of white and grey dashes. `Renderer::addOutline` takes one renderable per
+  primitive, so that a shared edge is drawn once; `RENDER_LINEFRONT` scales the lines towards the eye by 0.1%, which
+  keeps them clear of the faces without moving them on the screen, and their width follows the display's scale.
 - Faster 3D view (both editors): filled brush faces and patches with the same texture are drawn with one call
   instead of one each (`OpenGLRenderable::appendTriangles`, `Renderables_flush`). The vertices of brush faces stay
   in graphics memory (`radiant/trianglestore.*`) and only the list of the visible ones is sent. `Face` marks its copy
@@ -663,7 +670,7 @@ Ideas with a plan, not started. Each needs the user's go-ahead first.
 
 Reimplement the behaviour, copy no code (TrenchBroom is GPL version 3 or later). The agreed order; each is its own
 commit and is checked against what Radiant has before it is built. A change to the mouse controls is asked first.
-Done: grid on faces, mouse hints, corner snapping, Cmd+scroll selection, isolate, stamping a face,
+Done: grid on faces, outlines in the 3D view, mouse hints, corner snapping, Cmd+scroll selection, isolate, stamping a face,
 duplicating by dragging,
 problem list, entity browser, drawing shapes directly, search by property, sweep tool, UV editor, replacing
 textures by pictures, matching the clip plane to a face, groups, linked groups.

@@ -23,3 +23,5 @@
 
 void ShaderCache_setBumpEnabled( bool enabled );
 void ShaderCache_extensionsInitialised();
+/// device pixels per UI pixel, for the width of RENDER_LINEFRONT lines
+void Renderer_setLineScale( float scale );

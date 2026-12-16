@@ -54,6 +54,7 @@ const unsigned int RENDER_PROGRAM        = 1 << 18;
 const unsigned int RENDER_SCREEN         = 1 << 19;
 const unsigned int RENDER_TEXT           = 1 << 20; // override: globalstate |= RENDER_TEXTURE | RENDER_BLEND | RENDER_FILL
 const unsigned int RENDER_OVERRIDE       = 1 << 21; // override: globalstate |= RENDER_FILL, and RENDER_PROGRAM if the state has it
+const unsigned int RENDER_LINEFRONT      = 1 << 22; // lines: in front of the faces they lie on, the width in pixels of the UI
 typedef unsigned int RenderStateFlags;
 
 

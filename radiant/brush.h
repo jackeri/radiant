@@ -1033,6 +1033,10 @@ public:
 		stored().append( batch.storedIndices );
 		return true;
 	}
+	/// appends the edge from winding vertex \p i to the next one
+	void appendEdge( RenderBatch& batch, std::size_t i ) const {
+		stored().appendEdge( i, batch.storedIndices );
+	}
 	bool appendLines( RenderBatch& batch, bool stippled ) const override {
 		if ( stippled )
 			return false;
@@ -1467,6 +1471,34 @@ public:
 	std::size_t m_size;
 	std::size_t m_vertexCount;
 	const DepthTestedPointVertex* m_vertices;
+};
+
+/// the edges of a brush's shown faces, each once: they may be translucent
+class RenderableBrushOutline : public OpenGLRenderable
+{
+public:
+	std::vector<const Face*> m_faces; ///< by face index, null: not shown
+
+	void render( RenderStateFlags state ) const override {
+		// always drawn with appendLines()
+	}
+	bool appendLines( RenderBatch& batch, bool stippled ) const override {
+		for ( std::size_t i = 0; i < m_faces.size(); ++i )
+		{
+			if ( m_faces[i] == nullptr ) {
+				continue;
+			}
+			const Winding& winding = m_faces[i]->getWinding();
+			for ( std::size_t j = 0; j < winding.numpoints; ++j )
+			{
+				const std::size_t other = winding[j].adjacent;
+				if ( other >= i || m_faces[other] == nullptr ) { // else done with the other face
+					m_faces[i]->appendEdge( batch, j );
+				}
+			}
+		}
+		return true;
+	}
 };
 
 class Brush;
@@ -3391,6 +3423,7 @@ class BrushInstance :
 	ObservedSelectable m_selectable;
 
 	mutable RenderableWireframe m_render_wireframe;
+	mutable RenderableBrushOutline m_render_outline;
 	mutable RenderablePointVector m_render_selected;
 	mutable AABB m_aabb_component;
 	mutable Array<PointVertex> m_faceCentroidPointsCulled;
@@ -3665,6 +3698,18 @@ public:
 
 		renderer.Highlight( Renderer::eFaceGrid, parentSelected() ); // translucent faces too
 		const bool identity = matrix4_affine_equal( localToWorld, g_matrix4_identity );
+		const bool selected = isSelected() || parentSelected();
+		m_render_outline.m_faces.clear();
+		for ( const auto& fi : m_faceInstances )
+		{
+			const Face& face = fi.getFace();
+			const bool shown = !face.isFiltered() && face.contributes()
+			                && ( selected || fi.intersectVolume( volume, identity ? nullptr : &localToWorld ) ); // selected: the far edges too
+			m_render_outline.m_faces.push_back( shown ? &face : nullptr );
+		}
+		if ( renderer.addOutline( m_render_outline, localToWorld ) ) {
+			renderer.Highlight( Renderer::ePrimitive, false );
+		}
 		for ( const auto& fi : m_faceInstances )
 		{
 			renderer.setLights( fi.m_lights );

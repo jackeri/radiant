@@ -202,6 +202,43 @@ public:
 	Array<BezierCurveTree*> m_curveTreeV;
 };
 
+/// the border of a patch
+class RenderablePatchOutline : public OpenGLRenderable
+{
+	PatchTesselation& m_tess;
+public:
+	RenderablePatchOutline( PatchTesselation& tess ) : m_tess( tess ){
+	}
+	void render( RenderStateFlags state ) const override {
+		// always drawn with appendLines()
+	}
+	bool appendLines( RenderBatch& batch, bool stippled ) const override {
+		const std::size_t width = m_tess.m_nArrayWidth;
+		const std::size_t height = m_tess.m_nArrayHeight;
+		if ( width < 2 || height < 2 || m_tess.m_vertices.size() < width * height ) {
+			return true;
+		}
+		const unsigned int first = batch.vertices.size();
+		const auto add = [&]( std::size_t x, std::size_t y ){
+			batch.vertices.push_back( { vertex3f_to_vector3( m_tess.m_vertices[y * width + x].vertex ), g_vector3_identity, Vector2( 0, 0 ) } );
+		};
+		for ( std::size_t x = 0; x < width - 1; ++x )
+			add( x, 0 );
+		for ( std::size_t y = 0; y < height - 1; ++y )
+			add( width - 1, y );
+		for ( std::size_t x = width - 1; x > 0; --x )
+			add( x, height - 1 );
+		for ( std::size_t y = height - 1; y > 0; --y )
+			add( 0, y );
+		const unsigned int count = batch.vertices.size() - first;
+		for ( unsigned int i = 0; i < count; ++i ) {
+			batch.indices.push_back( first + i );
+			batch.indices.push_back( first + ( i + 1 ) % count );
+		}
+		return true;
+	}
+};
+
 class RenderablePatchWireframe : public OpenGLRenderable
 {
 	PatchTesselation& m_tess;
@@ -466,6 +503,7 @@ private:
 
 	PatchTesselation m_tess;
 	RenderablePatchSolid m_render_solid;
+	RenderablePatchOutline m_render_outline;
 	RenderablePatchWireframe m_render_wireframe;
 	RenderablePatchFixedWireframe m_render_wireframe_fixed;
 
@@ -510,6 +548,7 @@ public:
 		m_undoable_observer( 0 ),
 		m_map( 0 ),
 		m_render_solid( m_tess ),
+		m_render_outline( m_tess ),
 		m_render_wireframe( m_tess ),
 		m_render_wireframe_fixed( m_tess ),
 		m_render_ctrl( GL_POINTS, m_ctrl_vertices ),
@@ -526,6 +565,7 @@ public:
 		m_undoable_observer( 0 ),
 		m_map( 0 ),
 		m_render_solid( m_tess ),
+		m_render_outline( m_tess ),
 		m_render_wireframe( m_tess ),
 		m_render_wireframe_fixed( m_tess ),
 		m_render_ctrl( GL_POINTS, m_ctrl_vertices ),
@@ -558,6 +598,7 @@ public:
 		m_undoable_observer( 0 ),
 		m_map( 0 ),
 		m_render_solid( m_tess ),
+		m_render_outline( m_tess ),
 		m_render_wireframe( m_tess ),
 		m_render_wireframe_fixed( m_tess ),
 		m_render_ctrl( GL_POINTS, m_ctrl_vertices ),
@@ -657,6 +698,12 @@ public:
 	void render_solid( Renderer& renderer, const VolumeTest& volume, const Matrix4& localToWorld ) const {
 		renderer.SetState( m_state, Renderer::eFullMaterials );
 		renderer.addRenderable( m_render_solid, localToWorld );
+	}
+	/// \param mesh all subdivisions instead of the border only
+	bool render_outline( Renderer& renderer, const Matrix4& localToWorld, bool mesh ) const {
+		return mesh
+		       ? renderer.addOutline( m_render_solid, localToWorld )
+		       : renderer.addOutline( m_render_outline, localToWorld );
 	}
 	void render_wireframe( Renderer& renderer, const VolumeTest& volume, const Matrix4& localToWorld ) const {
 		renderer.SetState( m_state, Renderer::eFullMaterials );
@@ -1513,6 +1560,9 @@ public:
 		m_patch.evaluateTransform();
 		renderer.setLights( *m_lightList );
 		renderer.Highlight( Renderer::ePrimitiveWire );
+		if ( m_patch.render_outline( renderer, localToWorld(), isSelected() || parentSelected() ) ) {
+			renderer.Highlight( Renderer::ePrimitive, false );
+		}
 		m_patch.render_solid( renderer, volume, localToWorld() );
 
 		renderComponentsSelected( renderer, volume );

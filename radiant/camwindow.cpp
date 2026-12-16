@@ -146,6 +146,8 @@ struct camwindow_globals_private_t
 	bool m_bShowWorkzone = true;
 	bool m_bShowSize = true;
 	bool m_bFaceGrid = false; ///< CamWnd_constructFaceGrid
+	bool m_bOutlines = false; ///< CamWnd_constructOutlines
+	bool m_bSolidSelection = false; ///< CamWnd_constructOutlines
 };
 
 camwindow_globals_private_t g_camwindow_globals_private;
@@ -923,6 +925,8 @@ class CamWnd
 	static Shader* m_state_wire;
 	static Shader* m_state_facewire;
 	static Shader* m_state_facegrid;
+	static Shader* m_state_outline;
+	static Shader* m_state_selected_outline;
 	static Shader* m_state_workzone;
 	static Shader* m_state_text;
 
@@ -965,6 +969,8 @@ public:
 		m_state_text = GlobalShaderCache().capture( "$TEXT" );
 		m_state_workzone = GlobalShaderCache().capture( "$CAM_WORKZONE" );
 		m_state_facegrid = GlobalShaderCache().capture( "$CAM_FACEGRID" );
+		m_state_selected_outline = GlobalShaderCache().capture( "$CAM_SELECTED_OUTLINE" );
+		m_state_outline = GlobalShaderCache().capture( "$CAM_OUTLINE" );
 		m_state_facewire = GlobalShaderCache().capture( "$CAM_FACEWIRE" );
 		m_state_wire = GlobalShaderCache().capture( "$CAM_WIRE" );
 		m_state_select0 = GlobalShaderCache().capture( "$CAM_OVERLAY" );
@@ -975,6 +981,8 @@ public:
 		GlobalShaderCache().release( "$CAM_OVERLAY" );
 		GlobalShaderCache().release( "$CAM_WIRE" );
 		GlobalShaderCache().release( "$CAM_FACEWIRE" );
+		GlobalShaderCache().release( "$CAM_OUTLINE" );
+		GlobalShaderCache().release( "$CAM_SELECTED_OUTLINE" );
 		GlobalShaderCache().release( "$CAM_FACEGRID" );
 		GlobalShaderCache().release( "$CAM_WORKZONE" );
 		GlobalShaderCache().release( "$TEXT" );
@@ -1009,6 +1017,8 @@ private:
 Shader* CamWnd::m_state_select0 = 0;
 Shader* CamWnd::m_state_select1 = 0;
 Shader* CamWnd::m_state_wire = 0;
+Shader* CamWnd::m_state_outline = 0;
+Shader* CamWnd::m_state_selected_outline = 0;
 Shader* CamWnd::m_state_facewire = 0;
 Shader* CamWnd::m_state_facegrid = 0;
 Shader* CamWnd::m_state_workzone = 0;
@@ -1777,6 +1787,9 @@ class CamRenderer : public Renderer
 	const Vector3& m_viewer;
 
 public:
+	Shader* m_state_outline = nullptr;          ///< of primitives, optional
+	Shader* m_state_selected_outline = nullptr; ///< of selected ones, optional
+
 	CamRenderer( RenderStateFlags globalstate, Shader* facewire, Shader* facegrid, Shader* wire, Shader* select0, Shader* select1, const Vector3& viewer ) :
 		m_globalstate( globalstate ),
 		m_state_facewire( facewire ),
@@ -1833,6 +1846,15 @@ public:
 		}
 
 		m_state_stack.back().m_state->addRenderable( renderable, world, m_state_stack.back().m_lights );
+	}
+
+	bool addOutline( const OpenGLRenderable& outline, const Matrix4& world ) override {
+		Shader* state = ( m_state_stack.back().m_highlight & ePrimitive ) ? m_state_selected_outline : m_state_outline;
+		if ( state == nullptr ) {
+			return false;
+		}
+		state->addRenderable( outline, world );
+		return true;
 	}
 
 	void render( const Matrix4& modelview, const Matrix4& projection ){
@@ -1894,6 +1916,26 @@ static void FaceGrid_update(){
 static void FaceGridToggle(){
 	g_camwindow_globals_private.m_bFaceGrid ^= 1;
 	g_show_facegrid.update();
+	if ( g_camwnd != 0 ) {
+		CamWnd_Update( *g_camwnd );
+	}
+}
+
+static ToggleItem g_show_outlines( BoolExportCaller( g_camwindow_globals_private.m_bOutlines ) );
+
+static void OutlinesToggle(){
+	g_camwindow_globals_private.m_bOutlines ^= 1;
+	g_show_outlines.update();
+	if ( g_camwnd != 0 ) {
+		CamWnd_Update( *g_camwnd );
+	}
+}
+
+static ToggleItem g_solid_selection( BoolExportCaller( g_camwindow_globals_private.m_bSolidSelection ) );
+
+static void SolidSelectionToggle(){
+	g_camwindow_globals_private.m_bSolidSelection ^= 1;
+	g_solid_selection.update();
 	if ( g_camwnd != 0 ) {
 		CamWnd_Update( *g_camwnd );
 	}
@@ -1965,6 +2007,7 @@ void CamWnd::Cam_Draw(){
 							 | RENDER_CULLFACE
 							 | RENDER_COLOURARRAY
 							 | RENDER_OFFSETLINE
+							 | RENDER_LINEFRONT
 							 | RENDER_FOG
 							 | RENDER_COLOURCHANGE;
 	switch ( m_Camera.draw_mode )
@@ -2006,13 +2049,19 @@ void CamWnd::Cam_Draw(){
 //	}
 
 	{
+		const bool filled = m_Camera.draw_mode != cd_wire;
+		const bool outlines = g_camwindow_globals_private.m_bOutlines && filled;
+		const bool solidSelection = g_camwindow_globals_private.m_bSolidSelection && filled;
+		g_camwindow_globals.m_faceGridStrength = outlines ? 0.5f : 1.f; // behind the outlines
 		CamRenderer renderer( globalstate,
-		                      g_camwindow_globals_private.m_bFaceWire ? m_state_facewire : 0,
-		                      g_camwindow_globals_private.m_bFaceGrid && m_Camera.draw_mode != cd_wire ? m_state_facegrid : 0,
-		                      m_Camera.draw_mode == cd_texture_plus_wire ? m_state_wire : 0,
+		                      !g_camwindow_globals_private.m_bFaceWire ? 0 : solidSelection ? m_state_selected_outline : m_state_facewire,
+		                      g_camwindow_globals_private.m_bFaceGrid && filled ? m_state_facegrid : 0,
+		                      m_Camera.draw_mode == cd_texture_plus_wire && !outlines ? m_state_wire : 0,
 		                      m_state_select0,
 		                      g_camwindow_globals_private.m_bFaceFill ? m_state_select1 : 0,
 		                      m_view.getViewer() );
+		renderer.m_state_outline = outlines ? m_state_outline : nullptr;
+		renderer.m_state_selected_outline = solidSelection ? m_state_selected_outline : nullptr;
 
 		if ( Groups_getOpen() != nullptr ) {
 			GroupIndex groups;
@@ -2571,4 +2620,13 @@ void CamWnd_constructFaceGrid(){
 	GlobalToggles_insert( "ShowFaceGrid", makeCallbackF( FaceGridToggle ), ToggleItem::AddCallbackCaller( g_show_facegrid ) );
 	GlobalPreferenceSystem().registerPreference( "CameraFaceGrid", BoolImportStringCaller( g_camwindow_globals_private.m_bFaceGrid ), BoolExportStringCaller( g_camwindow_globals_private.m_bFaceGrid ) );
 	AddGridChangeCallback( FreeCaller<void(), FaceGrid_update>() );
+}
+
+void CamWnd_constructOutlines(){
+	g_camwindow_globals_private.m_bOutlines = true;
+	g_camwindow_globals_private.m_bSolidSelection = true;
+	GlobalToggles_insert( "ShowOutlines", makeCallbackF( OutlinesToggle ), ToggleItem::AddCallbackCaller( g_show_outlines ) );
+	GlobalToggles_insert( "SolidSelectionOutlines", makeCallbackF( SolidSelectionToggle ), ToggleItem::AddCallbackCaller( g_solid_selection ) );
+	GlobalPreferenceSystem().registerPreference( "CameraOutlines", BoolImportStringCaller( g_camwindow_globals_private.m_bOutlines ), BoolExportStringCaller( g_camwindow_globals_private.m_bOutlines ) );
+	GlobalPreferenceSystem().registerPreference( "CameraSolidSelection", BoolImportStringCaller( g_camwindow_globals_private.m_bSolidSelection ), BoolExportStringCaller( g_camwindow_globals_private.m_bSolidSelection ) );
 }

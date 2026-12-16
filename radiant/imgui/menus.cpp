@@ -101,6 +101,7 @@ void MainMenu_create(){
 	style.uvEditor = true;
 	style.entityModels = true;
 	style.faceGrid = true;
+	style.outlines = true;
 	style.mouseHints = true;
 	style.layoutMenu = ViewLayout_menu;
 	style.consoleItem = true;     // focus the window
