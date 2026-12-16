@@ -26,6 +26,9 @@ is added to that of the game. The game itself reads all files, so leave the list
 
 **Shift+click** a texture to edit its shader in the editor.
 
+> **Keep in mind:** Name the file after your map. If the game has a shader file of the same name, such as `skies.shader`
+> or `terrain.shader`, yours replaces it, and all shaders in it are gone.
+
 ### The parts of a shader
 
 ```

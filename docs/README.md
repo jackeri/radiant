@@ -28,6 +28,16 @@ are small complete maps.
 6. [A small objective map](game/06-objective-map.md): flag, gate, documents, the end, limbo menu, voices
 7. [A tank](game/07-tank.md): repair it, escort it, stop it with a barrier
 
+## Advanced techniques
+
+Each page has an example map with everything it needs.
+
+1. [Ground and rocks](advanced/01-ground.md): sand that turns into rock, a track, a rock wall, smooth edges
+2. [Machines](advanced/02-machines.md): a lift, a door in two halves, a code lock, a lamp that changes
+3. [Fog](advanced/03-fog.md): over the whole map, in a pit, and painted on the walls
+4. [Several skies](advanced/04-skies.md): day and night in one map
+5. [Letters from Blender](advanced/05-letters.md): a name on a wall
+
 ## Mapping guide
 
 What to know about maps for this game, whichever editor you use.

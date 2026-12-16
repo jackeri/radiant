@@ -131,5 +131,4 @@ stays, and caulk keeps it out of the game's work.
 - Move many control points at once
 - Keep players inside with clip brushes
 
-How to blend sand into grass and make rock walls comes in a later tutorial. Until then,
-[Simon O'Callaghan's articles](https://www.simonoc.com/pages/articles.html) explain both.
+How to blend sand into rock and make rock walls is in [Ground and rocks](../advanced/01-ground.md).

@@ -676,12 +676,13 @@ Done: the editor manual, the command reference, and 1, the basic tutorials 1 to 
 the steps of the text, compiled without a leak and loaded in the dedicated server. `maps/08-leaks.map` leaks on purpose.
 Also 2, the mapping guide (`docs/guide/`). Its numbers and light pictures come from compiled test maps, its script example
 ran in the dedicated server. Its two maps were written by a script, not drawn in the editor.
-Also 3, the game elements (`docs/game/`). The maps `elements`, `depot` and `tank` were written by a script too. In the dedicated
-server a test script played the rounds of `depot` and `tank` until the Allies had won. Nobody has played them yet.
+Also 3, the game elements (`docs/game/`). The maps `elements`, `depot` and `tank` were written by a script too. In
+the dedicated server a test script played the rounds of `depot` and `tank` until the Allies had won. Nobody has played them yet.
+Also 4, the advanced techniques (`docs/advanced/`). The maps were written by a script, the letters made by Blender's own
+export. Most pictures are drawn from the compiled maps by a script, as the editor does not show blending or fog. The
+machines ran in the dedicated server; what players see has not been looked at in the game.
 Next, each its own commit:
 
-4. Advanced techniques: terrain blending, rock walls, phong shading, lifts and scripted doors, puzzle logic, triggered
-   shaders, directional fog, several skies in one map, letters from Blender.
 5. Packaging: tracemap, command map, loading picture, arena file, pk3.
 6. Links checked and everything read once more.
 7. Differences: what changed from GtkRadiant to NetRadiant, to NetRadiant-custom and to this editor (asked for by the user,
