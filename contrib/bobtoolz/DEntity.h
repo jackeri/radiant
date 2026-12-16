@@ -108,8 +108,6 @@ public:
 	   basically use with high care */
 	void LoadSelectedBrushes();
 	void LoadSelectedPatches();
-
-	bool LoadFromPrt( char* filename );
 //	---------------------------------------------
 	void SpawnString( const char* key, const char* defaultstring, const char** out );
 	void SpawnInt( const char* key, const char* defaultstring, int* out );

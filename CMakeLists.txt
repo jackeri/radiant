@@ -276,7 +276,7 @@ radiant_module(vfspk3 modules
 
 # ---- plugins ----------------------------------------------------------------
 
-set(BOBTOOLZ_SOURCES bobToolz-GTK bsploader cportals DBobView DBrush DEntity DEPair dialogs/dialogs-form dialogs/dialogs-gtk DMap DPatch
+set(BOBTOOLZ_SOURCES bobToolz-GTK bsploader DBobView DBrush DEntity DEPair dialogs/dialogs-form dialogs/dialogs-gtk DMap DPatch
 	DPlane DPoint DShape DTrainDrawer DTreePlanter DVisDrawer DWinding funchandlers-GTK lists misc ScriptParser shapes visfind)
 list(TRANSFORM BOBTOOLZ_SOURCES PREPEND contrib/bobtoolz/)
 list(TRANSFORM BOBTOOLZ_SOURCES APPEND .cpp)
