@@ -165,8 +165,9 @@ ImGui one replaces it (phase 4). Both link the same Qt-free core.
    shortcut works once its command is in a menu or connected (`command_connect_accelerator`); key events
    (camera movement) take keys pressed without modifiers, before the shortcuts, and swallow auto-repeat;
    no shortcuts while typing in a field or while a menu or dialog is open, and the keyboard navigation of
-   ImGui windows keeps the arrows, Space, Return, Tab and Escape (the views take no navigation). Menus show
-   shortcuts with the macOS key names (Cmd, Option, Ctrl). The ImGui editor loads and saves
+   ImGui windows keeps the arrows, Space, Return and Tab, but not Escape,
+   which deselects (the views take no navigation). Menus show shortcuts with the macOS key names (Cmd,
+   Option, Ctrl). The ImGui editor loads and saves
    `shortcuts.ini` (`user_shortcuts_init/save` moved to `editor.cpp`); `ToggleTextures` is registered by
    the core. The docking layout is saved by ImGui in `imgui.ini` (since step 2).
    The layers commands came in phase 3; the Plugins menu and the toolbar in phase 4.
@@ -671,10 +672,10 @@ In `docs/`, for ET: Legacy and the ImGui editor: Markdown, made into HTML by the
 with its finished map. Own text and pictures: the sites below are sources of subjects and are credited, not copied.
 Game facts are checked against ET: Legacy's source, editor facts against this one.
 
-Done: tutorial 1, the editor manual, the command reference. Next, each its own commit:
+Done: the editor manual, the command reference, and 1, the basic tutorials 1 to 8. The maps were built in the editor by
+the steps of the text, compiled without a leak and loaded in the dedicated server. `maps/08-leaks.map` leaks on purpose.
+Next, each its own commit:
 
-1. Basic tutorials: two rooms with a doorway and a door; shaping (clipper, vertices, shapes); texturing; curves; outdoors
-   (terrain, sky, sun); organising; finding a leak.
 2. Mapping guide: sizes and limits, structural and detail, caulk and hints, lighting, shaders, scripting, performance,
    common errors.
 3. ET game elements: destructible window, gate and crates; ladder; water; ambient sounds; models and trees; barbed wire; team
@@ -684,6 +685,8 @@ Done: tutorial 1, the editor manual, the command reference. Next, each its own c
    shaders, directional fog, several skies in one map, letters from Blender.
 5. Packaging: tracemap, command map, loading picture, arena file, pk3.
 6. Links checked and everything read once more.
+7. Differences: what changed from GtkRadiant to NetRadiant, to NetRadiant-custom and to this editor (asked for by the user,
+   after the others). Sources: the histories of the projects, and the deviations listed in this file.
 
 Sources of subjects for 2 to 5: https://etjump.com/tutorials/ (site source: BSD 3-clause),
 http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.simonoc.com/pages/articles.html

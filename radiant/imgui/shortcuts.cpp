@@ -79,12 +79,12 @@ const std::vector<KeyMapping>& keyMappings(){
 	return keys;
 }
 
-/// keys that move the keyboard navigation of ImGui windows
+/// keys that move the keyboard navigation of ImGui windows; not Escape: it deselects, also right after using a panel
 bool isNavigationKey( ImGuiKey key ){
 	switch ( key ) {
 	case ImGuiKey_LeftArrow: case ImGuiKey_RightArrow: case ImGuiKey_UpArrow: case ImGuiKey_DownArrow:
 	case ImGuiKey_PageUp: case ImGuiKey_PageDown: case ImGuiKey_Home: case ImGuiKey_End:
-	case ImGuiKey_Space: case ImGuiKey_Enter: case ImGuiKey_KeypadEnter: case ImGuiKey_Escape: case ImGuiKey_Tab:
+	case ImGuiKey_Space: case ImGuiKey_Enter: case ImGuiKey_KeypadEnter: case ImGuiKey_Tab:
 		return true;
 	default:
 		return false;

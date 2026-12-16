@@ -4,9 +4,16 @@ How to make maps for **ET: Legacy** (and Wolfenstein: Enemy Territory) with the 
 
 ## Tutorials
 
-Each one is done step by step and comes with the finished map.
+Do them in order: most continue the map of the one before. Each one comes with its finished map.
 
 1. [A first room](tutorials/01-first-room.md): draw a room, texture it, light it, compile it and walk in it
+2. [Two rooms and a door](tutorials/02-two-rooms.md): cut a doorway and make a door that opens
+3. [Shaping](tutorials/03-shaping.md): stairs, a ramp, columns, detail and structural brushes
+4. [Texturing](tutorials/04-texturing.md): fit, align, copy and replace textures
+5. [Curves](tutorials/05-curves.md): a round corner, an arch, a barrel and a cloth
+6. [Outdoors](tutorials/06-outdoors.md): sky, sun, sand dunes and invisible walls
+7. [Organising a map](tutorials/07-organising.md): layers, groups, linked copies and filters
+8. [Finding a leak](tutorials/08-leaks.md): make one, find it, close it
 
 ## Editor manual
 
