@@ -59,7 +59,7 @@ Sounds of the surroundings (wind, water, a radio) are placed in the game, where 
    `/undoSpeaker`.
 4. Type `/editSpeakers` again when you are done.
 
-The sounds are saved in `sound/maps/mymap.sps`. It belongs into the `.pk3`. It is a text file, so you can write it
+The sounds are saved in `sound/maps/mymap.sps`. It belongs in the `.pk3`. It is a text file, so you can write it
 yourself as well:
 
 ```

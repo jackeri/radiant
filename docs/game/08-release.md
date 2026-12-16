@@ -21,7 +21,7 @@ A `.pk3` is a zip archive with another ending. In it are the same folders as in 
 | `scripts/depot.arena` | Name and description | The map is not in the menus. `/map depot` works |
 
 And all that you have made or got from elsewhere and that is not in the game: textures with their shaders, models,
-sounds, `sound/maps/depot.sps`.
+sounds, `sound/maps/depot.sps`, `sound/scripts/depot.sounds`.
 
 **Not** in it: `.map`, `.prt`, `.srf` and `.lin`, `shaderlist.txt`, and nothing out of `pak0.pk3`. Models placed as
 `misc_model` are built into the `.bsp`: only their textures are needed. A folder `maps/depot` with `lm_0000.tga` and
@@ -195,6 +195,9 @@ On Windows and Linux use the program of the game there, with the same words behi
 Walk through the whole map. What is missing shows as a black pattern with orange lines, as an error in the console or as
 silence. `/map` instead of `/devmap` is right here: it is the way in which others play it.
 
+> **Keep in mind:** Take `depot.pk3` out of your own `etmain` before you go on working on the map, or you may see
+> the old map in the game instead of your changes.
+
 Then, with a second person: does the command map show both of you in the right place?
 
 ## 10. On a server
@@ -215,6 +218,7 @@ it, and what others may do with it. Pack only things that you may pass on.
 
 | What you see | What to do |
 |---|---|
+| Your changes do not show in the game | An old `depot.pk3` is in `etmain` |
 | No command map, or a pattern in its place | The name in the shader file and that of the picture differ |
 | Command map upside down or shifted | The picture shows another area than `mapcoords`, or north is not at the top |
 | *Mapcoords need to be square* | Width and height differ. **Get optimal mapcoords** makes a square |
@@ -222,3 +226,8 @@ it, and what others may do with it. Pack only things that you may pass on.
 | *No tracemap found for map* | `depot_tracemap.tga` is not in `maps`, or has another name |
 | The map is not in the menu | The arena file is missing, or not in `scripts`, or a `{` or `"` is missing in it |
 | Works for you, not for others | Something is only on your computer. Test it as a stranger |
+
+## More
+
+[2Bit's tutorial](http://www.pythononline.co.uk/et/tutorial.htm), lessons 34 to 37, does the same with older
+programs. It also shows how to get the crooked white border of the original loading pictures.

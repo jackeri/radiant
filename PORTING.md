@@ -683,9 +683,10 @@ export. Most pictures are drawn from the compiled maps by a script, as the edito
 machines ran in the dedicated server; what players see has not been looked at in the game.
 Also 5, releasing a map (`docs/game/08-release.md`), with the files of `depot`. Its `.pk3` was loaded by the dedicated
 server from an empty home path. The tracemap, the menus and the command map have not been looked at in the game.
-Next, each its own commit:
+Also 6: links, shortcuts and the names of menus checked by script, everything read once more. The five reference
+pages from NetRadiant's wiki lost the dead frame of that website; their text is unchanged.
+Next, its own commit:
 
-6. Links checked and everything read once more.
 7. Differences: what changed from GtkRadiant to NetRadiant, to NetRadiant-custom and to this editor (asked for by the user,
    after the others). Sources: the histories of the projects, and the deviations listed in this file.
 

@@ -91,7 +91,7 @@ Only points count, not the surface between them. If a blend brush seems to do no
 the ground and press **V** to see them.
 
 > **Tip:** A blend brush changes every blended surface it touches. To limit it, select the brush *and* the ground and
-> group them with **Ctrl+G**. A blend brush that is alone in a group does nothing.
+> group them with **Ctrl+Shift+G**. A blend brush that is alone in a group does nothing.
 
 ### Make your own
 

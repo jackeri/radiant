@@ -57,7 +57,7 @@ Less in water. A thin brush with `common/cushion` on the floor takes the damage 
 Build on the grid, with the biggest grid that fits: **16** for rooms and walls, **8** for doors and steps, **4** or less
 only for small details. Walls off the grid give thin gaps, and gaps leak.
 
-The sides of textures are usually 128, 256 or 512. At a texture scale of 0.25, as in the tutorials, a picture of 512
+The sides of textures are usually 128, 256 or 512. At the usual texture scale of 0.5, a picture of 256
 covers 128 units, so walls of 128, 256 or 384 need no cut tiles.
 
 ## Limits

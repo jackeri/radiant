@@ -1,107 +1,20 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-<meta http-equiv="content-type" content="text/html; charset=utf-8" />
-<title>NetRadiant - Complete list of command line parameters - Alientrap Development</title>
-<meta name="description" content="Redmine" />
-<meta name="keywords" content="issue,bug,tracker" />
-<link href="application.css" media="all" rel="stylesheet" type="text/css" />
-<script src="prototype.js" type="text/javascript"></script>
-<script src="effects.js" type="text/javascript"></script>
-<script src="dragdrop.js" type="text/javascript"></script>
-<script src="controls.js" type="text/javascript"></script>
-<script src="application.js" type="text/javascript"></script>
-<link href="jstoolbar.css" media="screen" rel="stylesheet" type="text/css" />
-<!--[if IE]>
-    <style type="text/css">
-      * html body{ width: expression( document.documentElement.clientWidth < 900 ? '900px' : '100%' ); }
-      body {behavior: url(/stylesheets/csshover.htc?1267352889);}
-    </style>
-<![endif]-->
-  <style type="text/css">
-.question { background-color:#FFEBC1; border:2px solid #FDBD3B; margin-bottom:12px; padding:0px 4px 8px 4px; }
-td.formatted_questions { text-align: left; white-space: normal}
-td.formatted_questions ol { margin-top: 0px; margin-bottom: 0px; }
-  </style>
- <link href="stylesheet.css" media="screen" rel="stylesheet" type="text/css" />
-<!-- page specific tags -->
-
-  <link href="scm.css" media="screen" rel="stylesheet" type="text/css" />
+<meta charset="utf-8">
+<title>Complete list of command line parameters</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 900px; margin: 0 auto; padding: 24px 40px 80px; font: 16px/1.6 system-ui, sans-serif; }
+li { margin: 4px 0; } code { font: .9em ui-monospace, Menlo, Consolas, monospace; } pre { overflow: auto; }
+</style>
 </head>
 <body>
-<div id="wrapper">
-<div id="top-menu">
-    <div id="account">
-        <ul><li><a href="/login" class="login">Войти</a></li>
-<li><a href="/account/register" class="register">Регистрация</a></li></ul>    </div>
+<p><a href="index.html">Radiant documentation</a> &gt; from the wiki of NetRadiant</p>
 
-    <ul><li><a href="/" class="home">Домашняя страница</a></li>
-<li><a href="/projects" class="projects">Проекты</a></li>
-<li><a href="http://www.redmine.org/guide" class="help">Помощь</a></li></ul></div>
+<h1 id="Complete-list-of-command-line-parameters">Complete list of command line parameters</h1>
 
-<div id="header">
-    <div id="quick-search">
-        <form action="/search/index/netradiant" method="get">
-        <input name="wiki_pages" type="hidden" value="1" />
-        <a href="/search/index/netradiant" accesskey="4">Поиск</a>:
-        <input accesskey="f" class="small" id="q" name="q" size="20" type="text" />
-        </form>
-
-    </div>
-
-    <h1>NetRadiant</h1>
-
-    <div id="main-menu">
-        <ul><li><a href="/projects/netradiant" class="overview">Просмотр</a></li>
-<li><a href="/projects/netradiant/activity" class="activity">Активность</a></li>
-<li><a href="/projects/netradiant/issues" class="issues">Задачи</a></li>
-<li><a href="/projects/netradiant/news" class="news">Новости</a></li>
-<li><a href="/projects/netradiant/documents" class="documents">Документы</a></li>
-<li><a href="/projects/netradiant/wiki" class="wiki selected">Wiki</a></li>
-<li><a href="/projects/netradiant/boards" class="boards">Форумы</a></li>
-<li><a href="/projects/netradiant/files" class="files">Файлы</a></li>
-<li><a href="/projects/netradiant/repository" class="repository">Хранилище</a></li>
-<li><a href="/ezfaq/index/netradiant" class="ezfaq">FAQ</a></li></ul>
-    </div>
-</div>
-
-<div class="" id="main">
-    <div id="sidebar">
-
-  <h3>Wiki</h3>
-
-<a href="/projects/netradiant/wiki">Стартовая страница</a><br />
-<a href="/projects/netradiant/wiki/Page_index">Оглавление</a><br />
-<a href="/projects/netradiant/wiki/Date_index">История страниц</a><br />
-
-
-
-    </div>
-
-    <div id="content">
-
-        <div class="contextual">
-
-
-<span id="watcher"></span>
-
-
-
-
-
-
-<a href="/projects/netradiant/wiki/Complete_list_of_command_line_parameters/history" class="icon icon-history">История</a>
-</div>
-
-
-
-
-
-<div class="wiki">
-  <h1 id="Complete-list-of-command-line-parameters">Complete list of command line parameters<a href="#Complete-list-of-command-line-parameters" class="wiki-anchor">&para;</a></h1>
-
-
-	<h2 id="Common-options">Common options<a href="#Common-options" class="wiki-anchor">&para;</a></h2>
+	<h2 id="Common-options">Common options</h2>
 	<ul>
 		<li><strong><code>-connect</code> address:</strong> Talk to a NetRadiant instance using a specific XML based protocol</li>
 		<li><strong><code>-force</code>:</strong> Allow reading some broken/unsupported BSP files e.g. when decompiling, may crash</li>
@@ -120,8 +33,7 @@ td.formatted_questions ol { margin-top: 0px; margin-bottom: 0px; }
 		<li><strong><code>-v</code>:</strong> Verbose mode</li>
 	</ul>
 
-
-	<h2 id="BSP-stage">BSP stage<a href="#BSP-stage" class="wiki-anchor">&para;</a></h2>
+	<h2 id="BSP-stage">BSP stage</h2>
 	<ul>
 		<li><strong><code>-bsp</code> ... filename.map:</strong> Switch that enters this stage</li>
 		<li><strong><code>-altsplit</code>:</strong> Alternate BSP tree splitting weights (should give more fps)</li>
@@ -177,8 +89,7 @@ td.formatted_questions ol { margin-top: 0px; margin-bottom: 0px; }
 		<li><strong><code>-verboseentities</code>:</strong> Enable <code>-v</code> only for map entities, not for the world</li>
 	</ul>
 
-
-	<h2 id="VIS-stage">VIS stage<a href="#VIS-stage" class="wiki-anchor">&para;</a></h2>
+	<h2 id="VIS-stage">VIS stage</h2>
 	<ul>
 		<li><strong><code>-vis</code> ... filename.map:</strong> Switch that enters this stage</li>
 		<li><strong><code>-fast</code>:</strong> Very fast and crude vis calculation</li>
@@ -192,8 +103,7 @@ td.formatted_questions ol { margin-top: 0px; margin-bottom: 0px; }
 		<li><strong><code>-v -v</code>:</strong> Extra verbose mode for cluster debug</li>
 	</ul>
 
-
-	<h2 id="LIGHT-stage">LIGHT stage<a href="#LIGHT-stage" class="wiki-anchor">&para;</a></h2>
+	<h2 id="LIGHT-stage">LIGHT stage</h2>
 	<ul>
 		<li><strong><code>-light</code> ... filename.map:</strong> Switch that enters this stage</li>
 		<li><strong><code>-approx</code> N:</strong> Vertex light approximation tolerance (never use in conjunction with deluxemapping)</li>
@@ -308,15 +218,13 @@ td.formatted_questions ol { margin-top: 0px; margin-bottom: 0px; }
 		<li><strong><code>-wolf</code>:</strong> Use linear falloff curve by default (like W:ET)</li>
 	</ul>
 
-
-	<h2 id="Analyzing-BSP-like-file-structure">Analyzing BSP-like file structure<a href="#Analyzing-BSP-like-file-structure" class="wiki-anchor">&para;</a></h2>
+	<h2 id="Analyzing-BSP-like-file-structure">Analyzing BSP-like file structure</h2>
 	<ul>
 		<li><strong><code>-analyze</code> ... filename.bsp:</strong> Switch that enters this mode</li>
 		<li><strong><code>-lumpswap</code>:</strong> Swap byte order in the lumps</li>
 	</ul>
 
-
-	<h2 id="Converting-xx-Decompiling">Converting &#38; Decompiling<a href="#Converting-xx-Decompiling" class="wiki-anchor">&para;</a></h2>
+	<h2 id="Converting-xx-Decompiling">Converting &#38; Decompiling</h2>
 	<ul>
 		<li><strong><code>-convert</code> ... filename.bsp:</strong> Switch that enters this mode</li>
 		<li><strong><code>-deluxemapsastexcoord</code>:</strong> Save deluxemap names and texcoords instead of textures (only when writing ase and obj)</li>
@@ -334,38 +242,32 @@ td.formatted_questions ol { margin-top: 0px; margin-bottom: 0px; }
 		<li><strong><code>-wtf</code>:</strong> During bsp to map conversion use common/WTF on faces with failed texture alignment deduction</li>
 	</ul>
 
-
-	<h2 id="Exporting-lightmaps">Exporting lightmaps<a href="#Exporting-lightmaps" class="wiki-anchor">&para;</a></h2>
+	<h2 id="Exporting-lightmaps">Exporting lightmaps</h2>
 	<ul>
 		<li><strong><code>-export</code> filename.bsp:</strong> Copies lightmaps from the BSP to filename/lightmap_NNNN.tga</li>
 	</ul>
 
-
-	<h2 id="Importing-lightmaps">Importing lightmaps<a href="#Importing-lightmaps" class="wiki-anchor">&para;</a></h2>
+	<h2 id="Importing-lightmaps">Importing lightmaps</h2>
 	<ul>
 		<li><strong><code>-import</code> filename.bsp:</strong> Copies lightmaps from filename/lightmap_NNNN.tga into the BSP</li>
 	</ul>
 
-
-	<h2 id="Exporting-entities">Exporting entities<a href="#Exporting-entities" class="wiki-anchor">&para;</a></h2>
+	<h2 id="Exporting-entities">Exporting entities</h2>
 	<ul>
 		<li><strong><code>-exportents</code> filename.bsp:</strong> Exports the entities to a text file (.ent)</li>
 	</ul>
 
-
-	<h2 id="Fixing-AAS-checksum">Fixing AAS checksum<a href="#Fixing-AAS-checksum" class="wiki-anchor">&para;</a></h2>
+	<h2 id="Fixing-AAS-checksum">Fixing AAS checksum</h2>
 	<ul>
 		<li><strong><code>-fixaas</code> filename.bsp:</strong> Writes BSP checksum to AAS file, so that it's accepted as valid by engine</li>
 	</ul>
 
-
-	<h2 id="Get-info-about-BSP-file">Get info about BSP file<a href="#Get-info-about-BSP-file" class="wiki-anchor">&para;</a></h2>
+	<h2 id="Get-info-about-BSP-file">Get info about BSP file</h2>
 	<ul>
 		<li><strong><code>-info</code> filename.bsp .. filenameN.bsp:</strong> Switch that enters this mode</li>
 	</ul>
 
-
-	<h2 id="MiniMap">MiniMap<a href="#MiniMap" class="wiki-anchor">&para;</a></h2>
+	<h2 id="MiniMap">MiniMap</h2>
 	<ul>
 		<li><strong><code>-minimap</code> ... filename.bsp:</strong> Creates a minimap of the BSP, by default writes to <code>../gfx/filename_mini.tga</code></li>
 		<li><strong><code>-autolevel</code>:</strong> Automatically level brightness and contrast</li>
@@ -387,8 +289,7 @@ td.formatted_questions ol { margin-top: 0px; margin-bottom: 0px; }
 		<li><strong><code>-white</code>:</strong> Write the minimap as a white-on-transparency RGBA32 image</li>
 	</ul>
 
-
-	<h2 id="BSP-Scaling">BSP Scaling<a href="#BSP-Scaling" class="wiki-anchor">&para;</a></h2>
+	<h2 id="BSP-Scaling">BSP Scaling</h2>
 	<ul>
 		<li><strong><code>-scale [options]</code> S filename.bsp:</strong> Scale uniformly</li>
 		<li><strong><code>-scale [options]</code> SX SY SZ filename.bsp:</strong> Scale non-uniformly</li>
@@ -396,15 +297,13 @@ td.formatted_questions ol { margin-top: 0px; margin-bottom: 0px; }
 		<li><strong><code>-spawn_ref</code> F:</strong> Option to vertically offset info_player_* entities (adds spawn_ref, scales, subtracts spawn_ref)</li>
 	</ul>
 
-
-	<h2 id="BSP-Shift">BSP Shift<a href="#BSP-Shift" class="wiki-anchor">&para;</a></h2>
+	<h2 id="BSP-Shift">BSP Shift</h2>
 	<ul>
 		<li><strong><code>-shift</code> S filename.bsp:</strong> Shift uniformly</li>
 		<li><strong><code>-shift</code> SX SY SZ filename.bsp:</strong> Shift non-uniformly</li>
 	</ul>
 
-
-	<h2 id="PK3-creation">PK3 creation<a href="#PK3-creation" class="wiki-anchor">&para;</a></h2>
+	<h2 id="PK3-creation">PK3 creation</h2>
 	<ul>
 		<li><strong><code>-pk3</code> ... filename.bsp .. filenameN.bsp:</strong> Creates a pk3 for the BSP(s) (complete Q3 support). Using file 'gamename.exclude' to exclude vanilla game resources.</li>
 		<li><strong><code>-complevel</code> N:</strong> Set compression level (-1 .. 10); 0 = uncompressed, -1 = 6, 10 = ultra zlib incompatible preset</li>
@@ -412,8 +311,7 @@ td.formatted_questions ol { margin-top: 0px; margin-bottom: 0px; }
 		<li><strong><code>-png</code>:</strong> include png textures, at highest priority; taking tga, jpg by default</li>
 	</ul>
 
-
-	<h2 id="Maps-repack-creation">Maps repack creation<a href="#Maps-repack-creation" class="wiki-anchor">&para;</a></h2>
+	<h2 id="Maps-repack-creation">Maps repack creation</h2>
 	<ul>
 		<li><strong><code>-repack</code> ... filename.bsp .. filenameN.bsp or filenames.txt:</strong> Creates repack of BSP(s) (complete Q3 support). Rips off only used shaders to new shader file. Using file 'gamename.exclude' to exclude vanilla game resources and 'repack.exclude' to exclude resources of existing repack.</li>
 		<li><strong><code>-analyze</code>:</strong> Only print bsp resource references and exit</li>
@@ -422,8 +320,7 @@ td.formatted_questions ol { margin-top: 0px; margin-bottom: 0px; }
 		<li><strong><code>-png</code>:</strong> include png textures, at highest priority; taking tga, jpg by default</li>
 	</ul>
 
-
-	<h2 id="BSP-json-export/import">BSP json export/import<a href="#BSP-json-export/import" class="wiki-anchor">&para;</a></h2>
+	<h2 id="BSP-json-export/import">BSP json export/import</h2>
 	<ul>
 		<li><strong><code>-json</code> ... filename.bsp:</strong> Export/import BSP to/from json text files for debugging and editing purposes</li>
 		<li><strong><code>-unpack</code>:</strong> Unpack BSP to json</li>
@@ -431,44 +328,13 @@ td.formatted_questions ol { margin-top: 0px; margin-bottom: 0px; }
 		<li><strong><code>-useflagnames</code>:</strong> While packing, deduce surface/content flag values from their names in shaders.json (useful for conversion to a game with different flag values)</li>
 		<li><strong><code>-skipflags</code>:</strong> While -useflagnames, skip unknown flag names</li>
 	</ul>
-</div>
 
 
-	<h2 id="BSP-merge">BSP merge<a href="#BSP-merge" class="wiki-anchor">&para;</a></h2>
+	<h2 id="BSP-merge">BSP merge</h2>
 	<ul>
 		<li><strong><code>-mergebsp</code> ... mainBsp.bsp bspToinject.bsp:</strong> Inject latter BSP to former. Tree and vis data of the main one are preserved.</li>
 		<li><strong><code>-fixnames</code>:</strong> Make incoming BSP target/targetname names unique to not collide with existing names</li>
 		<li><strong><code>-world</code>:</strong> Also merge worldspawn model (brushes as if they were detail, no BSP tree is affected) (only merges entities by default)</li>
 	</ul>
-</div>
-
-
-
-
-
-
-<p class="other-formats">Экспортировать в
-	<span><a href="/projects/netradiant/wiki/Complete_list_of_command_line_parameters?format=html&amp;version=3" class="html" rel="nofollow">HTML</a></span>
-	<span><a href="/projects/netradiant/wiki/Complete_list_of_command_line_parameters?format=txt&amp;version=3" class="txt" rel="nofollow">TXT</a></span>
-</p>
-
-
-
-
-
-
-
-
-				<div style="clear:both;"></div>
-    </div>
-</div>
-
-<div id="ajax-indicator" style="display:none;"><span>Загрузка...</span></div>
-
-<div id="footer">
-    Powered by <a href="http://www.redmine.org/">Redmine</a> &copy; 2006-2010 Jean-Philippe Lang
-</div>
-</div>
-
 </body>
 </html>

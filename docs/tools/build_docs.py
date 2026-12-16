@@ -109,6 +109,7 @@ def blocks(lines, page):
             out.append('<table>' + cells(rows[0], 'th') + ''.join(cells(r, 'td') for r in rows[2:]) + '</table>')
         elif m := ITEM.match(line):
             tag = 'ul' if m[1] == '-' else 'ol'
+            start = f' start="{m[1][:-1]}"' if m[1] not in ('-', '1.') else ''  # goes on after a picture or a note
             items = []
             while i < len(lines) and (m := ITEM.match(lines[i])) and (m[1] == '-') == (tag == 'ul'):
                 indent = len(m[0])
@@ -119,7 +120,7 @@ def blocks(lines, page):
                     i += 1
                 content = blocks(item, page)
                 items.append('<li>' + re.sub(r'^<p>(.*?)</p>', r'\1', content, count=1, flags=re.S) + '</li>')
-            out.append(f'<{tag}>' + ''.join(items) + f'</{tag}>')
+            out.append(f'<{tag}{start}>' + ''.join(items) + f'</{tag}>')
         else:
             text = []
             while i < len(lines) and lines[i].strip() and not re.match(r'```|#+ |>|\|', lines[i]) \

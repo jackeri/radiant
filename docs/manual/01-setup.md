@@ -35,8 +35,8 @@ Save your maps in `etmain/maps` of the home path. The game finds them there with
 
 ## The map compiler
 
-The Build menu runs *q3map2*. A build of the editor can include it; if not, enter its file in **Preferences > Settings
-> Build > Map Compiler**. [Compiling](10-compiling.md) describes the rest.
+The Build menu runs *q3map2*. A build of the editor can include it; if not, enter its file in
+**Preferences > Settings > Build > Map Compiler**. [Compiling](10-compiling.md) describes the rest.
 
 ## Open a map
 

@@ -47,3 +47,5 @@
 3. Walk along every wall. Try to get out of the map, and into places from which you cannot get back.
 4. Play it once on a server with others, both teams.
 5. Try it on a computer that has only the game, so that you notice missing files.
+
+How to make the `.pk3` is in [Release a map](../game/08-release.md).

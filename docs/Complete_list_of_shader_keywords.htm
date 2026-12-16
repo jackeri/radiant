@@ -1,114 +1,24 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-<meta http-equiv="content-type" content="text/html; charset=utf-8" />
-<title>NetRadiant - Complete list of shader keywords - Alientrap Development</title>
-<meta name="description" content="Redmine" />
-<meta name="keywords" content="issue,bug,tracker" />
-<link href="application.css" media="all" rel="stylesheet" type="text/css" />
-<script src="prototype.js" type="text/javascript"></script>
-<script src="effects.js" type="text/javascript"></script>
-<script src="dragdrop.js" type="text/javascript"></script>
-<script src="controls.js" type="text/javascript"></script>
-<script src="application.js" type="text/javascript"></script>
-<link href="jstoolbar.css" media="screen" rel="stylesheet" type="text/css" />
-<!--[if IE]>
-    <style type="text/css">
-      * html body{ width: expression( document.documentElement.clientWidth < 900 ? '900px' : '100%' ); }
-      body {behavior: url(/stylesheets/csshover.htc?1267352889);}
-    </style>
-<![endif]-->
-  <style type="text/css">
-.question { background-color:#FFEBC1; border:2px solid #FDBD3B; margin-bottom:12px; padding:0px 4px 8px 4px; }
-td.formatted_questions { text-align: left; white-space: normal}
-td.formatted_questions ol { margin-top: 0px; margin-bottom: 0px; }
-  </style>
- <link href="stylesheet.css" media="screen" rel="stylesheet" type="text/css" />
-<!-- page specific tags -->
-
-  <link href="scm.css" media="screen" rel="stylesheet" type="text/css" />
+<meta charset="utf-8">
+<title>Complete list of shader keywords</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 900px; margin: 0 auto; padding: 24px 40px 80px; font: 16px/1.6 system-ui, sans-serif; }
+li { margin: 4px 0; } code { font: .9em ui-monospace, Menlo, Consolas, monospace; } pre { overflow: auto; }
+</style>
 </head>
 <body>
-<div id="wrapper">
-<div id="top-menu">
-    <div id="account">
-        <ul><li><a href="/login" class="login">Войти</a></li>
-<li><a href="/account/register" class="register">Регистрация</a></li></ul>    </div>
+<p><a href="index.html">Radiant documentation</a> &gt; from the wiki of NetRadiant</p>
 
-    <ul><li><a href="/" class="home">Домашняя страница</a></li>
-<li><a href="/projects" class="projects">Проекты</a></li>
-<li><a href="http://www.redmine.org/guide" class="help">Помощь</a></li></ul></div>
-
-<div id="header">
-    <div id="quick-search">
-        <form action="/search/index/netradiant" method="get">
-        <input name="wiki_pages" type="hidden" value="1" />
-        <a href="/search/index/netradiant" accesskey="4">Поиск</a>:
-        <input accesskey="f" class="small" id="q" name="q" size="20" type="text" />
-        </form>
-
-    </div>
-
-    <h1>NetRadiant</h1>
-
-    <div id="main-menu">
-        <ul><li><a href="/projects/netradiant" class="overview">Просмотр</a></li>
-<li><a href="/projects/netradiant/activity" class="activity">Активность</a></li>
-<li><a href="/projects/netradiant/issues" class="issues">Задачи</a></li>
-<li><a href="/projects/netradiant/news" class="news">Новости</a></li>
-<li><a href="/projects/netradiant/documents" class="documents">Документы</a></li>
-<li><a href="/projects/netradiant/wiki" class="wiki selected">Wiki</a></li>
-<li><a href="/projects/netradiant/boards" class="boards">Форумы</a></li>
-<li><a href="/projects/netradiant/files" class="files">Файлы</a></li>
-<li><a href="/projects/netradiant/repository" class="repository">Хранилище</a></li>
-<li><a href="/ezfaq/index/netradiant" class="ezfaq">FAQ</a></li></ul>
-    </div>
-</div>
-
-<div class="" id="main">
-    <div id="sidebar">
-
-  <h3>Wiki</h3>
-
-<a href="/projects/netradiant/wiki">Стартовая страница</a><br />
-<a href="/projects/netradiant/wiki/Page_index">Оглавление</a><br />
-<a href="/projects/netradiant/wiki/Date_index">История страниц</a><br />
-
-
-
-    </div>
-
-    <div id="content">
-
-        <div class="contextual">
-
-
-<span id="watcher"></span>
-
-
-
-
-
-
-<a href="/projects/netradiant/wiki/Complete_list_of_shader_keywords/history" class="icon icon-history">История</a>
-</div>
-
-
-
-
-
-<div class="wiki">
-  <h1 id="Complete-list-of-shader-keywords">Complete list of shader keywords<a href="#Complete-list-of-shader-keywords" class="wiki-anchor">&para;</a></h1>
-
+<h1 id="Complete-list-of-shader-keywords">Complete list of shader keywords</h1>
 
 	<p>Note: You can append a <code>:q3map</code> suffix to a shader name to make q3map2 use the shader but the engine ignore it.</p>
 
-
 	<p>Note: This list does not contain all possible shader keywords, but just those that q3map2 uses for anything. More keywords are likely to be supported by your engine. Check the documentation or the source code of your engine on this.</p>
 
-
-	<h2 id="Inside-shader-stages">Inside shader stages<a href="#Inside-shader-stages" class="wiki-anchor">&para;</a></h2>
-
+	<h2 id="Inside-shader-stages">Inside shader stages</h2>
 
 	<ul>
 	<li><strong><code>map</code> texture:</strong> loads a texture and displays it repeating</li>
@@ -119,9 +29,7 @@ td.formatted_questions ol { margin-top: 0px; margin-bottom: 0px; }
 		<li><strong><code>mapNoComp</code> texture:</strong> ???</li>
 	</ul>
 
-
-	<h2 id="In-the-shader-preamble">In the shader preamble:<a href="#In-the-shader-preamble" class="wiki-anchor">&para;</a></h2>
-
+	<h2 id="In-the-shader-preamble">In the shader preamble:</h2>
 
 	<ul>
 	<li><strong><code>cull none</code>, <code>cull disable</code>, <code>cull twosided</code>:</strong> treat the surface as two sided for lighting</li>
@@ -225,35 +133,5 @@ td.formatted_questions ol { margin-top: 0px; margin-bottom: 0px; }
 		<li><strong><code>surfaceparm</code> water:</strong> this brush contains dihydrogene monoxide</li>
 		<li><strong><code>tessSize</code> F, <code>q3map_tessSize</code> F:</strong> subdivides the polygons to ensure no parts are larger than the given size</li>
 	</ul>
-</div>
-
-
-
-
-
-
-<p class="other-formats">Экспортировать в
-	<span><a href="/projects/netradiant/wiki/Complete_list_of_shader_keywords?format=html&amp;version=1" class="html" rel="nofollow">HTML</a></span>
-	<span><a href="/projects/netradiant/wiki/Complete_list_of_shader_keywords?format=txt&amp;version=1" class="txt" rel="nofollow">TXT</a></span>
-</p>
-
-
-
-
-
-
-
-
-				<div style="clear:both;"></div>
-    </div>
-</div>
-
-<div id="ajax-indicator" style="display:none;"><span>Загрузка...</span></div>
-
-<div id="footer">
-    Powered by <a href="http://www.redmine.org/">Redmine</a> &copy; 2006-2010 Jean-Philippe Lang
-</div>
-</div>
-
 </body>
 </html>

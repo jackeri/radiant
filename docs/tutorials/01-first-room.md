@@ -148,8 +148,8 @@ The game reports that the map has no script and no command map. Both are normal 
 | What you see | What to do |
 |---|---|
 | **Map leaked**, and a red line in the views | There is a gap in the walls. Follow the line from the light or the player to the hole and close it. |
-| **There is no map compiler** | Set its path in **Preferences > Build > Map Compiler**. |
-| **The game was not found** | Check the **Engine Path**, or set **Engine to Run** in **Preferences > Build**. |
+| **There is no map compiler** | Set its path in **Preferences > Settings > Build > Map Compiler**. |
+| **The game was not found** | Check the **Engine Path**, or set **Engine to Run** in **Preferences > Settings > Build**. |
 | The game does not find the map | Save the map in `etmain/maps` in the home folder and compile it again. |
 | Red textures that say *Shader image missing* | The game has a shader but not its picture. Choose another texture. |
 | The floor did not change | The floor was not selected. Hold **Ctrl** while you click it. |

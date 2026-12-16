@@ -155,7 +155,7 @@ The heart of it are three events:
 3. The number in the line with `at_the_gate` is the last point.
 4. The number in `stop_if_barrier` is the last point before the barrier. The gun reaches 220 units in front of the
    middle of the tank, so this point is 300 units or more away from the barrier.
-5. `trigger barrier gone` belongs into the `drive` event that begins at that point.
+5. `trigger barrier gone` belongs in the `drive` event that begins at that point.
 
 ## Damage and repair
 
