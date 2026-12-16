@@ -46,6 +46,8 @@ endfunction()
 
 file(GLOB_RECURSE binaries ${APP}/Contents/Resources/*.dylib)
 list(APPEND binaries ${APP}/Contents/MacOS/Radiant)
+file(GLOB compilers ${APP}/Contents/Resources/q3map2.*) # the map compiler, if RADIANT_Q3MAP2 gave one
+list(APPEND binaries ${compilers})
 
 # copy every library needed, and the ones they need
 set(todo ${binaries})

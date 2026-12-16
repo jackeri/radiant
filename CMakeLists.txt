@@ -302,6 +302,17 @@ radiant_module(terrain_generator plugins
 
 # ---- runtime data -----------------------------------------------------------
 
+# The map compiler is built elsewhere: -DRADIANT_Q3MAP2=<file> puts a q3map2 next to the data files, under the name
+# the build menus use; package-macos takes it along. Without it: Preferences > Build > Map Compiler.
+set(RADIANT_Q3MAP2 "" CACHE FILEPATH "q3map2 executable to include (empty: none)")
+set(q3map2_copy "")
+if(RADIANT_Q3MAP2)
+	if(NOT EXISTS ${RADIANT_Q3MAP2} OR IS_DIRECTORY ${RADIANT_Q3MAP2})
+		message(FATAL_ERROR "RADIANT_Q3MAP2 is not a file: ${RADIANT_Q3MAP2}")
+	endif()
+	set(q3map2_copy COMMAND ${CMAKE_COMMAND} -E copy_if_different ${RADIANT_Q3MAP2} ${RADIANT_OUT}/q3map2.${CMAKE_SYSTEM_PROCESSOR})
+endif()
+
 # Copy the editor's data files next to the binaries so build/install/ runs as is.
 add_custom_target(radiant_data ALL
 	COMMAND ${CMAKE_COMMAND} -E make_directory ${RADIANT_OUT}/gamepacks/games
@@ -309,6 +320,7 @@ add_custom_target(radiant_data ALL
 	COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/docs ${RADIANT_OUT}/docs
 	# Game packs fetched into games/ (PACKFILTER=ETPack BATCH=1 sh download-gamepacks.sh).
 	COMMAND sh install-gamepacks.sh ${RADIANT_OUT}/gamepacks
+	${q3map2_copy}
 	WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
 	VERBATIM)
 # macOS: a self-contained Radiant.app (data files, modules, plugins and Homebrew libraries inside) in

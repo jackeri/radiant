@@ -28,6 +28,13 @@ void build_set_variable( const char* name, const char* value );
 
 std::vector<CopiedString> build_construct_commands( size_t buildIdx );
 
+/// the q3map2 to run: the one of the preferences or the one next to the editor's data files
+const char* MapCompiler_path();
+/// tells the user if there is none
+bool MapCompiler_check();
+extern CopiedString g_mapCompiler; ///< set by the user; empty: the editor's own
+extern bool g_mapCompilerGPU; ///< light with -gpu
+
 void BuildMenu_Construct();
 void BuildMenu_Destroy();
 

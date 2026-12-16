@@ -31,6 +31,8 @@
 #include "mainframe.h"
 #include "buildproject.h"
 #include "preferences.h"
+#include "os/file.h"
+#include "uidialogs.h"
 
 Variables g_build_variables;
 
@@ -84,6 +86,63 @@ void build_init_tools(){
 	}
 }
 
+CopiedString g_mapCompiler;
+bool g_mapCompilerGPU = true;
+
+/// what "[RadiantPath]q3map2.[ExecutableType]" of the build menus stands for
+static CopiedString MapCompiler_builtin(){
+	return StringStream( AppPath_get(), "q3map2.", RADIANT_EXECUTABLE ).c_str();
+}
+
+const char* MapCompiler_path(){
+	static CopiedString path;
+	path = g_mapCompiler.empty() ? MapCompiler_builtin() : g_mapCompiler;
+	return path.c_str();
+}
+
+bool MapCompiler_check(){
+	if ( file_exists( MapCompiler_path() ) && !file_is_directory( MapCompiler_path() ) )
+		return true;
+	const auto msg = StringStream( "There is no map compiler (q3map2) at\n", MapCompiler_path(),
+	                               "\n\nSet its path in Preferences > Build > Map Compiler." );
+	globalErrorStream() << msg << '\n';
+	ui_messageBox( msg, "Map compiler", EMessageBoxType::Error );
+	return false;
+}
+
+/// Commands that run the editor's q3map2 get the chosen compiler, the home path and -gpu: the build menus of the
+/// game packs, and the ones users saved from them, know none of these.
+static CopiedString build_completeCommand( const char* command ){
+	const CopiedString builtin = MapCompiler_builtin();
+	const char* found = strstr( command, builtin.c_str() );
+	if ( found == nullptr )
+		return command;
+
+	const char* rest = found + string_length( builtin.c_str() );
+	const bool quoted = found != command && found[-1] == '"' && *rest == '"';
+	StringOutputStream out( 512 );
+	out << StringRange( command, quoted ? found - 1 : found ) << Quoted( MapCompiler_path() );
+	if ( quoted )
+		++rest;
+	if ( strstr( rest, "-fs_homepath" ) == nullptr )
+		out << " -fs_homepath " << Quoted( g_qeglobals.m_userEnginePath );
+
+	constexpr char light[] = " -light";
+	if ( g_mapCompilerGPU && strstr( rest, " -gpu" ) == nullptr ) {
+		for ( const char* i = rest; ( i = strstr( i, light ) ) != nullptr; )
+		{
+			i += string_length( light );
+			if ( *i == ' ' || *i == '\0' ) { // not -lightmapsize
+				out << StringRange( rest, i ) << " -gpu";
+				rest = i;
+				break;
+			}
+		}
+	}
+	out << rest;
+	return out.c_str();
+}
+
 std::vector<CopiedString> build_construct_commands( size_t buildIdx ){
 	build_init_variables();
 	build_init_tools();
@@ -96,7 +155,7 @@ std::vector<CopiedString> build_construct_commands( size_t buildIdx ){
 		for ( const auto& command : buildIt->second )
 		{
 			if ( const StringBuffer output = command.evaluate(); !output.empty() )
-				commands.emplace_back( output.c_str() );
+				commands.push_back( build_completeCommand( output.c_str() ) );
 		}
 	}
 	else

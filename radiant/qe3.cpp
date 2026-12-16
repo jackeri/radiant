@@ -49,6 +49,8 @@
 #include "error.h"
 #include "map.h"
 #include "build.h"
+#include <algorithm>
+#include <cstring>
 #include "points.h"
 #include "camwindow.h"
 #include "mainframe.h"
@@ -249,6 +251,9 @@ void RunBSP( size_t buildIdx ){
 	Pointfile_Delete();
 
 	std::vector<CopiedString> commands = build_construct_commands( buildIdx );
+	if ( std::ranges::any_of( commands, []( const CopiedString& command ){ return strstr( command.c_str(), MapCompiler_path() ) != nullptr; } )
+	  && !MapCompiler_check() )
+		return;
 	const auto bspname = StringStream<64>( PathFilename( Map_Name( g_map ) ) ); // grab the file name for engine running
 	BuildMonitor_Run( commands, bspname );
 }

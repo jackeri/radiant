@@ -33,6 +33,7 @@
 // DESCRIPTION:
 // monitoring window for running BSP processes (and possibly various other stuff)
 
+#include "build.h"
 #include "watchbsp.h"
 #include "uidialogs.h"
 
@@ -306,6 +307,8 @@ extern CopiedString g_regionBoxShader;
 
 
 void Build_constructPreferences( PreferencesPage& page ){
+	page.appendPathEntry( "Map Compiler (empty: built in)", g_mapCompiler, false );
+	page.appendCheckBox( "", "Light on the GPU (-gpu)", g_mapCompilerGPU );
 	PreferenceItem* monitorbsp = page.appendCheckBox( "", "Enable Build Process Monitoring", g_WatchBSP_Enabled );
 	PreferenceItem* leakstop = page.appendCheckBox( "", "Stop Compilation on Leak", g_WatchBSP_LeakStop );
 	PreferenceItem* runengine = page.appendCheckBox( "", "Run Engine After Compile", g_WatchBSP_RunQuake );
@@ -344,6 +347,8 @@ void BuildMonitor_Construct(){
 	g_WatchBSP_Enabled = !string_equal( g_pGameDescription->getKeyValue( "no_bsp_monitor" ), "1" );
 
 	GlobalPreferenceSystem().registerPreference( "BuildMonitor", BoolImportStringCaller( g_WatchBSP_Enabled ), BoolExportStringCaller( g_WatchBSP_Enabled ) );
+	GlobalPreferenceSystem().registerPreference( "MapCompiler", CopiedStringImportStringCaller( g_mapCompiler ), CopiedStringExportStringCaller( g_mapCompiler ) );
+	GlobalPreferenceSystem().registerPreference( "MapCompilerGPU", BoolImportStringCaller( g_mapCompilerGPU ), BoolExportStringCaller( g_mapCompilerGPU ) );
 	GlobalPreferenceSystem().registerPreference( "BuildRunGame", BoolImportStringCaller( g_WatchBSP_RunQuake ), BoolExportStringCaller( g_WatchBSP_RunQuake ) );
 	GlobalPreferenceSystem().registerPreference( "BuildLeakStop", BoolImportStringCaller( g_WatchBSP_LeakStop ), BoolExportStringCaller( g_WatchBSP_LeakStop ) );
 	GlobalPreferenceSystem().registerPreference( "BuildEngineExecutable", g_engineExecutable.getImportCaller(), g_engineExecutable.getExportCaller() );

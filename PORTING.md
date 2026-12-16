@@ -742,6 +742,12 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
   start offers the copy of a record nobody has locked, if it is newer than the saved map. It opens under the
   map's name, as modified. The copies are not deleted. macOS's own question after crashes, about reopening
   windows, is switched off in the ImGui editor (`OpenFiles_install`). Windows: no crash handler, only autosaves (not tested).
+- Map compiler (both editors): the q3map2 of Preferences > Build > Map Compiler, else `q3map2.<processor>` next to the
+  data files (`-DRADIANT_Q3MAP2=<file>` puts it there, also in the packaged Radiant.app). Every command that runs the
+  editor's q3map2 also gets `-fs_homepath` and, for `-light`, `-gpu` (Preferences > Build, on by default; a compiler
+  without it warns and lights on the CPU). This is done when the build starts (`build_completeCommand`), so the build
+  menus of game packs and users stay as they are. Used for decompiling and auto caulk too. If there is none, a
+  message says where to set it. Upstream knows only the one next to the editor.
 - Home path (`HomePaths_Realise`, both editors): for ET it is ET:Legacy's folder: `~/Library/Application Support/etlegacy`
   on macOS, `~/.etlegacy` on Linux, `Documents/ETLegacy` on Windows. The `.etwolf` of the game description is used
   only if it exists and ET:Legacy's does not (macOS never creates it). Other games on macOS: `Application Support/<name>`

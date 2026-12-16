@@ -55,6 +55,7 @@
 #include "plugin.h"
 #include "filetypes.h"
 #include "points.h"
+#include "build.h"
 #include "qe3.h"
 #include "camwindow.h"
 #include "xywindow.h"
@@ -1536,9 +1537,9 @@ bool Map_ImportFile( const char* filename ){
 tryDecompile:
 
 	const char *type = GlobalRadiant().getGameDescriptionKeyValue( "q3map2_type" );
-	if ( path_extension_is( filename, "bsp" ) || path_extension_is( filename, "map" ) ) {
+	if ( ( path_extension_is( filename, "bsp" ) || path_extension_is( filename, "map" ) ) && MapCompiler_check() ) {
 		StringOutputStream str( 256 );
-		str << AppPath_get() << "q3map2." << RADIANT_EXECUTABLE
+		str << Quoted( MapCompiler_path() )
 		    << " -v -game " << ( ( type && *type ) ? type : "quake3" )
 		    << " -fs_basepath " << Quoted( EnginePath_get() )
 		    << " -fs_homepath " << Quoted( g_qeglobals.m_userEnginePath )
@@ -2035,6 +2036,8 @@ void GetSelectionIndex( int *ent, int *brush ){
 
 ////
 void map_autocaulk_selected(){
+	if ( !MapCompiler_check() )
+		return;
 	if ( Map_Unnamed( g_map ) ) {
 		if( !Map_SaveAs() )
 			return;
@@ -2170,7 +2173,7 @@ void map_autocaulk_selected(){
 
 	{	// compile
 		StringOutputStream str( 256 );
-		str << AppPath_get() << "q3map2." << RADIANT_EXECUTABLE
+		str << Quoted( MapCompiler_path() )
 		    << " -game quake3"
 		    << " -fs_basepath " << Quoted( EnginePath_get() )
 		    << " -fs_homepath " << Quoted( g_qeglobals.m_userEnginePath )
