@@ -730,6 +730,8 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
   start offers the copy of a record nobody has locked, if it is newer than the saved map. It opens under the
   map's name, as modified. The copies are not deleted. macOS's own question after crashes, about reopening
   windows, is switched off in the ImGui editor (`OpenFiles_install`). Windows: no crash handler, only autosaves (not tested).
+- Autosave (both editors): every change counts (`MapFile::changes()`); upstream compared the length of the undo list,
+  which missed a change made after an undo, and layer changes. A map without unsaved changes is not autosaved.
 - JPEG/PNG through stb_image: 4-channel (CMYK) JPEGs are converted to RGB with alpha 255; the libjpeg
   loader copied the 4th channel into alpha. 12-bit and arithmetic-coded JPEGs are not supported (the
   stock libjpeg build did not support them either).

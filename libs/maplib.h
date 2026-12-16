@@ -56,6 +56,7 @@ class UndoFileChangeTracker final : public UndoTracker, public MapFile
 {
 	std::size_t m_size;
 	std::size_t m_saved;
+	std::size_t m_changes = 0;
 	typedef void ( UndoFileChangeTracker::*Pending )();
 	Pending m_pending;
 	Callback<void()> m_changed;
@@ -69,11 +70,13 @@ public:
 
 	void push(){
 		++m_size;
+		++m_changes;
 		m_changed();
 		//print();
 	}
 	void pop(){
 		--m_size;
+		++m_changes;
 		m_changed();
 		//print();
 	}
@@ -108,6 +111,7 @@ public:
 
 	void setUnsaved() override {
 		m_saved = MAPFILE_MAX_CHANGES;
+		++m_changes;
 		m_changed();
 	}
 
@@ -125,7 +129,7 @@ public:
 	}
 
 	std::size_t changes() const override {
-		return m_size;
+		return m_changes;
 	}
 };
 

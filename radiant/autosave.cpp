@@ -93,8 +93,8 @@ void Map_Snapshot(){
    ===============
    QE_CheckAutoSave
 
-   If five minutes have passed since making a change
-   and the map hasn't been saved, save it out.
+   If m_AutoSave_Frequency minutes have passed since the first change after the last
+   autosave and the map hasn't been saved since, save it out.
    ===============
  */
 
@@ -105,7 +105,7 @@ bool g_SnapShots_Enabled = false;
 namespace
 {
 time_t s_start = 0;
-std::size_t s_changes = 0;
+std::size_t s_changes = 0; ///< MapFile::changes() at the last autosave
 }
 
 void AutoSave_clear(){
@@ -124,13 +124,14 @@ void QE_CheckAutoSave(){
 	time_t now;
 	time( &now );
 
-	if ( s_start == 0 || s_changes == Node_getMapFile( Map_Node() )->changes() ) {
+	const std::size_t changes = Node_getMapFile( Map_Node() )->changes();
+	if ( s_start == 0 || s_changes == changes || !Map_Modified( g_map ) ) {
 		s_start = now;
 	}
 
 	if ( ( now - s_start ) > ( 60 * m_AutoSave_Frequency ) ) {
 		s_start = now;
-		s_changes = Node_getMapFile( Map_Node() )->changes();
+		s_changes = changes;
 
 		if ( g_AutoSave_Enabled ) {
 			const char* strMsg = g_SnapShots_Enabled ? "Autosaving snapshot..." : "Autosaving...";
