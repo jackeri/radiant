@@ -724,6 +724,8 @@ Compile results need a compiler with `-connect`; the Rust q3map2 port had none w
 Fetch a gamepack (`PACKFILTER=ETPack BATCH=1 sh download-gamepacks.sh`); the build installs packs from
 `games/` into `build/install/gamepacks/`. The game directory is asked on first start, or set
 `EnginePath` in `~/.netradiant/1.6.0/et.game/local.pref`.
+The build installs only the editor's part of a pack. ETPack's textures (caulk, clip...), shaders and models are found
+with `games/ETPack/` as an Extra Resource Path (Preferences > Game > Paths).
 
 ## Qt footprint (start of phase 1)
 
@@ -740,6 +742,11 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
   start offers the copy of a record nobody has locked, if it is newer than the saved map. It opens under the
   map's name, as modified. The copies are not deleted. macOS's own question after crashes, about reopening
   windows, is switched off in the ImGui editor (`OpenFiles_install`). Windows: no crash handler, only autosaves (not tested).
+- Home path (`HomePaths_Realise`, both editors): for ET it is ET:Legacy's folder: `~/Library/Application Support/etlegacy`
+  on macOS, `~/.etlegacy` on Linux, `Documents/ETLegacy` on Windows. The `.etwolf` of the game description is used
+  only if it exists and ET:Legacy's does not (macOS never creates it). Other games on macOS: `Application Support/<name>`
+  is found, upstream lacked a slash. Preferences > Game > Paths > Home Path overrides it all. On a first start on macOS the
+  engine path suggested for ET is `/Applications/ETLegacy`, if it exists. Linux and Windows are not tested.
 - Autosave (both editors): every change counts (`MapFile::changes()`); upstream compared the length of the undo list,
   which missed a change made after an undo, and layer changes. A map without unsaved changes is not autosaved.
 - JPEG/PNG through stb_image: 4-channel (CMYK) JPEGs are converted to RGB with alpha 255; the libjpeg

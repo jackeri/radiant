@@ -120,15 +120,51 @@ const GUID qFOLDERID_SavedGames = {0x4C5C32FF, 0xBB9D, 0x43b0, {0xB5, 0xB4, 0x2D
 typedef HRESULT ( WINAPI qSHGetKnownFolderPath_t )( qREFKNOWNFOLDERID rfid, DWORD dwFlags, HANDLE hToken, PWSTR *ppszPath );
 static qSHGetKnownFolderPath_t *qSHGetKnownFolderPath;
 #endif
+static CopiedString g_strHomePath; ///< set by the user; empty: HomePaths_Realise finds it
+
+/// the game's current engine is ET:Legacy; the game description names the folder of the original game of 2003
+static bool HomePaths_isET(){
+	return g_pGameDescription->mGameType == "et";
+}
+
 void HomePaths_Realise(){
 	do
 	{
+		if ( !g_strHomePath.empty() ) {
+			g_qeglobals.m_userEnginePath = g_strHomePath;
+			break;
+		}
+
 		const char* prefix = g_pGameDescription->getKeyValue( "prefix" );
 		if ( !string_empty( prefix ) ) {
 			StringOutputStream path( 256 );
 
+			if ( HomePaths_isET() ) { // as Sys_DefaultHomePath() of ET:Legacy
 #if defined( __APPLE__ )
-			path( DirectoryCleaned( g_get_home_dir() ), "Library/Application Support", ( prefix + 1 ), '/' );
+				const auto legacy = StringStream( DirectoryCleaned( g_get_home_dir() ), "Library/Application Support/etlegacy/" );
+#elif defined( WIN32 )
+				TCHAR documents[MAX_PATH + 1];
+				const auto legacy = SUCCEEDED( SHGetFolderPath( nullptr, CSIDL_PERSONAL, nullptr, 0, documents ) )
+				                  ? StringStream( DirectoryCleaned( documents ), "ETLegacy/" )
+				                  : StringStream( "" );
+#else
+				const auto legacy = StringStream( DirectoryCleaned( g_get_home_dir() ), ".etlegacy/" );
+#endif
+				if ( file_is_directory( legacy ) ) {
+					g_qeglobals.m_userEnginePath = legacy;
+					break;
+				}
+#if defined( __APPLE__ )
+				// neither exists: not the old one, no current client reads it
+				if ( !file_is_directory( path( DirectoryCleaned( g_get_home_dir() ), prefix, '/' ) ) ) {
+					g_qeglobals.m_userEnginePath = legacy;
+					break;
+				}
+#endif
+			}
+
+#if defined( __APPLE__ )
+			path( DirectoryCleaned( g_get_home_dir() ), "Library/Application Support/", ( prefix + 1 ), '/' );
 			if ( file_is_directory( path ) ) {
 				g_qeglobals.m_userEnginePath = path;
 				break;
@@ -184,6 +220,7 @@ void HomePaths_Realise(){
 	}
 	while ( false );
 
+	globalOutputStream() << "Home path: " << g_qeglobals.m_userEnginePath << '\n';
 	Q_mkdir( g_qeglobals.m_userEnginePath.c_str() );
 
 	g_qeglobals.m_userGamePath = StringStream( g_qeglobals.m_userEnginePath, gamename_get(), '/' );
@@ -358,6 +395,10 @@ void Paths_constructPreferences( PreferencesPage& page ){
 	page.appendPathEntry( "Engine Path", true,
 	                      StringImportCallback( EnginePathImportCaller( g_strEnginePath ) ),
 	                      StringExportCallback( StringExportCaller( g_strEnginePath ) )
+	                    );
+	page.appendPathEntry( "Home Path (empty: find it)", true,
+	                      StringImportCallback( EnginePathImportCaller( g_strHomePath ) ),
+	                      StringExportCallback( StringExportCaller( g_strHomePath ) )
 	                    );
 }
 void Paths_constructPage( PreferenceGroup& group ){
@@ -1015,6 +1056,7 @@ void MainFrame_Construct(){
 			CopiedStringImportStringCaller( g_strExtraResourcePaths[i] ), CopiedStringExportStringCaller( g_strExtraResourcePaths[i] ) );
 
 	GlobalPreferenceSystem().registerPreference( "EnginePath", CopiedStringImportStringCaller( g_strEnginePath ), CopiedStringExportStringCaller( g_strEnginePath ) );
+	GlobalPreferenceSystem().registerPreference( "HomePath", CopiedStringImportStringCaller( g_strHomePath ), CopiedStringExportStringCaller( g_strHomePath ) );
 	GlobalPreferenceSystem().registerPreference( "InstalledDevFilesPath", CopiedStringImportStringCaller( g_installedDevFilesPath ), CopiedStringExportStringCaller( g_installedDevFilesPath ) );
 	if ( g_strEnginePath.empty() )
 	{
@@ -1031,6 +1073,11 @@ void MainFrame_Construct(){
 #endif
 		    ;
 		g_strEnginePath = StringStream( DirectoryCleaned( g_pGameDescription->getRequiredKeyValue( ENGINEPATH_ATTRIBUTE ) ) );
+#if defined( __APPLE__ )
+		if ( HomePaths_isET() && file_is_directory( "/Applications/ETLegacy/" ) ) {
+			g_strEnginePath = "/Applications/ETLegacy/";
+		}
+#endif
 	}
 
 
