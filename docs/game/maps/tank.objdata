@@ -1,0 +1,13 @@
+// The texts of the limbo menu for tank.map. * starts a new line.
+
+wm_mapdescription allied "A damaged tank stands near our camp. Repair it and bring it to the gate of the Axis."
+wm_mapdescription axis "The Allies want to break our gate with a tank. Stop it."
+wm_mapdescription neutral "The Allies must bring a tank to the gate of the Axis."
+
+wm_objective_axis_desc	1	"Primary Objective:**Stop the Tank."
+wm_objective_axis_desc	2	"Primary Objective:**Defend the Gate."
+wm_objective_axis_desc	3	"Secondary Objective:**Build the Tank Barrier."
+
+wm_objective_allied_desc	1	"Primary Objective:**Repair the Tank and escort it to the Gate."
+wm_objective_allied_desc	2	"Primary Objective:**Destroy the Gate with the Tank."
+wm_objective_allied_desc	3	"Secondary Objective:**Keep the Tank Barrier away."

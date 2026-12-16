@@ -1,0 +1,437 @@
+// The map script of tank.map.
+//
+// The Allies repair the tank and walk beside it to the gate, which it destroys.
+// The Axis damage the tank and build a barrier on its way. They win when the time is up.
+
+game_manager
+{
+	spawn
+	{
+		wm_axis_respawntime 20
+		wm_allied_respawntime 15
+		wm_set_round_timelimit 15
+		wm_number_of_objectives 3
+		wm_set_defending_team 0		// 0 Axis, 1 Allies
+		wm_setwinner 0			// the winner when the time is up
+
+		wm_objective_status 1 0 0	// objective, team, 0 open, 1 done, 2 failed
+		wm_objective_status 1 1 0
+		wm_objective_status 2 0 0
+		wm_objective_status 2 1 0
+		wm_objective_status 3 0 0
+		wm_objective_status 3 1 0
+
+		wait 500
+		setautospawn "Axis Spawn" 0
+		setautospawn "Allied Spawn" 1
+
+		wm_addteamvoiceannounce 1 "allies_hq_need_engineer"
+		wm_teamvoiceannounce 1 "allies_hq_need_engineer"
+	}
+
+	trigger allies_win
+	{
+		wm_objective_status 2 0 2
+		wm_objective_status 2 1 1
+		wm_setwinner 1
+		wait 2500
+		wm_endround
+	}
+}
+
+// ---------------------------------------------------------------------------
+// The tank
+//
+// accum 0	the point of the way where it stands, or which it has left last
+// accum 1	bit 1	it is driving
+//		bit 2	it is broken
+//		bit 3	the barrier is built
+//		bit 4	the damage is shown
+//		bit 5	it is at the end
+// accum 2	seconds since somebody was beside it
+// accum 3	1 if it has to stop
+
+tank
+{
+	spawn
+	{
+		accum 0 set 2
+		accum 1 set 0
+		accum 2 set 99
+		wait 400
+		followspline 0 way1 50000 wait length 32	// put it on point 2
+	}
+
+	// somebody of the Allies is beside it: comes twice in a second
+	trigger pushed
+	{
+		accum 2 set 0
+		accum 1 abort_if_bitset 1
+		accum 1 abort_if_bitset 2
+		accum 1 abort_if_bitset 5
+		trigger self may_go
+		accum 3 abort_if_equal 1
+
+		accum 1 bitset 1
+		stopsound
+		playsound sound/vehicles/tank/tank_revup.wav volume 196
+		startanimation 55 10 15 nolerp norandom
+		wait 666
+		startanimation 5 40 15 nolerp norandom
+		playsound sound/vehicles/tank/tank_move.wav looping volume 512
+		trigger self tracks_run
+		trigger self next
+	}
+
+	// comes once in a second
+	trigger second
+	{
+		accum 2 inc 1
+		accum 1 abort_if_bitset 1
+		accum 1 abort_if_not_bitset 2
+		accum 1 abort_if_bitset 4
+		trigger self show_damage
+	}
+
+	// sets accum 3 to 1 if the tank has to stop here
+	trigger may_go
+	{
+		accum 3 set 0
+		trigger self stop_if_left
+		trigger self stop_if_broken
+		trigger self stop_if_barrier
+	}
+
+	trigger stop_if_left
+	{
+		accum 2 abort_if_less_than 3
+		accum 3 set 1
+	}
+
+	trigger stop_if_broken
+	{
+		accum 1 abort_if_not_bitset 2
+		accum 3 set 1
+	}
+
+	trigger stop_if_barrier
+	{
+		accum 0 abort_if_not_equal 8		// the last point before the barrier
+		accum 1 abort_if_not_bitset 3
+		accum 3 set 1
+	}
+
+	// one stretch is done
+	trigger arrived
+	{
+		accum 0 inc 1
+		trigger self next
+	}
+
+	// drive the next stretch, or stop
+	trigger next
+	{
+		trigger self may_go
+		accum 3 trigger_if_equal 1 tank stop
+		accum 3 abort_if_equal 1
+
+		accum 0 trigger_if_equal 2 tank drive2
+		accum 0 trigger_if_equal 3 tank drive3
+		accum 0 trigger_if_equal 4 tank drive4
+		accum 0 trigger_if_equal 5 tank drive5
+		accum 0 trigger_if_equal 6 tank drive6
+		accum 0 trigger_if_equal 7 tank drive7
+		accum 0 trigger_if_equal 8 tank drive8
+		accum 0 trigger_if_equal 9 tank drive9
+		accum 0 trigger_if_equal 10 tank drive10
+		accum 0 trigger_if_equal 11 tank at_the_gate
+	}
+
+	trigger drive2
+	{
+		followspline 0 way2 50 wait length 32
+		trigger self arrived
+	}
+
+	trigger drive3
+	{
+		followspline 0 way3 50 wait length 32
+		trigger self arrived
+	}
+
+	trigger drive4
+	{
+		followspline 0 way4 50 wait length 32
+		trigger self arrived
+	}
+
+	trigger drive5
+	{
+		followspline 0 way5 50 wait length 32
+		trigger self arrived
+	}
+
+	trigger drive6
+	{
+		followspline 0 way6 50 wait length 32
+		trigger self arrived
+	}
+
+	trigger drive7
+	{
+		followspline 0 way7 50 wait length 32
+		trigger self arrived
+	}
+
+	trigger drive8
+	{
+		trigger barrier gone			// nobody may build it under the tank
+		followspline 0 way8 50 wait length 32
+		trigger self arrived
+	}
+
+	trigger drive9
+	{
+		followspline 0 way9 50 wait length 32
+		trigger self arrived
+	}
+
+	trigger drive10
+	{
+		followspline 0 way10 50 wait length 32
+		trigger self arrived
+	}
+
+	trigger stop
+	{
+		stopsound
+		playsound sound/vehicles/tank/tank_revdown.wav volume 196
+		trigger self tracks_stop
+		startanimation 45 10 15 nolerp norandom
+		wait 666
+		startanimation 0 1 15 nolerp norandom
+		wait 700
+		playsound sound/vehicles/tank/tank_idle.wav looping volume 512
+		accum 1 bitreset 1
+	}
+
+	trigger at_the_gate
+	{
+		accum 1 bitset 5
+		wm_objective_status 1 0 2
+		wm_objective_status 1 1 1
+		stopsound
+		trigger self tracks_stop
+		startanimation 0 1 15 nolerp norandom
+		wait 2000
+		startanimation 67 8 10 nolerp norandom noloop
+		playsound sound/vehicles/tank/tank_fire.wav
+		alertentity gate
+		wait 800
+		startanimation 0 1 15 nolerp norandom
+	}
+
+	// the Axis have damaged it. It still drives to the next point
+	death
+	{
+		accum 1 bitset 2
+	}
+
+	trigger show_damage
+	{
+		accum 1 bitset 4
+		stopsound
+		playsound sound/vehicles/tank/tank_stop.wav volume 256
+		changemodel models/mapobjects/tanks_sd/jagdpanther_africa_tracks2.md3
+		setstate tank_smoke default
+		kill tank_construct			// now the engineers can repair it
+		wm_announce "The Tank has been damaged!"
+		wm_teamvoiceannounce 0 "axis_hq_tank_damaged"
+		wm_teamvoiceannounce 1 "allies_hq_tank_damaged_axis"
+	}
+
+	// repaired
+	rebirth
+	{
+		accum 1 bitreset 2
+		accum 1 bitreset 4
+		changemodel models/mapobjects/tanks_sd/jagdpanther_africa_tracks.md3
+		setstate tank_smoke invisible
+		stopsound
+		playsound sound/vehicles/tank/tank_idle.wav looping volume 512
+		wm_announce "The Tank has been repaired!"
+		wm_teamvoiceannounce 0 "axis_hq_tank_repaired_allies"
+		wm_teamvoiceannounce 1 "allies_hq_tank_repaired"
+		wm_removeteamvoiceannounce 1 "allies_hq_need_engineer"
+		wm_addteamvoiceannounce 1 "allies_hq_tank_escort"
+	}
+
+	trigger barrier_built
+	{
+		accum 1 bitset 3
+	}
+
+	trigger barrier_open
+	{
+		accum 1 bitreset 3
+	}
+
+	// the tracks move only while it drives
+	trigger tracks_run
+	{
+		remapshader models/mapobjects/tanks_sd/jag_tracks_left models/mapobjects/tanks_sd/jag_tracks_alt_forward
+		remapshader models/mapobjects/tanks_sd/jag_tracks_right models/mapobjects/tanks_sd/jag_tracks_alt_forward
+		remapshader models/mapobjects/tanks_sd/jag_wheels_left models/mapobjects/tanks_sd/jag_wheels_alt_forward
+		remapshader models/mapobjects/tanks_sd/jag_wheels_right models/mapobjects/tanks_sd/jag_wheels_alt_forward
+		remapshader models/mapobjects/tanks_sd/jag_cogs_left models/mapobjects/tanks_sd/jag_cogs_alt_forward
+		remapshader models/mapobjects/tanks_sd/jag_cogs_right models/mapobjects/tanks_sd/jag_cogs_alt_forward
+		remapshaderflush
+	}
+
+	trigger tracks_stop
+	{
+		remapshader models/mapobjects/tanks_sd/jag_tracks_left models/mapobjects/tanks_sd/jag_tracks_left
+		remapshader models/mapobjects/tanks_sd/jag_tracks_right models/mapobjects/tanks_sd/jag_tracks_right
+		remapshader models/mapobjects/tanks_sd/jag_wheels_left models/mapobjects/tanks_sd/jag_wheels_left
+		remapshader models/mapobjects/tanks_sd/jag_wheels_right models/mapobjects/tanks_sd/jag_wheels_right
+		remapshader models/mapobjects/tanks_sd/jag_cogs_left models/mapobjects/tanks_sd/jag_cogs_left
+		remapshader models/mapobjects/tanks_sd/jag_cogs_right models/mapobjects/tanks_sd/jag_cogs_right
+		remapshaderflush
+	}
+}
+
+// ---------------------------------------------------------------------------
+// What hangs on the tank
+
+tank_shell
+{
+	spawn
+	{
+		wait 400
+		attachtotag tank tag_tank
+	}
+}
+
+tank_turret
+{
+	spawn
+	{
+		wait 500
+		attachtotag tank_shell tag_turret
+	}
+}
+
+tank_smoke
+{
+	spawn
+	{
+		wait 500
+		attachtotag tank_shell tag_smoke
+		setstate tank_smoke invisible
+	}
+}
+
+tank_trigger
+{
+	spawn
+	{
+		wait 500
+		attachtotag tank_shell tag_turret
+	}
+}
+
+tank_toi
+{
+	spawn
+	{
+		wait 500
+		attachtotag tank_shell tag_turret
+	}
+}
+
+// ---------------------------------------------------------------------------
+// The messages to the tank, and its repair
+
+tank_pushed
+{
+	trigger run
+	{
+		trigger tank pushed
+	}
+}
+
+tank_second
+{
+	trigger run
+	{
+		trigger tank second
+	}
+}
+
+tank_construct
+{
+	spawn
+	{
+		wait 1000
+		constructible_class 2
+		kill tank				// it is broken at the start
+	}
+
+	built final
+	{
+		alertentity tank			// starts "rebirth" of the tank
+	}
+}
+
+// ---------------------------------------------------------------------------
+// The barrier of the Axis
+
+barrier
+{
+	spawn
+	{
+		wait 400
+		constructible_class 3
+	}
+
+	built final
+	{
+		setstate barrier_materials invisible
+		trigger tank barrier_built
+		wm_announce "The Tank Barrier has been built."
+		wm_objective_status 3 0 1
+		wm_objective_status 3 1 2
+	}
+
+	decayed final
+	{
+		setstate barrier_materials default
+	}
+
+	death
+	{
+		setstate barrier_materials default
+		trigger tank barrier_open
+		wm_announce "The Tank Barrier has been destroyed."
+		wm_objective_status 3 0 2
+		wm_objective_status 3 1 1
+	}
+
+	trigger gone
+	{
+		setstate barrier_toi invisible
+		setstate barrier_materials invisible
+		setstate barrier invisible
+	}
+}
+
+// ---------------------------------------------------------------------------
+
+gate
+{
+	death
+	{
+		wm_announce "The Tank has destroyed the Gate!"
+		trigger game_manager allies_win
+	}
+}
