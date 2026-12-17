@@ -696,6 +696,61 @@ Sources of subjects for 2 to 5: https://etjump.com/tutorials/ (site source: BSD 
 http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.simonoc.com/pages/articles.html
 (CC BY-NC-SA 3.0: not for commercial use, so its text does not fit this GPL project).
 
+## Current task: terrain tool
+
+Agreed on 2026-12-17: ground that is not flat is made and painted in the editor, outside and inside buildings. Not started;
+the open questions below come first.
+
+What was looked at: the terrain of Fueldump, Goldrush and Oasis is a grid of triangles, mostly 256 units (Fueldump) or 128
+units wide. A picture (`_indexmap`) gives each point a texture, and the compiler makes the shader names from it: `name_0` where
+a triangle has one texture, `name_0to1` where it has two. EasyGen (`../EasyGen`) makes the same. Its author allows any use: take
+the ideas and the shader templates, not the code. Our plugin Terrain Generator makes random shapes once, without editing.
+
+What it shall be:
+
+- A terrain is an object of the map: a grid of heights and a texture for each point. The editor makes ordinary brushes from it
+  (detail, triangles on top, caulk elsewhere) in a `func_group`, so that other editors and every q3map2 can use the map.
+- A map can have several, each with its own grid size: about 128 outside, 32 or 64 in a room.
+- Squares can be switched off: for rooms that are not rectangles, cellars and stairs.
+- It can be upside down, as the ceiling of a cave. Planned for from the first step.
+- The brushes are detail and do not close the map. On request a structural caulk floor is made under it.
+- It stays editable after saving and opening the map again.
+- Existing terrain, such as Goldrush's, can be made into one with a menu item.
+- Each point has one height: no overhangs. For those see "Tunnels that bend and branch" in the future tasks.
+
+Limits of the compiler (`GetIndexedShader` in q3map2's `surface.cpp`), to plan around:
+
+- A point has exactly one texture, so a fade always runs from one point to the next. Sharper borders need more points there.
+- A triangle with three textures shows only the lowest and the highest number. The paint tool has to avoid or report it.
+- The picture is stretched over the bounds of the entity, seen from above: nothing else may be in the `func_group`.
+
+Steps, each usable by itself:
+
+1. The object: make one from a selected brush (size and place), grid size, brushes made from it, saved and loaded again, undo,
+   move, copy, delete.
+2. Sculpting in the 3D view with a round brush: raise, lower, smooth, flatten, ramp, noise; radius and strength.
+3. Painting: a set of textures, the shaders and the picture written for the compiler, rules for a first pass (slope, height),
+   then by hand. Shown blended in the 3D view.
+4. Roads: a curve that flattens the ground along it and paints the road.
+5. Fewer brushes: large triangles where it is flat, small ones at slopes and roads, without cracks between the sizes.
+6. Pictures of heights: import and export (EasyGen, Gaea, World Machine, real elevation data).
+7. Existing terrain: a menu item, such as "Make Terrain from Selection", finds the grid and the heights in the selected
+   brushes, and the paint in the picture and the shaders that the `func_group` names. What does not fit is listed and
+   left as it is, and nothing is replaced before the user has seen that. Goldrush's terrain is the test: of its 2005 brushes
+   1999 have a triangle on top, and 1278 of 1289 points are on one grid of 128 units; 25 points have two heights (steps).
+   Its picture is `games/ETPack/goldrush.pcx`. Compiled maps have no source to read; a decompiled one is worth a try.
+8. Manual, a tutorial with an example map, and tests in the game: collision, light, number of brushes.
+
+Later, if wanted: a model instead of brushes.
+
+Open questions:
+
+- Where heights and paint are kept. Proposed: a file beside the map. Keys of the `func_group` would give undo, copying and
+  autosave for free, but a value can have at most 1023 characters for the compiler, so they would have to be split.
+- What happens when somebody edits the brushes by hand, here or in another editor: proposed is a warning before they are made
+  again.
+- In the core or as a plugin. It needs the mouse in the 3D view and its own drawing, which plugins can only do in part.
+
 ## Future tasks
 
 Ideas with a plan, not started. Each needs the user's go-ahead first.
@@ -721,6 +776,17 @@ problem list, entity browser, drawing shapes directly, search by property, sweep
 textures by pictures, matching the clip plane to a face, groups, linked groups.
 
 Last: groups in linked groups.
+
+### Tunnels that bend and branch
+
+For caves where a floor and a ceiling of the terrain tool are not enough: passages in any direction, with branches, shafts and
+overhangs. After the terrain tool, with its painting and shaders. Ideas, to be decided then:
+
+- Drawn as curves with a width at each point; the junctions are joined by themselves. Or a block from which rock is carved.
+- The surface is made of triangles, not of one height for each point. Brushes for it must be convex, so each triangle gets its
+  own thin brush or the result is a model with clip brushes; a caulk hull around it keeps the map closed.
+- The picture for the textures is seen from above and cannot tell floor and ceiling apart: the blending needs another way, such as
+  `q3map_alphaMod` by slope, or one group for the floor and one for the ceiling.
 
 ### Our own game pack for ET
 
