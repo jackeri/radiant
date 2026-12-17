@@ -192,7 +192,7 @@ int entryCallback( ImGuiInputTextCallbackData* data ){
 	return 0;
 }
 
-void open(){
+void openPalette(){ // not open(): that of the C library would be found too (Windows)
 	collect();
 	g_filter[0] = '\0';
 	filter();
@@ -255,7 +255,7 @@ int drawList(){
 } // namespace
 
 void CommandPalette_construct(){
-	GlobalCommands_insert( c_command, makeCallbackF( open ), Shortcut( "Alt+P" ) );
+	GlobalCommands_insert( c_command, makeCallbackF( openPalette ), Shortcut( "Alt+P" ) );
 	GlobalPreferenceSystem().registerPreference( "ImGuiPaletteRecent", RecentImportCaller(), RecentExportCaller() );
 }
 

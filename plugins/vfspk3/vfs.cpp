@@ -252,7 +252,8 @@ void InitDirectory( const char* directory, ArchiveModules& archiveModules ){
 
 				const char *ext = path_get_extension( name );
 				/* .pk3dir / .pk4dir / .dpkdir / .pakdir / .waddir */
-				if ( string_equal_suffix_nocase( ext, "dir" ) && GetArchiveTable( archiveModules, ( const char[] ){ ext[0], ext[1], ext[2], '\0' } ) != nullptr ) {
+				const char archiveType[] = { ext[0], ext[0] != '\0' ? ext[1] : '\0', ext[0] != '\0' && ext[1] != '\0' ? ext[2] : '\0', '\0' }; // "pk3" of "pk3dir"
+				if ( string_equal_suffix_nocase( ext, "dir" ) && GetArchiveTable( archiveModules, archiveType ) != nullptr ) {
 					stream( path, name, '/' );
 					g_archives.push_back( archive_entry_t{ stream.c_str(), OpenArchive( stream ), false } );
 				}

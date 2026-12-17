@@ -35,7 +35,7 @@ jobs:
     - name: Build
       run: |
         cmake -S . -B build $CMAKE_OPTIONS -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 "-DRADIANT_ABOUTMSG=Build ${GITHUB_SHA::8}"
-        cmake --build build --target package-macos
+        cmake --build build --target package-macos -- -k 0
 
     - name: Package
       run: ditto -c -k --keepParent build/package/*.app radiant-macos-arm64.zip
@@ -67,7 +67,7 @@ jobs:
       run: |
         git config --global --add safe.directory '*' # this git is not the one that made the folder
         cmake -S . -B build $CMAKE_OPTIONS "-DRADIANT_ABOUTMSG=Build ${GITHUB_SHA::8}"
-        cmake --build build
+        cmake --build build -- -k 0 # on after an error: one run shows them all
 
     # The libraries of MSYS2 go next to the editor, where Windows finds them for the modules too
     - name: Package
@@ -108,7 +108,7 @@ jobs:
       run: |
         cmake -S . -B build $CMAKE_OPTIONS "-DRADIANT_ABOUTMSG=Build ${GITHUB_SHA::8}" \
           '-DCMAKE_BUILD_RPATH=$ORIGIN/lib' -DCMAKE_EXE_LINKER_FLAGS=-Wl,--disable-new-dtags
-        cmake --build build
+        cmake --build build -- -k 0 # on after an error: one run shows them all
 
     # Libraries that not every system has, or has in another version. The rest (C library, OpenGL, X11) is the system's
     - name: Package
