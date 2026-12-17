@@ -738,8 +738,15 @@ Steps, each usable by itself:
    `terrainshaders.cpp` writes the picture and the shaders when the map is saved, named after the map, so that two
    versions of a map do not share them. `terrainview.cpp` draws the paint in the camera by the rule of the compiler, over
    brushes with `common/terrain`. Checked against a compiled `.bsp`: shaders, alpha and texture coordinates of all corners.
-   Not done: sounds of steps and landmines go by the shader of the brushes, so all painted ground is grass without landmines
-   and bullet marks. It needs a shader for each kind of ground on the brushes. A region that cuts a painted terrain
+   The compiler shows only two textures in a triangle: `TerrainData::removeTriples` changes single points after each
+   stroke. One triangle is left wherever three regions meet, which no change of single points can avoid (Sperner's lemma);
+   a button makes a band of one texture between the others.
+   Steps and landmines (done): each texture has them, by default as its own shader has them; they are written as
+   `surfaceparm` in the painted shaders. The compiler puts those on the sides of the brushes in the `.bsp` too, as in the
+   game's Goldrush, Fueldump and Battery, so the game goes by them and not by `common/terrain`. Not tried in the game.
+   The words are not in the code: the `.game` file lists them, `terrain_steps="grasssteps ..."` and
+   `terrain_flags="landmine"`, and the window shows a box for what is listed. `install-gamepack.sh` adds them to
+   `et.game`. Not done: a region that cuts a painted terrain
    compiles with the paint at the wrong place (the picture is stretched over the brushes that are left).
 4. Roads: a curve that flattens the ground along it and paints the road.
 5. Fewer brushes: large triangles where it is flat, small ones at slopes and roads, without cracks between the sizes.
@@ -766,6 +773,14 @@ Decided:
 ## Future tasks
 
 Ideas with a plan, not started. Each needs the user's go-ahead first.
+
+### Check for spawns in ET maps
+
+Approved on 2026-12-17, to be done after the terrain tool. Without a `team_WOLF_objective` the game stops with "No
+spawnpoints found" when a player joins, also if there are `team_CTF_redspawn` and `team_CTF_bluespawn`. It is to
+be told before a map is compiled. The rule belongs in the ET extension (`contrib/etscript`); the core gets only a general
+way for extensions to add problems to the Problems window. Also worth a warning: a team without a start point, or with none that has
+spawnflag 2 (active at the start): the game leaves those out.
 
 ### Windows and Linux
 

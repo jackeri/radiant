@@ -16,6 +16,9 @@
 
 #include <array>
 #include <cstdint>
+#include <map>
+#include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -27,10 +30,21 @@ class Layer;
 class Renderer;
 class GroupIndex;
 
+/// \brief What the game takes from a shader besides its picture, in the words that follow "surfaceparm".
+struct TerrainGround
+{
+	std::string steps;           ///< a word that ends in "steps"; empty: the usual sound
+	std::set<std::string> flags; ///< the other words that are known
+};
+
 struct TerrainTexture
 {
 	std::string shader; ///< "textures/..."
-	int scale = 50;     ///< percent: units of a pixel. Only painted terrain has it.
+	// only painted terrain has these
+	int scale = 50;     ///< percent: units of a pixel
+	// what is missing here is as in the texture's own shader
+	std::optional<std::string> steps;  ///< as TerrainGround::steps
+	std::map<std::string, bool> flags;
 	bool operator==( const TerrainTexture& ) const = default;
 };
 
@@ -81,6 +95,11 @@ struct TerrainData
 	double surfaceAt( double x, double y ) const;
 	/// \brief Where a ray meets the side of the surface that is seen; \p distance is in lengths of \p direction.
 	bool intersect( const DoubleVector3& start, const DoubleVector3& direction, bool holesToo, double& distance ) const;
+	/// \brief Whether the corners of the triangle have three textures: the compiler leaves the middle one out.
+	bool isTriple( std::size_t slot ) const;
+	/// \brief Paints single points again, so that there are fewer triples. Points with the texture \p keep are the last to change.
+	/// One is left wherever three textures meet: only a band of one between the others removes it, which \p all makes.
+	void removeTriples( int keep, bool all );
 	/// \brief The number of squares of size \p grid that cover \p size.
 	static int squaresFor( float size, int grid );
 	/// \brief The same ground with other squares; it can get up to one of them larger.
@@ -162,6 +181,11 @@ void Terrain_loadFile( const char* filename );
 void Terrain_moveFile( const char* from, const char* to );
 /// \brief Writes the data of the terrains in \p root beside the map file \p filename, which \p traverse was used to write.
 void Terrain_saveFile( scene::Node& root, GraphTraversalFunc traverse, const char* filename );
+
+/// \brief The words for ground that the .game file lists: terrain_steps="..." or terrain_flags="...".
+std::vector<std::string> Terrain_gameWords( const char* key );
+/// \brief The ground of the texture's own shader. Reads its file.
+TerrainGround Terrain_shaderGround( const char* shader );
 
 /// \brief Before the map is saved as \p filename: writes the pictures and shaders of the painted terrains for the compiler,
 /// and sets the keys that name them.

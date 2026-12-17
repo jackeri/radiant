@@ -37,11 +37,11 @@ for GAMEFILE in "$pack/games"/*.game; do
 	fi
 done
 
-# The game pack does not know the editor's extensions (contrib/etscript)
+# What the game pack does not know: the editor's extensions (contrib/etscript), and the ground of painted terrain
 case $pack in
 	*/ETPack)
 		if ! grep -q 'extensions=' "$pack/games/et.game"; then
-			sed 's/type="et"/type="et" extensions="etscript"/' "$pack/games/et.game" > "$dest/games/et.game"
+			sed 's/type="et"/type="et" extensions="etscript" terrain_steps="grasssteps gravelsteps snowsteps woodsteps metalsteps carpetsteps roofsteps" terrain_flags="landmine"/' "$pack/games/et.game" > "$dest/games/et.game"
 		fi
 	;;
 esac

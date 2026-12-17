@@ -21,6 +21,7 @@
 #include "stringio.h"
 
 #include <algorithm>
+#include <cctype>
 #include <array>
 #include <cmath>
 #include <cstdlib>
@@ -34,7 +35,8 @@ using namespace groups;
 namespace
 {
 constexpr char c_fileHeader[] = "radiant-terrain";
-constexpr int c_fileVersion = 2; ///< 1 has no paint
+constexpr int c_fileVersion = 3; ///< 1 has no paint, 2 no ground of textures
+const std::string c_byShader = "shader", c_none = "none"; ///< in the place of the word for steps
 
 std::map<std::string, TerrainData> g_data; ///< by key; kept until the editor closes, for undo and the clipboard
 
@@ -57,6 +59,12 @@ std::string toText( const TerrainData& data ){
 	for ( const TerrainTexture& texture : data.textures ) {
 		text += '\n' + texture.shader;
 		number( texture.scale );
+		text += ' ' + ( !texture.steps ? c_byShader : texture.steps->empty() ? c_none : *texture.steps );
+		number( texture.flags.size() );
+		for ( const auto& [word, on] : texture.flags ) {
+			text += ' ' + word;
+			number( on );
+		}
 	}
 	text += "\nheights\n";
 	for ( int y = 0; y <= data.rows; ++y, text += '\n' )
@@ -96,6 +104,12 @@ public:
 	void expect( std::string_view text ){
 		failed |= word() != text;
 	}
+	/// letters, digits and _: it gets into shaders
+	std::string name(){
+		const std::string_view text = word();
+		failed |= text.empty() || !std::ranges::all_of( text, []( unsigned char c ){ return std::isalnum( c ) || c == '_'; } );
+		return std::string( text );
+	}
 	int number( int min, int max ){
 		const std::string text( word() );
 		char* end;
@@ -129,6 +143,14 @@ bool fromText( Reader& in, int version, TerrainData& data ){
 		for ( TerrainTexture& texture : data.textures ) {
 			texture.shader = in.word();
 			texture.scale = in.number( TerrainData::c_minScale, TerrainData::c_maxScale );
+			if ( version >= 3 ) {
+				if ( const std::string steps = in.name(); steps != c_byShader )
+					texture.steps = steps == c_none ? std::string() : steps;
+				for ( int count = in.number( 0, 64 ); count != 0; --count ) {
+					const std::string word = in.name();
+					texture.flags[word] = in.number( 0, 1 );
+				}
+			}
 		}
 	}
 	in.expect( "heights" );
@@ -321,6 +343,72 @@ std::array<int, 3> TerrainData::triangle( std::size_t slot ) const {
 	if ( squares[square] & eOther )
 		return slot % 2 == 0 ? std::array{ a, b, d } : std::array{ b, c, d };
 	return slot % 2 == 0 ? std::array{ a, b, c } : std::array{ a, c, d };
+}
+
+bool TerrainData::isTriple( std::size_t slot ) const {
+	if ( squares[slot / 2] & eOff )
+		return false;
+	const auto points = triangle( slot );
+	const int a = paint[points[0]], b = paint[points[1]], c = paint[points[2]];
+	return a != b && b != c && a != c;
+}
+
+void TerrainData::removeTriples( int keep, bool all ){
+	if ( textures.size() < 3 )
+		return;
+	const auto triplesAt = [&]( int point ){ // around it
+		const int x = point % ( columns + 1 ), y = point / ( columns + 1 );
+		int count = 0;
+		for ( int j = std::max( y - 1, 0 ); j <= std::min( y, rows - 1 ); ++j )
+			for ( int i = std::max( x - 1, 0 ); i <= std::min( x, columns - 1 ); ++i )
+				for ( const int half : { 0, 1 } ) {
+					const std::size_t slot = ( j * columns + i ) * 2 + half;
+					count += isTriple( slot ) && std::ranges::count( triangle( slot ), point ) != 0;
+				}
+		return count;
+	};
+	// first what leaves fewer of them, so this ends
+	for ( bool changed = true; changed; ) {
+		changed = false;
+		for ( std::size_t slot = 0; slot < squares.size() * 2; ++slot ) {
+			if ( !isTriple( slot ) )
+				continue;
+			const auto points = triangle( slot );
+			std::pair<bool, int> best{ true, 0 }; // is of the texture to keep, change of the number
+			int bestPoint = -1, bestTexture = 0;
+			for ( const int point : points ) {
+				const int old = paint[point], before = triplesAt( point );
+				for ( const int other : points ) {
+					const int texture = paint[other];
+					if ( other == point )
+						continue;
+					paint[point] = texture;
+					const std::pair<bool, int> result( old == keep, triplesAt( point ) - before );
+					paint[point] = old;
+					if ( result.second < 0 && ( bestPoint < 0 || result < best ) ) {
+						best = result;
+						bestPoint = point;
+						bestTexture = texture;
+					}
+				}
+			}
+			if ( bestPoint >= 0 ) {
+				paint[bestPoint] = bestTexture;
+				changed = true;
+			}
+		}
+	}
+	// the numbers of the textures only get smaller, so this ends too
+	for ( bool changed = all; changed; ) {
+		changed = false;
+		for ( std::size_t slot = 0; slot < squares.size() * 2; ++slot )
+			if ( isTriple( slot ) ) {
+				const auto points = triangle( slot );
+				const auto [low, high] = std::ranges::minmax( points, {}, [&]( int point ){ return paint[point]; } );
+				paint[high] = paint[low];
+				changed = true;
+			}
+	}
 }
 
 double TerrainData::surfaceAt( double x, double y ) const {

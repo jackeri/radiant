@@ -28,6 +28,7 @@
 #include "imgui.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <functional>
@@ -332,6 +333,11 @@ void apply( double time ){
 void endStroke(){
 	if ( !g_stroke )
 		return;
+	if ( g_stroke->tool == ePaint ) {
+		g_stroke->data.removeTriples( g_stroke->texture, false );
+		if ( !( g_stroke->data == g_stroke->edit.data() ) )
+			g_stroke->edit.update( g_stroke->data );
+	}
 	g_stroke->edit.finish( g_stroke->tool == ePaint ? "paintTerrain" : "sculptTerrain" );
 	g_stroke.reset();
 	g_dirty = true;
@@ -353,8 +359,8 @@ void refuse( TerrainEdit& terrain ){
 // ---- textures -------------------------------------------------------------------------------------------
 
 /// one undo step, after the frame
-void changePaint( const TerrainEdit& terrain, std::function<void( TerrainData& )> change ){
-	UI_postCall( [node = &terrain.terrain(), change = std::move( change )](){
+void changePaint( const TerrainEdit& terrain, std::function<void( TerrainData& )> change, bool fewerTriples = true ){
+	UI_postCall( [node = &terrain.terrain(), change = std::move( change ), fewerTriples](){
 		if ( g_stroke )
 			return;
 		findTerrains();
@@ -367,6 +373,8 @@ void changePaint( const TerrainEdit& terrain, std::function<void( TerrainData& )
 			}
 			TerrainData data = edit.data();
 			change( data );
+			if ( fewerTriples && data.paint != edit.data().paint )
+				data.removeTriples( g_texture, false );
 			if ( !( data == edit.data() ) ) {
 				edit.start();
 				edit.update( data );
@@ -430,16 +438,70 @@ void forEachTriple( const TerrainData& data, const Functor& visit ){
 	if ( data.textures.size() < 3 )
 		return;
 	for ( std::size_t slot = 0; slot < data.squares.size() * 2; ++slot ) {
-		const auto points = data.triangle( slot );
-		const int a = data.paint[points[0]], b = data.paint[points[1]], c = data.paint[points[2]];
-		if ( a != b && b != c && a != c && !( data.squares[slot / 2] & TerrainData::eOff ) )
-			visit( points );
+		if ( data.isTriple( slot ) )
+			visit( data.triangle( slot ) );
 	}
 }
 
 const char* shownName( const std::string& shader ){
 	constexpr std::string_view prefix = "textures/";
 	return shader.c_str() + ( shader.starts_with( prefix ) ? prefix.size() : 0 );
+}
+
+/// "gravelsteps" as "Gravel"
+std::string groundName( std::string word ){
+	if ( word.empty() )
+		return "Usual";
+	if ( word.ends_with( "steps" ) )
+		word.resize( word.size() - 5 );
+	if ( !word.empty() )
+		word[0] = std::toupper( static_cast<unsigned char>( word[0] ) );
+	return word;
+}
+
+/// What the game does with the chosen texture: the .game file tells what there is to choose.
+void drawGround( const TerrainEdit& terrain, const TerrainTexture& texture ){
+	static std::string s_shader;
+	static TerrainGround s_own;
+	if ( s_shader != texture.shader ) {
+		s_shader = texture.shader;
+		s_own = Terrain_shaderGround( s_shader.c_str() );
+	}
+	const auto change = [&]( auto set ){
+		changePaint( terrain, [set, i = g_texture]( TerrainData& data ){ set( data.textures[i] ); } );
+	};
+	constexpr char byShader[] = "As the texture: ";
+
+	if ( const std::vector<std::string> steps = Terrain_gameWords( "terrain_steps" ); !steps.empty() ) {
+		const std::string own = byShader + groundName( s_own.steps );
+		if ( ImGui::BeginCombo( "Steps", texture.steps ? groundName( *texture.steps ).c_str() : own.c_str() ) ) {
+			if ( ImGui::Selectable( own.c_str(), !texture.steps ) )
+				change( []( TerrainTexture& texture ){ texture.steps.reset(); } );
+			const auto item = [&]( const std::string& word ){
+				if ( ImGui::Selectable( groundName( word ).c_str(), texture.steps == word ) )
+					change( [word]( TerrainTexture& texture ){ texture.steps = word; } );
+			};
+			item( "" );
+			for ( const std::string& word : steps )
+				item( word );
+			ImGui::EndCombo();
+		}
+		ImGui::SetItemTooltip( "The sound of steps. The game can use it for the effects of bullets too.\nWhere two textures meet, it is that of the lower one in the list." );
+	}
+	for ( const std::string& word : Terrain_gameWords( "terrain_flags" ) ) {
+		const std::string own = std::string( byShader ) + ( s_own.flags.contains( word ) ? "Yes" : "No" );
+		const auto found = texture.flags.find( word );
+		const bool chosen = found != texture.flags.end();
+		if ( ImGui::BeginCombo( groundName( word ).c_str(), chosen ? found->second ? "Yes" : "No" : own.c_str() ) ) {
+			if ( ImGui::Selectable( own.c_str(), !chosen ) )
+				change( [word]( TerrainTexture& texture ){ texture.flags.erase( word ); } );
+			for ( const bool on : { true, false } )
+				if ( ImGui::Selectable( on ? "Yes" : "No", chosen && found->second == on ) )
+					change( [word, on]( TerrainTexture& texture ){ texture.flags[word] = on; } );
+			ImGui::EndCombo();
+		}
+		ImGui::SetItemTooltip( "\"surfaceparm %s\" in the shader.\nWhere two textures meet, both must have it.", word.c_str() );
+	}
 }
 
 void drawTextures(){
@@ -452,6 +514,10 @@ void drawTextures(){
 	const float font = ImGui::GetFontSize(), size = font * 2.4f;
 
 	ImGui::SeparatorText( "Textures" );
+	constexpr int c_shown = 6; // more of them scroll
+	const ImGuiStyle& style = ImGui::GetStyle();
+	ImGui::BeginChild( "##textures", ImVec2( font * 21 + ( count > c_shown ? style.ScrollbarSize : 0 ), std::min( count, c_shown ) * ( size + style.ItemSpacing.y ) ) );
+	static int s_count = 0;
 	for ( int i = 0; i < count; ++i ) {
 		const std::string& shader = data.textures[i].shader;
 		const ImVec2 pos = ImGui::GetCursorScreenPos();
@@ -461,7 +527,11 @@ void drawTextures(){
 		ImGui::PopID();
 		TexturePictures_draw( *ImGui::GetWindowDrawList(), TexturePictures_get( shader.c_str() ), pos, size );
 		ImGui::GetWindowDrawList()->AddText( ImVec2( pos.x + size + font * .5f, pos.y + ( size - font ) / 2 ), ImGui::GetColorU32( ImGuiCol_Text ), shownName( shader ) );
+		if ( i == g_texture && count > s_count ) // just added
+			ImGui::SetScrollHereY();
 	}
+	s_count = count;
+	ImGui::EndChild();
 
 	const std::string browser = TextureBrowser_GetSelectedShader();
 	const bool known = std::ranges::find( data.textures, browser, &TerrainTexture::shader ) != data.textures.end();
@@ -471,16 +541,17 @@ void drawTextures(){
 	};
 	ImGui::BeginDisabled( g_stroke.has_value() );
 	ImGui::BeginDisabled( !usable || count == TerrainData::c_maxTextures );
-	if ( ImGui::Button( "Add" ) ) {
-		g_texture = count;
-		changePaint( *terrain, [browser]( TerrainData& data ){ data.textures.push_back( { browser } ); } );
-	}
+	if ( ImGui::Button( "Add" ) )
+		changePaint( *terrain, [browser]( TerrainData& data ){
+			g_texture = data.textures.size(); // not before: the rest of this frame still draws the old list
+			data.textures.push_back( { .shader = browser } );
+		} );
 	ImGui::EndDisabled();
 	tooltip( "Adds the texture selected in the texture browser" );
 	ImGui::SameLine();
 	ImGui::BeginDisabled( !usable );
 	if ( ImGui::Button( "Replace" ) )
-		changePaint( *terrain, [browser, i = g_texture]( TerrainData& data ){ data.textures[i].shader = browser; } );
+		changePaint( *terrain, [browser, i = g_texture]( TerrainData& data ){ data.textures[i] = { browser, data.textures[i].scale, {}, {} }; } );
 	ImGui::EndDisabled();
 	tooltip( "Takes the texture selected in the texture browser instead of this one" );
 	ImGui::SameLine();
@@ -510,6 +581,8 @@ void drawTextures(){
 		changePaint( *terrain, [i = g_texture, scale = s_scale]( TerrainData& data ){ data.textures[i].scale = scale; } );
 	ImGui::SetItemTooltip( "Of this texture on the ground; 50%% is usual for brushes" );
 
+	drawGround( *terrain, data.textures[g_texture] );
+
 	if ( ImGui::TreeNode( "By slope and height" ) ) {
 		ImGui::DragIntRange2( "Slope", &g_rule.slope[0], &g_rule.slope[1], .5f, 0, 90, "from %d\xc2\xb0", "to %d\xc2\xb0", ImGuiSliderFlags_AlwaysClamp );
 		ImGui::SetItemTooltip( "0 is flat, 90 is a wall" );
@@ -526,8 +599,11 @@ void drawTextures(){
 
 	int triples = 0;
 	forEachTriple( data, [&]( const std::array<int, 3>& ){ ++triples; } );
-	if ( triples != 0 ) {
-		ImGui::TextDisabled( "Red: %d triangle%s where three textures meet. Only two of them can be shown there.", triples, triples == 1 ? "" : "s" );
+	if ( triples != 0 && !g_stroke ) { // it ends with fewer
+		ImGui::TextDisabled( "Red: %d triangle%s where three textures meet. The game shows only two of them there.", triples, triples == 1 ? "" : "s" );
+		if ( ImGui::Button( "Separate them" ) )
+			changePaint( *terrain, [i = g_texture]( TerrainData& data ){ data.removeTriples( i, true ); }, false );
+		ImGui::SetItemTooltip( "Paints a narrow band of one texture between the two others.\nIt can run along the whole border between them." );
 	}
 }
 
@@ -682,7 +758,7 @@ void Sculpt_drawCursor( ImDrawList& drawList, const ImGuiViewWindow& window, boo
 		pixel = ImVec2( window.m_screenX + ( device[0] / device[3] + 1 ) / 2 * width, window.m_screenY + ( 1 - device[1] / device[3] ) / 2 * height );
 		return device[3] > .001f;
 	};
-	if ( g_tool == ePaint ) {
+	if ( g_tool == ePaint && !g_stroke ) {
 		drawList.PushClipRect( ImVec2( window.m_screenX, window.m_screenY ), ImVec2( window.m_screenX + width, window.m_screenY + height ), true );
 		findTerrains();
 		for ( const TerrainEdit& edit : g_terrains )

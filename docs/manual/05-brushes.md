@@ -113,12 +113,18 @@ Choose **Paint** in the same window. It lists the textures of the terrain; at fi
 3. **Shift+click** on the terrain chooses the texture that is there.
 
 - **Scale** is the size of the texture on the ground.
+- **Steps** is the sound of steps on the texture, and the effect of bullets. **Landmine** tells whether engineers can
+  plant them there. **As the texture** takes what the shader of the texture has; many textures have nothing there, so
+  look at both for grass, sand and snow. Where two textures meet, the steps are those of the lower one in the list, and
+  landmines need a Yes of both.
 - **By slope and height** is a good start: it paints the whole terrain at once, for example rock where it is steeper
   than 35 degrees.
 - **Fill** paints everything with the chosen texture. **Replace** takes another texture for it, **Remove** gives its
   ground to the first one.
-- Red triangles: three textures meet there, and the game can show only two. Change the paint a little if the edge is
-  ugly.
+- The game can show only two textures in one triangle. After each stroke the editor changes single points so that few
+  triangles have three. One is left at each corner where three textures meet, and is red: one of the textures is missing
+  there, mostly hard to see. **Separate them** paints a narrow band of one texture between the two others, also along
+  the whole border between them.
 - Smaller squares make sharper edges. They are set in **Terrain Settings**.
 - Textures are laid on from above, so they stretch on very steep slopes.
 

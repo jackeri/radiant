@@ -1,8 +1,8 @@
 /*
    What the compiler needs of painted terrain: a picture with the texture of each point, and a shader for each texture and
    each pair of them that meet. q3map2 makes the names of the shaders from the key "_shader": "name_0" where a triangle has
-   one texture, "name_0to1" where it has two, blended by the alpha of the corners. They are only for drawing: steps and
-   landmines go by the shader of the brushes, c_paintedShader.
+   one texture, "name_0to1" where it has two, blended by the alpha of the corners. The sides of the brushes
+   get them too in the .bsp, so steps and the like go by them.
 
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
@@ -10,6 +10,7 @@
 #include "terrain_.h"
 
 #include "groups_.h"
+#include "preferences.h"
 #include "qe3.h"
 
 #include "iarchive.h"
@@ -26,6 +27,7 @@
 #include "texturelib.h"
 
 #include <algorithm>
+#include <cctype>
 #include <map>
 #include <set>
 #include <string>
@@ -81,11 +83,14 @@ struct Texture
 {
 	std::string picture;
 	double width, height; ///< units of a repetition
+	TerrainGround ground;
 };
 
-/// takes the picture from the shader's text, as far as it has one: that of the editor can be another
+/// takes the picture and the ground from the shader's text, as far as it has them: the picture of the editor can be another
 void readShader( const IShader& shader, const std::string& name, Texture& texture ){
 	std::string first; // picture of the stages
+	std::vector<std::string> flags = Terrain_gameWords( "terrain_flags" );
+	flags.insert( flags.end(), { "nomarks", "slick" } ); // every game has these
 	bool found = false, implicit = false;
 	int depth = 0;
 	for ( const std::vector<std::string>& line : readLines( readText( shader.getShaderFileName() ) ) ) {
@@ -97,6 +102,14 @@ void readShader( const IShader& shader, const std::string& name, Texture& textur
 		if ( found && depth == 1 && ( is( "implicitMap" ) || is( "implicitBlend" ) || is( "implicitMask" ) ) ) {
 			implicit = true;
 			texture.picture = line[1] == "-" ? name : line[1];
+		}
+		if ( found && depth == 1 && is( "surfaceparm" ) ) {
+			std::string word = line[1];
+			std::ranges::transform( word, word.begin(), []( unsigned char c ){ return std::tolower( c ); } );
+			if ( word.ends_with( "steps" ) )
+				texture.ground.steps = word;
+			else if ( std::ranges::find( flags, word ) != flags.end() )
+				texture.ground.flags.insert( word );
 		}
 		if ( found && depth == 2 && first.empty() && ( is( "map" ) || is( "clampMap" ) ) && line[1][0] != '$' )
 			first = line[1];
@@ -113,10 +126,18 @@ Texture readTexture( const TerrainTexture& wanted ){
 	IShader* shader = QERApp_Shader_ForName( wanted.shader.c_str() );
 	const qtexture_t& image = *shader->getTexture();
 	Texture texture{ shader->IsDefault() ? wanted.shader : std::string( image.name ),
-	                 std::max<std::size_t>( image.width, 1 ) * wanted.scale / 100., std::max<std::size_t>( image.height, 1 ) * wanted.scale / 100. };
+	                 std::max<std::size_t>( image.width, 1 ) * wanted.scale / 100., std::max<std::size_t>( image.height, 1 ) * wanted.scale / 100., {} };
 	if ( !shader->IsDefault() )
 		readShader( *shader, wanted.shader, texture );
 	shader->DecRef();
+	if ( wanted.steps )
+		texture.ground.steps = *wanted.steps;
+	for ( const auto& [word, on] : wanted.flags ) {
+		if ( on )
+			texture.ground.flags.insert( word );
+		else
+			texture.ground.flags.erase( word );
+	}
 	if ( string_empty( path_get_extension( texture.picture.c_str() ) ) )
 		texture.picture += ".tga"; // the game finds a .jpg too
 	return texture;
@@ -135,6 +156,14 @@ void writeStage( std::string& out, const Texture& texture, bool blended ){
 
 void writeShader( std::string& out, const std::string& name, const std::string& suffix, const Texture& low, const Texture* high ){
 	out += "\ntextures/" + name + '_' + suffix + "\n{\n\tq3map_baseshader textures/" + name + "_base\n";
+	// where two meet: the steps of the upper one, the rest only if both have it, as in the maps of the game
+	const TerrainGround& a = low.ground;
+	const TerrainGround& b = high != nullptr ? high->ground : a;
+	if ( !b.steps.empty() )
+		out += "\tsurfaceparm " + b.steps + '\n';
+	for ( const std::string& word : a.flags )
+		if ( b.flags.contains( word ) )
+			out += "\tsurfaceparm " + word + '\n';
 	writeStage( out, low, false );
 	if ( high != nullptr )
 		writeStage( out, *high, true );
@@ -222,6 +251,17 @@ void setKey( scene::Node& node, const char* key, const std::string& value ){
 		Node_getEntity( node )->setKeyValue( key, value.c_str() );
 }
 } // namespace
+
+std::vector<std::string> Terrain_gameWords( const char* key ){
+	std::vector<std::string> words;
+	for ( const std::vector<std::string>& line : readLines( g_pGameDescription->getKeyValue( key ) ) )
+		words.insert( words.end(), line.begin(), line.end() );
+	return words;
+}
+
+TerrainGround Terrain_shaderGround( const char* shader ){
+	return readTexture( { .shader = shader } ).ground;
+}
 
 void Terrain_writeShaders( const char* filename ){
 	std::vector<scene::Node*> painted;
