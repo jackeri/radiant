@@ -6,6 +6,7 @@
  */
 
 #include "ui.h"
+#include "problemlist.h"
 
 #include "qerplugin.h"
 #include "iuiform.h"
@@ -521,6 +522,8 @@ void PluginAPI_setDialogs( _QERFuncTable_1& table ){
 		return formDialog( title, draw );
 	};
 	table.m_pfnFormWindow = formWindow;
+	table.mapCheck_add = ProblemList_addCheck;
+	table.mapCheck_remove = ProblemList_removeCheck;
 }
 
 void PluginsMenu_construct( Menu& bar ){

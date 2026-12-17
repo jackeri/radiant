@@ -41,6 +41,9 @@ game_manager
 
 The name must be exactly that of `description`, or the map stops with an error.
 
+> **Tip:** **View > Problems** tells you before you compile if a team has no points, or if the name for the camp is
+> missing.
+
 ## Doors for one team
 
 ![Two doors, one for each team](../images/e-doors.png)

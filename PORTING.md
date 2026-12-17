@@ -822,14 +822,6 @@ Either the file keeps the heights and the paint from before the roads too, and s
 made on top each time; or it keeps for each road what it replaced, which is wrong once the ground there was sculpted. The
 first is cleaner. Roads would then be listed in the window, to choose, change and delete.
 
-### Check for spawns in ET maps
-
-Approved on 2026-12-17, to be done after the terrain tool. Without a `team_WOLF_objective` the game stops with "No
-spawnpoints found" when a player joins, also if there are `team_CTF_redspawn` and `team_CTF_bluespawn`. It is to
-be told before a map is compiled. The rule belongs in the ET extension (`contrib/etscript`); the core gets only a general
-way for extensions to add problems to the Problems window. Also worth a warning: a team without a start point, or with none that has
-spawnflag 2 (active at the start): the game leaves those out.
-
 ### Windows and Linux
 
 Decided on 2026-12-17: the editor supports macOS, Windows and Linux. Needed before Qt is removed. The user builds and
@@ -1007,6 +999,10 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
   - `install-gamepack.sh` adds `extensions="etscript"` to the installed `et.game`; ETPack itself is not changed.
   - Compared with `etlded` on goldrush: within 1 unit, but 4 for `tag_wfront` of the truck, where the server's `.tag`
     file differs from the model that players see.
+- Checks by plugins (Problems window, not in Qt): a plugin registers a `MapCheck` through `mapCheck_add` (`include/qerplugin.h`,
+  null in the Qt editor); each is one kind in the window and can be switched off. `etscript` uses it for the spawns of the teams
+  (`spawncheck.cpp`): no `team_WOLF_objective`, a team without points, or with none active at the start. Points that a `spawn`
+  event switches with `alertentity` count as active. The rules are from ET: Legacy's source, not tried in the game.
 - Skins of models (both editors): the key `skin` of `misc_gamemodel` is read as in ET, a `.skin` file with one
   `surface,shader` per line (`plugins/entity/skincache.cpp`). Upstream knew only Doom 3 skins there and showed such models
   without textures. Not for `misc_model`: q3map2 does not read the path of a skin file from that key.

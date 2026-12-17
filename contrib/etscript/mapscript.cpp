@@ -160,6 +160,19 @@ const MapScript::Block* MapScript::find( const std::string& name ) const {
 	return found != m_blocks.end() ? &found->second : nullptr;
 }
 
+bool MapScript::usesAtStart( const std::string& name ) const {
+	if ( name.empty() )
+		return false;
+	const std::string wanted = lowercase( name );
+	for ( const auto& [blockName, block] : m_blocks )
+		for ( const Event& event : block )
+			if ( event.name == "spawn" )
+				for ( const Action& action : event.actions )
+					if ( action.name == "alertentity" && !action.parameters.empty() && lowercase( action.parameters[0] ) == wanted )
+						return true;
+	return false;
+}
+
 const MapScript::Event* MapScript::findEvent( const Block& block, std::string_view name, std::string_view parameters ){
 	const auto found = std::ranges::find_if( block, [&]( const Event& event ){
 		return event.name == name && event.parameters == parameters;

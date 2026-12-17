@@ -74,7 +74,9 @@ Only the `spawn` events are used, and in them `followspline`, `gotomarker`, `att
 `setstate` and `trigger`. Conditions and times are ignored. A thing that drives for more than two seconds is shown where
 its drive begins. `followpath`, `changemodel` and `create` are not shown, but the console names them.
 
-The console also tells about mistakes, with the line of the script:
+It also checks the spawns of the teams, see [Problems](10-compiling.md#problems).
+
+The console tells about mistakes in the script, with the line:
 
 | Message | What to do |
 |---|---|

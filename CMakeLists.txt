@@ -318,7 +318,7 @@ radiant_module(terrain_generator plugins
 
 radiant_module(etscript extensions
 	SOURCES contrib/etscript/etscript.cpp contrib/etscript/mapscript.cpp contrib/etscript/modeltags.cpp
-		contrib/etscript/splinepath.cpp contrib/etscript/startpositions.cpp contrib/etscript/startview.cpp
+		contrib/etscript/spawncheck.cpp contrib/etscript/splinepath.cpp contrib/etscript/startpositions.cpp contrib/etscript/startview.cpp
 	LINK PkgConfig::GLIB)
 
 # ---- runtime data -----------------------------------------------------------
