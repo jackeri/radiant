@@ -35,7 +35,7 @@ using namespace groups;
 namespace
 {
 constexpr char c_fileHeader[] = "radiant-terrain";
-constexpr int c_fileVersion = 3; ///< 1 has no paint, 2 no ground of textures
+constexpr int c_fileVersion = 4; ///< 1 has no paint, 2 no ground of textures, 3 no joined triangles
 const std::string c_byShader = "shader", c_none = "none"; ///< in the place of the word for steps
 
 std::map<std::string, TerrainData> g_data; ///< by key; kept until the editor closes, for undo and the clipboard
@@ -54,6 +54,8 @@ std::string toText( const TerrainData& data ){
 	number( data.thickness );
 	text += "\nceiling";
 	number( data.ceiling );
+	text += "\njoin";
+	number( data.join );
 	text += "\ntextures";
 	number( data.textures.size() );
 	for ( const TerrainTexture& texture : data.textures ) {
@@ -133,6 +135,10 @@ bool fromText( Reader& in, int version, TerrainData& data ){
 	data.thickness = in.number( TerrainData::c_minThickness, TerrainData::c_maxThickness );
 	in.expect( "ceiling" );
 	data.ceiling = in.number( 0, 1 );
+	if ( version >= 4 ) {
+		in.expect( "join" );
+		data.join = in.number( TerrainData::c_joinNone, TerrainData::c_maxJoin );
+	}
 	if ( version == 1 ) {
 		in.expect( "shader" );
 		data.textures[0].shader = in.word();
@@ -189,29 +195,19 @@ struct Piece
 {
 	std::array<Corner, 3> corners;
 	int back;
-	std::size_t slot; ///< square * 2, or + 1
+	std::size_t slot; ///< as TerrainTriangle::slot
 };
 
-/// the two of a square, also of a hole
-std::array<Piece, 2> squarePieces( const TerrainData& data, int x, int y ){
-	const std::size_t square = y * data.columns + x;
-	const auto piece = [&]( std::size_t slot ) -> Piece {
-		const auto [i, j, k] = data.triangle( slot );
-		const Corner a = data.position( i ), b = data.position( j ), c = data.position( k );
-		const auto [low, high] = std::minmax( { a[2], b[2], c[2] } );
-		return { { a, b, c }, data.ceiling ? high + data.thickness : low - data.thickness, slot };
-	};
-	return { piece( square * 2 ), piece( square * 2 + 1 ) };
+Piece makePiece( const TerrainData& data, const TerrainTriangle& triangle ){
+	const Corner a = data.position( triangle.points[0] ), b = data.position( triangle.points[1] ), c = data.position( triangle.points[2] );
+	const auto [low, high] = std::minmax( { a[2], b[2], c[2] } );
+	return { { a, b, c }, data.ceiling ? high + data.thickness : low - data.thickness, triangle.slot };
 }
 
 std::vector<Piece> makePieces( const TerrainData& data ){
 	std::vector<Piece> pieces;
-	pieces.reserve( data.brushCount() );
-	for ( int y = 0; y < data.rows; ++y )
-		for ( int x = 0; x < data.columns; ++x )
-			if ( !( data.squares[y * data.columns + x] & TerrainData::eOff ) )
-				for ( const Piece& piece : squarePieces( data, x, y ) )
-					pieces.push_back( piece );
+	for ( const TerrainTriangle& triangle : data.triangles() )
+		pieces.push_back( makePiece( data, triangle ) );
 	return pieces;
 }
 
@@ -329,8 +325,8 @@ void TerrainData::create( int columns, int rows ){
 		squares[i] = ( i % columns + i / columns ) % 2 ? eOther : 0; // else slopes of one direction look better than of the other
 }
 
-std::size_t TerrainData::brushCount() const {
-	return std::ranges::count_if( squares, []( std::uint8_t square ){ return !( square & eOff ); } ) * 2;
+bool TerrainData::isEmpty() const {
+	return std::ranges::all_of( squares, []( std::uint8_t square ){ return square & eOff; } );
 }
 
 const char* TerrainData::surfaceShader() const {
@@ -427,8 +423,9 @@ bool TerrainData::intersect( const DoubleVector3& start, const DoubleVector3& di
 		for ( int x = 0; x < columns; ++x ) {
 			if ( !holesToo && ( squares[y * columns + x] & eOff ) )
 				continue;
-			for ( const Piece& piece : squarePieces( *this, x, y ) ) {
-				const auto corner = [&]( int i ){ return DoubleVector3( piece.corners[i][0], piece.corners[i][1], piece.corners[i][2] ); };
+			for ( const std::size_t half : { 0, 1 } ) {
+				const std::array<int, 3> points = triangle( ( std::size_t( y ) * columns + x ) * 2 + half );
+				const auto corner = [&]( int i ){ const auto [x, y, z] = position( points[i] ); return DoubleVector3( x, y, z ); };
 				const DoubleVector3 a = corner( 0 ), ab = corner( 1 ) - a, ac = corner( 2 ) - a;
 				const DoubleVector3 cross = vector3_cross( direction, ac );
 				const double determinant = vector3_dot( ab, cross ); // above 0: seen from above
@@ -499,10 +496,12 @@ TerrainEdit::TerrainEdit( scene::Node& terrain ) : m_terrain( &terrain ), m_stat
 		return;
 	m_data = *data;
 	m_brushes.assign( m_data.squares.size() * 2, nullptr );
+	m_triangles = m_data.triangles();
 
 	std::vector<std::pair<Shape, std::size_t>> wanted; // with their slots
 	Corner low{ 0, 0, 0 };
-	for ( bool first = true; const Piece& piece : makePieces( m_data ) ) {
+	for ( bool first = true; const TerrainTriangle& triangle : m_triangles ) {
+		const Piece piece = makePiece( m_data, triangle );
 		wanted.push_back( { Shape( piece ), piece.slot } );
 		for ( const Corner& corner : wanted.back().first.corners ) {
 			for ( int i = 0; i < 3; ++i )
@@ -589,27 +588,25 @@ void TerrainEdit::start(){
 void TerrainEdit::update( const TerrainData& data ){
 	const TerrainData old = std::exchange( m_data, data );
 	const bool all = !string_equal( old.surfaceShader(), data.surfaceShader() );
-	for ( int y = 0; y < data.rows; ++y )
-		for ( int x = 0; x < data.columns; ++x ) {
-			const std::size_t square = y * data.columns + x;
-			const auto same = [&]( int right, int up ){ return old.height( x + right, y + up ) == data.height( x + right, y + up ); };
-			if ( !all && old.squares[square] == data.squares[square] && same( 0, 0 ) && same( 1, 0 ) && same( 0, 1 ) && same( 1, 1 ) )
-				continue;
-			const bool off = data.squares[square] & TerrainData::eOff;
-			for ( const Piece& piece : squarePieces( data, x, y ) ) {
-				scene::Node*& node = m_brushes[piece.slot];
-				if ( off ) {
-					if ( node != nullptr )
-						Node_getTraversable( *m_terrain )->erase( *std::exchange( node, nullptr ) );
-				}
-				else if ( node != nullptr ) {
-					makeBrush( *Node_getBrush( *node ), piece, data, m_origin );
-				}
-				else {
-					node = &insertBrush( *m_terrain, piece, data, m_origin, m_layer );
-				}
-			}
-		}
+	const std::vector<TerrainTriangle> before = std::exchange( m_triangles, data.triangles() );
+	std::vector<const TerrainTriangle*> places( m_brushes.size(), nullptr );
+	for ( const TerrainTriangle& triangle : before )
+		places[triangle.slot] = &triangle;
+	const auto same = [&]( const TerrainTriangle& a, const TerrainTriangle& b ){
+		return a.points == b.points && std::ranges::all_of( a.points, [&]( int point ){ return old.heights[point] == data.heights[point]; } );
+	};
+	std::vector<std::uint8_t> there( m_brushes.size(), false );
+	for ( const TerrainTriangle& triangle : m_triangles ) {
+		there[triangle.slot] = true;
+		scene::Node*& node = m_brushes[triangle.slot];
+		if ( node == nullptr )
+			node = &insertBrush( *m_terrain, makePiece( data, triangle ), data, m_origin, m_layer );
+		else if ( all || places[triangle.slot] == nullptr || !same( *places[triangle.slot], triangle ) )
+			makeBrush( *Node_getBrush( *node ), makePiece( data, triangle ), data, m_origin );
+	}
+	for ( std::size_t slot = 0; slot < m_brushes.size(); ++slot )
+		if ( !there[slot] && m_brushes[slot] != nullptr )
+			Node_getTraversable( *m_terrain )->erase( *std::exchange( m_brushes[slot], nullptr ) );
 	SceneChangeNotify();
 }
 
@@ -722,12 +719,11 @@ void Terrain_create( const TerrainData& data, const Vector3& origin ){
 void Terrain_forget( scene::Node& node ){
 	if ( const TerrainData* data = Terrain_data( node ); data != nullptr && data->painted() ) {
 		const TerrainEdit edit( node );
-		for ( std::size_t slot = 0; slot < edit.brushes().size(); ++slot )
-			if ( scene::Node* brush = edit.brushes()[slot] ) {
-				const auto [a, b, c] = data->triangle( slot );
+		for ( const TerrainTriangle& triangle : edit.triangles() )
+			if ( scene::Node* brush = edit.brushes()[triangle.slot] ) {
+				const auto [a, b, c] = triangle.points;
 				const int texture = data->paint[b] == data->paint[c] ? data->paint[b] : data->paint[a]; // that of two, if any
-				const Piece piece = squarePieces( *data, slot / 2 % data->columns, slot / 2 / data->columns )[slot % 2];
-				makeBrush( *Node_getBrush( *brush ), piece, *data, edit.origin(), data->textures[texture].shader.c_str() );
+				makeBrush( *Node_getBrush( *brush ), makePiece( *data, triangle ), *data, edit.origin(), data->textures[texture].shader.c_str() );
 			}
 	}
 	for ( const char* key : { c_terrainKey, c_originKey, c_shaderKey, c_pictureKey, c_layersKey } )

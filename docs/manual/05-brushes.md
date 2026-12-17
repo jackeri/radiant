@@ -75,12 +75,18 @@ made flat, then shaped with a brush in the 3D view.
 
 1. Draw a brush where the ground shall be and select it.
 2. **Brush > Terrain > Make Terrain** asks for the size of the squares: 128 units or more for open ground, 32 or 64 for
-   a room. It also shows how many brushes there will be.
+   a room. It also shows how many brushes there can be.
 3. **Floor** puts the surface at the top of the brush, **Ceiling** at its bottom, looking down, as for a cave.
 
 The terrain replaces the brush and takes its texture. It is a [group](09-organising.md#groups): a click selects all of
 it, and it can be moved and copied. **Brush > Terrain > Terrain Settings** changes the squares, thickness, side and
 texture later; the heights stay as close as the new squares allow.
+
+**Fewer brushes** joins triangles to larger ones where the ground is flat and has one texture. The number beside it is
+how far, in units, the brushes may be from the ground as it was sculpted: 0 joins only where nothing changes, a higher
+number makes fewer brushes but loses small bumps. It can be changed at any time, as the sculpted heights are kept. New
+terrain has it on, with 1 unit. Terrain from before this setting has it off: turn it on in **Terrain Settings**, which
+also shows the number of brushes.
 
 ### Sculpt
 

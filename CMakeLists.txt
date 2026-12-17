@@ -177,7 +177,7 @@ set(RADIANTCORE_SOURCES
 	patch patchmanip patchmodule plugin pluginapi pluginmanager points preferencedictionary preferences qe3 qgl
 	recovery referencecache renderer renderstate trianglestore scenegraph select selection selection_mtor_clip selection_mtor_drag
 	selection_mtor_rotate selection_mtor_scale selection_mtor_skew selection_mtor_translate selection_mtor_uv
-	server sockets stacktrace startup surfaceinspector terrain terrainroad terrainshaders terrainview texmanip textures texwindow tools undo url view watchbsp winding
+	server sockets stacktrace startup surfaceinspector terrain terrainmesh terrainroad terrainshaders terrainview texmanip textures texwindow tools undo url view watchbsp winding
 	windowobservers xmlstuff xywindow)
 list(TRANSFORM RADIANTCORE_SOURCES PREPEND radiant/)
 list(TRANSFORM RADIANTCORE_SOURCES APPEND .cpp)

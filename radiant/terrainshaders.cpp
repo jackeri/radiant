@@ -172,12 +172,11 @@ void writeShader( std::string& out, const std::string& name, const std::string& 
 
 void writeShaders( std::string& out, const TerrainData& data, const std::string& name ){
 	std::set<std::pair<int, int>> used;
-	for ( std::size_t slot = 0; slot < data.squares.size() * 2; ++slot )
-		if ( !( data.squares[slot / 2] & TerrainData::eOff ) ) {
-			const auto [a, b, c] = data.triangle( slot );
-			const auto [low, high] = std::minmax( { data.paint[a], data.paint[b], data.paint[c] } );
-			used.insert( { low, high } );
-		}
+	for ( const TerrainTriangle& triangle : data.triangles() ) {
+		const auto [a, b, c] = triangle.points;
+		const auto [low, high] = std::minmax( { data.paint[a], data.paint[b], data.paint[c] } );
+		used.insert( { low, high } );
+	}
 	std::vector<Texture> textures;
 	for ( const TerrainTexture& texture : data.textures )
 		textures.push_back( readTexture( texture ) );

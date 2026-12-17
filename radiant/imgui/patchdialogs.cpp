@@ -166,13 +166,15 @@ constexpr char c_terrainMessage[] = "Terrain"; ///< not a title of the dialogs: 
 bool terrainDialog( const char* title, TerrainData& data, float width, float height, bool isNew ){
 	const std::string browserShader = TextureBrowser_GetSelectedShader();
 	bool useBrowserShader = false;
+	const TerrainData ground = data; // as it is
+	std::pair<std::pair<int, int>, std::size_t> counted; // brushes for grid and join
 	const std::string shader = data.textures[0].shader;
 	const auto label = []( const char* text ){
 		ImGui::AlignTextToFramePadding();
 		ImGui::TextUnformatted( text );
 		ImGui::SameLine( ImGui::GetFontSize() * 7 );
 	};
-	return runDialog( title, 420, 260, [&](){
+	return runDialog( title, 0, 0, [&](){
 		label( "Squares:" );
 		std::vector<int> grids{ 16, 32, 64, 128, 256, 512 };
 		if ( std::ranges::find( grids, data.grid ) == grids.end() )
@@ -191,6 +193,17 @@ bool terrainDialog( const char* title, TerrainData& data, float width, float hei
 		ImGui::InputInt( "##thickness", &data.thickness, 8, 64 );
 		data.thickness = std::clamp( data.thickness, TerrainData::c_minThickness, TerrainData::c_maxThickness );
 		ImGui::SetItemTooltip( "How far the brushes reach behind the surface" );
+		bool join = data.join != TerrainData::c_joinNone;
+		label( "Fewer brushes:" );
+		if ( ImGui::Checkbox( "##join", &join ) )
+			data.join = join ? 1 : TerrainData::c_joinNone;
+		ImGui::SetItemTooltip( "Joins triangles to larger ones where the ground is flat and of one texture" );
+		if ( join ) {
+			ImGui::SameLine();
+			ImGui::SetNextItemWidth( ImGui::GetFontSize() * 10 );
+			ImGui::SliderInt( "##units", &data.join, 0, TerrainData::c_maxJoin, data.join == 1 ? "within %d unit" : "within %d units", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp );
+			ImGui::SetItemTooltip( "How far the brushes may be from the ground as it was sculpted.\n0 joins only where nothing changes, more makes fewer brushes." );
+		}
 		int side = data.ceiling;
 		label( "Surface:" );
 		ImGui::RadioButton( "Floor", &side, 0 );
@@ -213,7 +226,19 @@ bool terrainDialog( const char* title, TerrainData& data, float width, float hei
 		ImGui::Separator();
 		const int columns = TerrainData::squaresFor( width, data.grid ), rows = TerrainData::squaresFor( height, data.grid );
 		ImGui::TextUnformatted( StringStream<128>( columns, " x ", rows, " squares, ", columns * data.grid, " x ", rows * data.grid,
-		                                           " units, up to ", columns * rows * 2, " brushes" ) );
+		                                           " units" ) );
+		if ( isNew ) {
+			ImGui::TextUnformatted( StringStream<64>( "Up to ", columns * rows * 2, " brushes" ) );
+		}
+		else {
+			if ( counted.first != std::pair( data.grid, data.join ) ) {
+				TerrainData sample = ground;
+				sample.join = data.join;
+				sample.setGrid( data.grid );
+				counted = { { data.grid, data.join }, sample.triangles().size() };
+			}
+			ImGui::TextUnformatted( StringStream<64>( counted.second, " brushes" ) );
+		}
 	} );
 }
 } // namespace
@@ -228,6 +253,7 @@ void DoNewTerrainDlg(){
 	const Vector3 size = maxs - mins;
 	const float length = std::max( size[0], size[1] );
 	TerrainData data;
+	data.join = 1;
 	data.grid = length >= 2048 ? 128 : length >= 512 ? 64 : 32;
 	while ( length / data.grid > TerrainData::c_maxSquares )
 		data.grid *= 2;

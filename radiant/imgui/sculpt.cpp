@@ -239,7 +239,7 @@ void cutHoles( Stroke& stroke ){
 			std::uint8_t& square = data.squares[y * data.columns + x];
 			square = stroke.tool == eHoles ? square | TerrainData::eOff : square & ~TerrainData::eOff;
 		}
-	if ( data.brushCount() == 0 ) // it would be gone
+	if ( data.isEmpty() ) // it would be gone
 		data.squares = stroke.edit.data().squares;
 }
 
@@ -626,8 +626,8 @@ struct Road
 	bool dragging = false;
 	TerrainData before, after; ///< of the last time it was made, so that it can be made otherwise
 	// where the pointer is, since the camera was drawn
-	int near = -1;   ///< point
-	int insert = -1; ///< the point before which a new one belongs; -1: at the end
+	int pointed = -1; ///< point
+	int insert = -1;  ///< the point before which a new one belongs; -1: at the end
 };
 Road g_road;
 int g_roadWidth = 256, g_roadShoulder = 256;
@@ -681,7 +681,7 @@ void makeRoad( const TerrainEdit& terrain ){
 void removeRoadPoint( int point ){
 	std::vector<TerrainRoad::Point>& points = g_road.road.points;
 	points.erase( points.begin() + point );
-	g_road.near = -1;
+	g_road.pointed = -1;
 	g_road.selected = std::min( point, int( points.size() ) - 1 );
 	UI_requestFrame();
 }
@@ -689,10 +689,10 @@ void removeRoadPoint( int point ){
 /// the left button, where the camera was last drawn with the pointer; \p at on \p terrain, or null
 void pressRoad( const TerrainEdit* terrain, const DoubleVector3& at, bool remove ){
 	std::vector<TerrainRoad::Point>& points = g_road.road.points;
-	if ( g_road.near >= 0 && g_road.near < int( points.size() ) ) {
-		g_road.selected = g_road.near;
+	if ( g_road.pointed >= 0 && g_road.pointed < int( points.size() ) ) {
+		g_road.selected = g_road.pointed;
 		if ( remove )
-			removeRoadPoint( g_road.near );
+			removeRoadPoint( g_road.pointed );
 		else
 			g_road.dragging = true;
 	}
@@ -814,7 +814,7 @@ int toolFor( ModifierFlags modifiers ){
 template<typename ToPixel>
 void drawRoad( ImDrawList& drawList, const ToPixel& toPixel, bool pointing ){
 	if ( !g_road.dragging )
-		g_road.near = g_road.insert = -1;
+		g_road.pointed = g_road.insert = -1;
 	const TerrainEdit* terrain = roadTerrain();
 	if ( terrain == nullptr || g_road.road.points.empty() )
 		return;
@@ -868,12 +868,12 @@ void drawRoad( ImDrawList& drawList, const ToPixel& toPixel, bool pointing ){
 		const float distance = std::hypot( mouse.x - pixels[i].x, mouse.y - pixels[i].y );
 		if ( seen[i] && pointing && !g_road.dragging && distance < nearest ) {
 			nearest = distance;
-			g_road.near = i;
+			g_road.pointed = i;
 		}
 	}
 	for ( std::size_t i = 0; i < pixels.size(); ++i )
 		if ( seen[i] ) {
-			const float radius = size * ( int( i ) == g_road.near ? .5f : .38f );
+			const float radius = size * ( int( i ) == g_road.pointed ? .5f : .38f );
 			drawList.AddCircleFilled( pixels[i], radius, int( i ) == g_road.selected ? IM_COL32( 255, 170, 40, 255 ) : IM_COL32( 255, 255, 255, 255 ) );
 			drawList.AddCircle( pixels[i], radius, IM_COL32( 0, 0, 0, 200 ), 0, size * .1f );
 		}
@@ -1030,7 +1030,7 @@ void Sculpt_drawCursor( ImDrawList& drawList, const ImGuiViewWindow& window, boo
 		drawList.PushClipRect( ImVec2( window.m_screenX, window.m_screenY ), ImVec2( window.m_screenX + width, window.m_screenY + height ), true );
 		drawRoad( drawList, toPixel, hovered || g_road.dragging );
 		drawList.PopClipRect();
-		if ( g_road.near >= 0 || g_road.dragging ) {
+		if ( g_road.pointed >= 0 || g_road.dragging ) {
 			g_hovering = true;
 			return;
 		}

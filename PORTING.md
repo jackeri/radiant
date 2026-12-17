@@ -699,7 +699,7 @@ http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.si
 ## Current task: terrain tool
 
 Agreed on 2026-12-17: ground that is not flat is made and painted in the editor, outside and inside buildings. Work is on
-the branch `imgui-terrain`. Steps 1 to 4 are done (2026-12-17).
+the branch `imgui-terrain`. Steps 1 to 5 are done (2026-12-17).
 
 What was looked at: the terrain of Fueldump, Goldrush and Oasis is a grid of triangles, mostly 256 units (Fueldump) or 128
 units wide. A picture (`_indexmap`) gives each point a texture, and the compiler makes the shader names from it: `name_0` where
@@ -752,7 +752,12 @@ Steps, each usable by itself:
    apart, monotone, so that the road has no humps between its points) and brings the ground to it. The points are only in
    the window, not in the file: the terrain keeps no more than heights and paint. The ground before the road is kept until
    something else changes it, so that a road can be made again otherwise.
-5. Fewer brushes: large triangles where it is flat, small ones at slopes and roads, without cracks between the sizes.
+5. Fewer brushes (done): `terrainmesh.cpp` joins two right triangles to a larger one, again and again, where all points
+   between stay within `TerrainData::join` units of it, have one texture and no hole begins. The neighbour on the long side
+   must do the same, so there are no cracks. The largest have short sides of 1024 units at most. It is done at every step
+   of a stroke: about 2 ms on 64 x 64 squares. Flat ground of that size has 128 brushes instead of 8192. The setting is in
+   the file (version 4; older terrain has it off), the heights that were sculpted are kept as they are. Squares divided the
+   other way than usual are never joined. Not done: joining where two textures fade evenly.
 6. Pictures of heights: import and export (EasyGen, Gaea, World Machine, real elevation data).
 7. Existing terrain: a menu item, such as "Make Terrain from Selection", finds the grid and the heights in the selected
    brushes, and the paint in the picture and the shaders that the `func_group` names. What does not fit is listed and

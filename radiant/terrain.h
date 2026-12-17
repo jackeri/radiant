@@ -2,8 +2,8 @@
 
 /// Terrain: ground of heights on a grid, that stays editable. ImGui editor only (Terrain_construct); both editors keep it.
 ///
-/// A terrain is a group (groups.h) with the key "_terrain". Its brushes are made from a TerrainData, two for each square;
-/// the key has a hash of that, "_terrain_origin" the place. The data is not changed: an edit makes a new one and changes
+/// A terrain is a group (groups.h) with the key "_terrain". Its brushes are made from a TerrainData, one for each triangle
+/// (terrainmesh.cpp joins them where the ground is flat); the key has a hash of that, "_terrain_origin" the place. The data is not changed: an edit makes a new one and changes
 /// the key. So undo, copies and linked copies need nothing else.
 /// The data is kept beside each map file, in "<name>.map.terrain".
 ///
@@ -48,6 +48,13 @@ struct TerrainTexture
 	bool operator==( const TerrainTexture& ) const = default;
 };
 
+/// A triangle of the surface, counterclockwise from above: places in TerrainData::heights.
+struct TerrainTriangle
+{
+	std::array<int, 3> points;
+	std::size_t slot; ///< its number: that of the first of the smallest triangles in it, see TerrainData::triangle()
+};
+
 struct TerrainData
 {
 	enum ESquare : std::uint8_t
@@ -59,6 +66,7 @@ struct TerrainData
 	int grid = 128;            ///< units of a square
 	int thickness = 16;        ///< of the brushes, at their thinnest
 	bool ceiling = false;      ///< the surface looks down
+	int join = c_joinNone;     ///< triangles are joined where the ground stays within so many units; 0: where it is exactly flat
 	std::vector<TerrainTexture> textures{ 1 }; ///< at least one
 	std::vector<int> heights;          ///< ( columns + 1 ) * ( rows + 1 ), along X first
 	std::vector<std::uint8_t> paint;   ///< the texture of each point, as heights
@@ -69,6 +77,7 @@ struct TerrainData
 	static constexpr int c_maxSquares = 256; ///< along a side
 	static constexpr int c_maxHeight = 1 << 16; ///< and lowest, below 0
 	static constexpr int c_maxTextures = 16;
+	static constexpr int c_joinNone = -1, c_maxJoin = 64;
 	static constexpr int c_minScale = 5, c_maxScale = 1000;
 	static constexpr int c_minThickness = 4, c_maxThickness = 4096;
 
@@ -80,7 +89,7 @@ struct TerrainData
 	int height( int x, int y ) const {
 		return heights[y * ( columns + 1 ) + x];
 	}
-	std::size_t brushCount() const;
+	bool isEmpty() const; ///< all holes
 	bool painted() const {
 		return textures.size() > 1;
 	}
@@ -88,6 +97,8 @@ struct TerrainData
 	const char* surfaceShader() const;
 	/// \brief The points of the triangle \p slot, square * 2 or + 1: places in heights, counterclockwise from above.
 	std::array<int, 3> triangle( std::size_t slot ) const;
+	/// \brief All that get a brush, joined as \a join says.
+	std::vector<TerrainTriangle> triangles() const;
 	std::array<int, 3> position( int point ) const {
 		return { point % ( columns + 1 ) * grid, point / ( columns + 1 ) * grid, heights[point] };
 	}
@@ -151,7 +162,8 @@ class TerrainEdit
 	TerrainData m_data;
 	TerrainData m_started;
 	Vector3 m_origin{ 0, 0, 0 };
-	std::vector<scene::Node*> m_brushes; ///< two for each square; null in a hole
+	std::vector<TerrainTriangle> m_triangles;
+	std::vector<scene::Node*> m_brushes; ///< by TerrainTriangle::slot; null where none begins
 	Layer* m_layer = nullptr;
 	bool m_selected = false;
 public:
@@ -169,6 +181,9 @@ public:
 	}
 	const Vector3& origin() const {
 		return m_origin;
+	}
+	const std::vector<TerrainTriangle>& triangles() const {
+		return m_triangles;
 	}
 	const std::vector<scene::Node*>& brushes() const {
 		return m_brushes;

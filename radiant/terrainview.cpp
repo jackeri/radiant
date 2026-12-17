@@ -110,34 +110,37 @@ void sceneChanged(){
 	g_changed = true;
 }
 
-/// where the terrain would be, going by the brush of \p slot; none if that has another size
-std::optional<DoubleVector3> originBy( const TerrainData& data, std::size_t slot, scene::Node& node ){
-	const auto [a, b, c] = data.triangle( slot );
-	const auto [low, high] = std::minmax( { data.heights[a], data.heights[b], data.heights[c] } );
-	const int square = slot / 2;
-	const DoubleVector3 mins( square % data.columns * data.grid, square / data.columns * data.grid, data.ceiling ? low : low - data.thickness );
-	const DoubleVector3 size( data.grid, data.grid, high - low + data.thickness );
+/// where the terrain would be, going by the brush of \p triangle; none if that has another size
+std::optional<DoubleVector3> originBy( const TerrainData& data, const TerrainTriangle& triangle, scene::Node& node ){
+	const auto a = data.position( triangle.points[0] ), b = data.position( triangle.points[1] ), c = data.position( triangle.points[2] );
+	const auto [left, right] = std::minmax( { a[0], b[0], c[0] } );
+	const auto [front, behind] = std::minmax( { a[1], b[1], c[1] } );
+	const auto [low, high] = std::minmax( { a[2], b[2], c[2] } );
+	const DoubleVector3 mins( left, front, data.ceiling ? low : low - data.thickness );
+	const DoubleVector3 size( right - left, behind - front, high - low + data.thickness );
 	const AABB& bounds = Node_getBrush( node )->localAABB();
 	if ( vector3_length( DoubleVector3( bounds.extents ) * 2. - size ) > .5 )
 		return {};
 	return DoubleVector3( bounds.origin ) - DoubleVector3( bounds.extents ) - mins;
 }
 
-void build( Paint& paint, const TerrainData& data, const std::vector<scene::Node*>& brushes ){
+void build( Paint& paint, const TerrainEdit& edit ){
+	const TerrainData& data = edit.data();
+	const std::vector<scene::Node*>& brushes = edit.brushes();
 	paint.m_layers.clear();
 	for ( const TerrainTexture& texture : data.textures )
 		paint.m_layers.push_back( { captureShader( texture.shader ), {}, {} } );
 
 	// the brushes tell where it is: they can be just being moved. One of them can be changed, so not only the first is asked
-	std::vector<std::size_t> slots;
-	for ( std::size_t slot = 0; slot < brushes.size(); ++slot )
-		if ( brushes[slot] != nullptr && brushes[slot]->visible() )
-			slots.push_back( slot );
-	if ( slots.empty() )
+	std::vector<TerrainTriangle> triangles;
+	for ( const TerrainTriangle& triangle : edit.triangles() )
+		if ( brushes[triangle.slot] != nullptr && brushes[triangle.slot]->visible() )
+			triangles.push_back( triangle );
+	if ( triangles.empty() )
 		return;
 	std::vector<std::optional<DoubleVector3>> origins;
-	for ( const std::size_t slot : slots )
-		origins.push_back( originBy( data, slot, *brushes[slot] ) );
+	for ( const TerrainTriangle& triangle : triangles )
+		origins.push_back( originBy( data, triangle, *brushes[triangle.slot] ) );
 	const auto there = []( const std::optional<DoubleVector3>& a, const DoubleVector3& b ){ return a && vector3_length( *a - b ) < .25; };
 	DoubleVector3 origin( 0, 0, 0 );
 	std::ptrdiff_t best = 0;
@@ -154,10 +157,10 @@ void build( Paint& paint, const TerrainData& data, const std::vector<scene::Node
 		const float scale = data.textures[i].scale / 100.f;
 		sizes.push_back( Vector2( std::max<std::size_t>( texture.width, 1 ) * scale, std::max<std::size_t>( texture.height, 1 ) * scale ) );
 	}
-	for ( std::size_t i = 0; i < slots.size(); ++i ) {
+	for ( std::size_t i = 0; i < triangles.size(); ++i ) {
 		if ( best == 0 || !there( origins[i], origin ) )
 			continue;
-		const std::array<int, 3> points = data.triangle( slots[i] );
+		const std::array<int, 3>& points = triangles[i].points;
 		std::array<Vector3, 3> corners;
 		for ( int j = 0; j < 3; ++j ) {
 			const auto [x, y, z] = data.position( points[j] );
@@ -199,7 +202,7 @@ void update(){
 			else
 				g_painted.push_back( std::move( *known ) );
 			g_painted.back()->key.clear(); // not to be used after the stroke
-			build( g_painted.back()->paint, *data, current->brushes() );
+			build( g_painted.back()->paint, *current );
 			return;
 		}
 		const char* key = keyValue( node, c_terrainKey );
@@ -209,7 +212,7 @@ void update(){
 		else
 			g_painted.push_back( std::make_unique<Painted>( Painted{ &node, key, std::move( brushes ), TerrainEdit( node ), {} } ) );
 		Painted& painted = *g_painted.back();
-		build( painted.paint, painted.edit.data(), painted.edit.brushes() );
+		build( painted.paint, painted.edit );
 	} );
 }
 } // namespace
