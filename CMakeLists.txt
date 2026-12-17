@@ -16,11 +16,8 @@ set(RADIANT_FORMER_APP_NAMES "")
 if(NOT RADIANT_APP_NAME MATCHES "^[A-Za-z0-9][A-Za-z0-9 _-]*$")
 	message(FATAL_ERROR "RADIANT_APP_NAME is also the name of files: only letters, digits, spaces, _ and -")
 endif()
-set(RADIANT_VERSION_NUMBER 1.6.0)
-set(RADIANT_VERSION ${RADIANT_VERSION_NUMBER}n)
-set(RADIANT_MAJOR_VERSION 6)
-set(RADIANT_MINOR_VERSION 0)
-set(Q3MAP_VERSION 2.5.17n)
+# The version: RADIANT_VERSION and RADIANT_VERSION_NUMBER, from the git tag
+include(cmake/git_version.cmake)
 set(RADIANT_ABOUTMSG "Custom build" CACHE STRING "Text shown in the About dialog")
 
 set(CMAKE_CXX_STANDARD 20)
@@ -99,7 +96,9 @@ endif()
 # ---- common compile settings ------------------------------------------------
 
 add_library(radiant_common INTERFACE)
-target_include_directories(radiant_common INTERFACE ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/libs)
+# version.h: a header and not a definition, as only the files that include it are compiled again after a commit
+configure_file(cmake/version.h.in ${CMAKE_BINARY_DIR}/generated/version.h @ONLY)
+target_include_directories(radiant_common INTERFACE ${CMAKE_BINARY_DIR}/generated ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/libs)
 target_compile_definitions(radiant_common INTERFACE
 	$<$<CONFIG:Debug>:_DEBUG>
 	$<$<NOT:$<CONFIG:Debug>>:NDEBUG>
@@ -107,11 +106,7 @@ target_compile_definitions(radiant_common INTERFACE
 	$<$<BOOL:${RADIANT_QT}>:QT_NO_KEYWORDS>
 	"RADIANT_APP_NAME=\"${RADIANT_APP_NAME}\""
 	"RADIANT_FORMER_APP_NAMES=\"${RADIANT_FORMER_APP_NAMES}\""
-	"RADIANT_VERSION=\"${RADIANT_VERSION}\""
-	"RADIANT_MAJOR_VERSION=\"${RADIANT_MAJOR_VERSION}\""
-	"RADIANT_MINOR_VERSION=\"${RADIANT_MINOR_VERSION}\""
 	"RADIANT_ABOUTMSG=\"${RADIANT_ABOUTMSG}\""
-	"Q3MAP_VERSION=\"${Q3MAP_VERSION}\""
 	"RADIANT_EXECUTABLE=\"${CMAKE_SYSTEM_PROCESSOR}\"")
 if(WIN32)
 	target_compile_definitions(radiant_common INTERFACE WIN32 _WIN32 _inline=inline)
@@ -220,7 +215,7 @@ if(glfw3_FOUND)
 	target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
 
 	add_executable(radiant-imgui radiant/imgui/appicon.cpp radiant/imgui/build.cpp radiant/imgui/commandlist.cpp radiant/imgui/commandpalette.cpp radiant/imgui/completion.cpp radiant/imgui/main.cpp radiant/imgui/entitybrowser.cpp radiant/imgui/entityfigures.cpp radiant/imgui/entityinspector.cpp radiant/imgui/entitylist.cpp radiant/imgui/entitymenu.cpp radiant/imgui/filedialog.cpp radiant/imgui/grouping.cpp radiant/imgui/layers.cpp radiant/imgui/mainwindow.cpp radiant/imgui/menus.cpp radiant/imgui/modelbrowser.cpp radiant/imgui/openfiles.cpp radiant/imgui/patchdialogs.cpp radiant/imgui/plugins.cpp radiant/imgui/preferences.cpp radiant/imgui/problemlist.cpp radiant/imgui/shadereditor.cpp
-		radiant/imgui/scenenodes.cpp radiant/imgui/sculpt.cpp radiant/imgui/search.cpp radiant/imgui/shapes.cpp radiant/imgui/shortcuts.cpp radiant/imgui/surfaceinspector.cpp radiant/imgui/sweep.cpp radiant/imgui/texteditor.cpp radiant/imgui/theme.cpp radiant/imgui/toolbar.cpp radiant/imgui/tooldialogs.cpp radiant/imgui/texturebrowser.cpp radiant/imgui/texturepictures.cpp radiant/imgui/texturequickbar.cpp radiant/imgui/texturereplace.cpp radiant/imgui/uihooks.cpp radiant/imgui/uveditor.cpp radiant/imgui/viewhints.cpp radiant/imgui/viewports.cpp)
+		radiant/imgui/scenenodes.cpp radiant/imgui/sculpt.cpp radiant/imgui/search.cpp radiant/imgui/shapes.cpp radiant/imgui/shortcuts.cpp radiant/imgui/startupmessage.cpp radiant/imgui/surfaceinspector.cpp radiant/imgui/sweep.cpp radiant/imgui/texteditor.cpp radiant/imgui/theme.cpp radiant/imgui/toolbar.cpp radiant/imgui/tooldialogs.cpp radiant/imgui/texturebrowser.cpp radiant/imgui/texturepictures.cpp radiant/imgui/texturequickbar.cpp radiant/imgui/texturereplace.cpp radiant/imgui/uihooks.cpp radiant/imgui/uveditor.cpp radiant/imgui/viewhints.cpp radiant/imgui/viewports.cpp)
 	target_include_directories(radiant-imgui PRIVATE ${CMAKE_SOURCE_DIR}/radiant)
 	target_link_libraries(radiant-imgui PRIVATE radiantcore imgui)
 	set(RADIANT_ICO ${CMAKE_SOURCE_DIR}/setup/data/tools/bitmaps/radiant.ico)
@@ -242,7 +237,7 @@ if(glfw3_FOUND)
 			set(CMAKE_OSX_DEPLOYMENT_TARGET_OR_DEFAULT 11.0)
 		endif()
 		configure_file(${CMAKE_SOURCE_DIR}/setup/macos/Info.plist.in ${CMAKE_BINARY_DIR}/radiant-imgui.Info.plist @ONLY)
-		target_link_libraries(radiant-imgui PRIVATE objc) # openfiles.cpp: AppKit through the Objective-C runtime
+		target_link_libraries(radiant-imgui PRIVATE objc "-framework CoreFoundation") # startupmessage.cpp; openfiles.cpp: AppKit through the Objective-C runtime
 		set_target_properties(radiant-imgui PROPERTIES
 			OUTPUT_NAME ${RADIANT_APP_NAME}
 			MACOSX_BUNDLE TRUE
@@ -373,5 +368,4 @@ if(APPLE AND TARGET radiant-imgui)
 		VERBATIM)
 	add_dependencies(package-macos radiant-imgui radiant_data ${radiant_modules})
 endif()
-file(WRITE ${RADIANT_OUT}/RADIANT_MAJOR "${RADIANT_MAJOR_VERSION}\n")
-file(WRITE ${RADIANT_OUT}/RADIANT_MINOR "${RADIANT_MINOR_VERSION}\n")
+file(WRITE ${RADIANT_OUT}/RADIANT_VERSION "${RADIANT_VERSION_NUMBER}\n") # the editor compares it with its own

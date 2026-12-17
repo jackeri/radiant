@@ -22,7 +22,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>@RADIANT_VERSION_NUMBER@</string>
 	<key>CFBundleVersion</key>
-	<string>@RADIANT_VERSION@</string>
+	<string>@RADIANT_VERSION_NUMBER@</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

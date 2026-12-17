@@ -1,0 +1,6 @@
+#pragma once
+
+// Made by CMake from cmake/version.h.in, see cmake/git_version.cmake
+
+#define RADIANT_VERSION "@RADIANT_VERSION@" ///< 2026.12.0, or 2026.12.0-<commits>-g<hash> after that tag
+#define RADIANT_VERSION_NUMBER "@RADIANT_VERSION_NUMBER@"

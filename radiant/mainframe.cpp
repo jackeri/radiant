@@ -30,7 +30,6 @@
 #include "preferencedialog.h"
 
 #include "debugging/debugging.h"
-#include "version.h"
 
 #include "ifilesystem.h"
 #include "ientity.h"

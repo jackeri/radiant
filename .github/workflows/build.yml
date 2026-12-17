@@ -25,6 +25,8 @@ jobs:
     runs-on: macos-15
     steps:
     - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0 # the tags give the version
 
     - name: Install libraries
       run: brew install ninja pkgconf glib glfw
@@ -52,15 +54,18 @@ jobs:
         shell: msys2 {0}
     steps:
     - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0 # the tags give the version
 
     - uses: msys2/setup-msys2@v2
       with:
         msystem: UCRT64
-        install: zip
+        install: zip git
         pacboy: gcc:p cmake:p ninja:p pkgconf:p python:p glib2:p libxml2:p zlib:p glfw:p
 
     - name: Build
       run: |
+        git config --global --add safe.directory '*' # this git is not the one that made the folder
         cmake -S . -B build $CMAKE_OPTIONS "-DRADIANT_ABOUTMSG=Build ${GITHUB_SHA::8}"
         cmake --build build
 
@@ -89,6 +94,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0 # the tags give the version
 
     - name: Install libraries
       run: |

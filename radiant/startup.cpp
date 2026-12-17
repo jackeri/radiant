@@ -228,33 +228,14 @@ void paths_init(){
 	g_strGameToolsPath = g_strAppPath;
 }
 
-bool check_version_file( const char* filename, const char* version ){
-	TextFileInputStream file( filename );
-	if ( !file.failed() ) {
-		char buf[10];
-		buf[file.read( buf, 9 )] = '\0';
-
-		// chomp it (the hard way)
-		int chomp = 0;
-		while ( buf[chomp] >= '0' && buf[chomp] <= '9' )
-			chomp++;
-		buf[chomp] = '\0';
-
-		return string_equal( buf, version );
-	}
-	return false;
-}
-
 bool check_version(){
-	// a safe check to avoid people running broken installations
-	// (otherwise, they run it, crash it, and blame us for not forcing them hard enough to pay attention while installing)
-	// make something idiot proof and someone will make better idiots, this may be overkill
-	// let's leave it disabled in debug mode in any case
-	// http://zerowing.idsoftware.com/bugzilla/show_bug.cgi?id=431
+	// not in a debug build: is this program of the same version as the data files beside it?
 #ifndef _DEBUG
-	// locate and open RADIANT_MAJOR and RADIANT_MINOR
-	if ( !( check_version_file( StringStream( AppPath_get(), "RADIANT_MAJOR" ), RADIANT_MAJOR_VERSION )
-	     && check_version_file( StringStream( AppPath_get(), "RADIANT_MINOR" ), RADIANT_MINOR_VERSION ) ) ) {
+	TextFileInputStream file( StringStream( AppPath_get(), "RADIANT_VERSION" ) );
+	char version[32] = "";
+	if ( !file.failed() )
+		version[file.read( version, sizeof( version ) - 1 )] = '\0';
+	if ( std::string_view( version ).substr( 0, std::string_view( version ).find_first_of( "\r\n" ) ) != RADIANT_VERSION_NUMBER ) {
 		const auto msg = StringStream(
 			"This editor binary (" RADIANT_VERSION ") doesn't match what the latest setup has configured in this directory\n"
 			"Make sure you run the right/latest editor binary you installed\n", AppPath_get() );

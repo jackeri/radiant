@@ -1148,12 +1148,16 @@ void Modal_draw(){
 EMessageBoxReturn ui_messageBox( const char* text, const char* title, EMessageBoxType type, int buttons ){
 	if ( buttons == 0 )
 		buttons = type == EMessageBoxType::Question ? eIDYES | eIDNO : eIDOK;
-	Modal modal{ title, text, {}, 0 };
+	const int cancelValue = ( buttons & eIDCANCEL ) ? eIDCANCEL : ( buttons & eIDNO ) ? eIDNO : eIDOK;
+	if ( ImGui::GetCurrentContext() == nullptr ) {
+		UI_systemMessage( title, text );
+		return static_cast<EMessageBoxReturn>( cancelValue );
+	}
+	Modal modal{ title, text, {}, cancelValue };
 	if ( buttons & eIDOK )     modal.buttons.push_back( { "OK", eIDOK } );
 	if ( buttons & eIDYES )    modal.buttons.push_back( { "Yes", eIDYES } );
 	if ( buttons & eIDNO )     modal.buttons.push_back( { "No", eIDNO } );
 	if ( buttons & eIDCANCEL ) modal.buttons.push_back( { "Cancel", eIDCANCEL } );
-	modal.cancelValue = ( buttons & eIDCANCEL ) ? eIDCANCEL : ( buttons & eIDNO ) ? eIDNO : eIDOK;
 	return static_cast<EMessageBoxReturn>( runModal( modal ) );
 }
 

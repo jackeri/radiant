@@ -961,6 +961,10 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
   has no Chinese, Japanese or Korean letters: such names work, but show as question marks.
 - The name is in one place, `RADIANT_APP_NAME` in `CMakeLists.txt` (see `COMPILING`). The first line of the generated
   terrain shaders and the text key in height pictures stay as they are: files are recognised by them.
+- The version is of the editor itself and comes from the git tag, `v<year>.<month>.<patch>` (`COMPILING`); upstream's is
+  1.6.0. The folders with 1.6.0 in `environment.cpp` are the former ones, from which the settings are copied.
+- ImGui editor: messages before its window exists (data files of another version, a path that cannot be used) are shown by
+  the system (`radiant/imgui/startupmessage.cpp`; on Linux on stderr only). They crashed the editor.
 - First start with ET: the engine path is the folder of ET:Legacy on every platform, if it is found where its packages
   put it.
 - Crash recovery (`radiant/recovery.cpp`, both editors): each running editor has a locked record in
