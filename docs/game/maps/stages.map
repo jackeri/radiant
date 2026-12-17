@@ -1,0 +1,450 @@
+{
+"classname" "worldspawn"
+"message" "A wall in stages"
+{
+( -512 -384 0 ) ( -512 384 0 ) ( 512 -384 0 ) egypt_floor_sd/block-16sq 0 0 0 0.25 0.25 0 0 0
+( -512 -384 -16 ) ( 512 -384 -16 ) ( -512 384 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 512 -384 -16 ) ( 512 -384 0 ) ( 512 384 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 -384 -16 ) ( -512 384 -16 ) ( -512 -384 0 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 384 -16 ) ( 512 384 -16 ) ( -512 384 0 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 -384 -16 ) ( -512 -384 0 ) ( 512 -384 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -512 -384 272 ) ( -512 384 272 ) ( 512 -384 272 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 -384 256 ) ( 512 -384 256 ) ( -512 384 256 ) egypt_walls_sd/stucco01 0 0 0 0.25 0.25 0 0 0
+( 512 -384 256 ) ( 512 -384 272 ) ( 512 384 256 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 -384 256 ) ( -512 384 256 ) ( -512 -384 272 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 384 256 ) ( 512 384 256 ) ( -512 384 272 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 -384 256 ) ( -512 -384 272 ) ( 512 -384 256 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -528 -400 272 ) ( -528 400 272 ) ( -512 -400 272 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -528 -400 -16 ) ( -512 -400 -16 ) ( -528 400 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 -400 -16 ) ( -512 -400 272 ) ( -512 400 -16 ) egypt_walls_sd/stucco01 0 0 0 0.25 0.25 0 0 0
+( -528 -400 -16 ) ( -528 400 -16 ) ( -528 -400 272 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -528 400 -16 ) ( -512 400 -16 ) ( -528 400 272 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -528 -400 -16 ) ( -528 -400 272 ) ( -512 -400 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 512 -400 272 ) ( 512 400 272 ) ( 528 -400 272 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 512 -400 -16 ) ( 528 -400 -16 ) ( 512 400 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 528 -400 -16 ) ( 528 -400 272 ) ( 528 400 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 512 -400 -16 ) ( 512 400 -16 ) ( 512 -400 272 ) egypt_walls_sd/stucco01 0 0 0 0.25 0.25 0 0 0
+( 512 400 -16 ) ( 528 400 -16 ) ( 512 400 272 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 512 -400 -16 ) ( 512 -400 272 ) ( 528 -400 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -512 -400 272 ) ( -512 -384 272 ) ( 512 -400 272 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 -400 -16 ) ( 512 -400 -16 ) ( -512 -384 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 512 -400 -16 ) ( 512 -400 272 ) ( 512 -384 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 -400 -16 ) ( -512 -384 -16 ) ( -512 -400 272 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 -384 -16 ) ( 512 -384 -16 ) ( -512 -384 272 ) egypt_walls_sd/stucco01 0 0 0 0.25 0.25 0 0 0
+( -512 -400 -16 ) ( -512 -400 272 ) ( 512 -400 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -512 384 272 ) ( -512 400 272 ) ( 512 384 272 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 384 -16 ) ( 512 384 -16 ) ( -512 400 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( 512 384 -16 ) ( 512 384 272 ) ( 512 400 -16 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 384 -16 ) ( -512 400 -16 ) ( -512 384 272 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 400 -16 ) ( 512 400 -16 ) ( -512 400 272 ) common/caulk 0 0 0 0.25 0.25 0 0 0
+( -512 384 -16 ) ( -512 384 272 ) ( 512 384 -16 ) egypt_walls_sd/stucco01 0 0 0 0.25 0.25 0 0 0
+}
+}
+{
+"classname" "func_constructible"
+"targetname" "wall"
+"scriptname" "wall"
+"constages" "wall_1;wall_2;"
+"desstages" "wall_d1;wall_d2;"
+"spawnflags" "8"
+{
+( -96 -8 120 ) ( -96 8 120 ) ( -66 -8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -66 -8 0 ) ( -96 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -66 -8 0 ) ( -66 -8 120 ) ( -66 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -96 8 0 ) ( -96 -8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 8 0 ) ( -66 8 0 ) ( -96 8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -96 -8 120 ) ( -66 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -64 -8 126 ) ( -64 8 126 ) ( -34 -8 126 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 -8 0 ) ( -34 -8 0 ) ( -64 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -34 -8 0 ) ( -34 -8 126 ) ( -34 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 -8 0 ) ( -64 8 0 ) ( -64 -8 126 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 8 0 ) ( -34 8 0 ) ( -64 8 126 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 -8 0 ) ( -64 -8 126 ) ( -34 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -32 -8 120 ) ( -32 8 120 ) ( -2 -8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -2 -8 0 ) ( -32 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -2 -8 0 ) ( -2 -8 120 ) ( -2 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -32 8 0 ) ( -32 -8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 8 0 ) ( -2 8 0 ) ( -32 8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -32 -8 120 ) ( -2 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 0 -8 126 ) ( 0 8 126 ) ( 30 -8 126 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 -8 0 ) ( 30 -8 0 ) ( 0 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 30 -8 0 ) ( 30 -8 126 ) ( 30 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 -8 0 ) ( 0 8 0 ) ( 0 -8 126 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 8 0 ) ( 30 8 0 ) ( 0 8 126 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 -8 0 ) ( 0 -8 126 ) ( 30 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 32 -8 120 ) ( 32 8 120 ) ( 62 -8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 62 -8 0 ) ( 32 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 62 -8 0 ) ( 62 -8 120 ) ( 62 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 32 8 0 ) ( 32 -8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 8 0 ) ( 62 8 0 ) ( 32 8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 32 -8 120 ) ( 62 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 64 -8 126 ) ( 64 8 126 ) ( 94 -8 126 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 94 -8 0 ) ( 64 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 94 -8 0 ) ( 94 -8 126 ) ( 94 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 64 8 0 ) ( 64 -8 126 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 8 0 ) ( 94 8 0 ) ( 64 8 126 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 64 -8 126 ) ( 94 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+}
+{
+"classname" "func_brushmodel"
+"targetname" "wall_1"
+{
+( -96 -8 40 ) ( -96 8 40 ) ( -66 -8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -66 -8 0 ) ( -96 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -66 -8 0 ) ( -66 -8 40 ) ( -66 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -96 8 0 ) ( -96 -8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 8 0 ) ( -66 8 0 ) ( -96 8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -96 -8 40 ) ( -66 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -64 -8 46 ) ( -64 8 46 ) ( -34 -8 46 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 -8 0 ) ( -34 -8 0 ) ( -64 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -34 -8 0 ) ( -34 -8 46 ) ( -34 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 -8 0 ) ( -64 8 0 ) ( -64 -8 46 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 8 0 ) ( -34 8 0 ) ( -64 8 46 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 -8 0 ) ( -64 -8 46 ) ( -34 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -32 -8 40 ) ( -32 8 40 ) ( -2 -8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -2 -8 0 ) ( -32 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -2 -8 0 ) ( -2 -8 40 ) ( -2 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -32 8 0 ) ( -32 -8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 8 0 ) ( -2 8 0 ) ( -32 8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -32 -8 40 ) ( -2 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 0 -8 46 ) ( 0 8 46 ) ( 30 -8 46 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 -8 0 ) ( 30 -8 0 ) ( 0 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 30 -8 0 ) ( 30 -8 46 ) ( 30 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 -8 0 ) ( 0 8 0 ) ( 0 -8 46 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 8 0 ) ( 30 8 0 ) ( 0 8 46 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 -8 0 ) ( 0 -8 46 ) ( 30 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 32 -8 40 ) ( 32 8 40 ) ( 62 -8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 62 -8 0 ) ( 32 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 62 -8 0 ) ( 62 -8 40 ) ( 62 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 32 8 0 ) ( 32 -8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 8 0 ) ( 62 8 0 ) ( 32 8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 32 -8 40 ) ( 62 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 64 -8 46 ) ( 64 8 46 ) ( 94 -8 46 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 94 -8 0 ) ( 64 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 94 -8 0 ) ( 94 -8 46 ) ( 94 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 64 8 0 ) ( 64 -8 46 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 8 0 ) ( 94 8 0 ) ( 64 8 46 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 64 -8 46 ) ( 94 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+}
+{
+"classname" "func_brushmodel"
+"targetname" "wall_2"
+{
+( -96 -8 80 ) ( -96 8 80 ) ( -66 -8 80 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -66 -8 0 ) ( -96 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -66 -8 0 ) ( -66 -8 80 ) ( -66 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -96 8 0 ) ( -96 -8 80 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 8 0 ) ( -66 8 0 ) ( -96 8 80 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -96 -8 80 ) ( -66 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -64 -8 86 ) ( -64 8 86 ) ( -34 -8 86 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 -8 0 ) ( -34 -8 0 ) ( -64 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -34 -8 0 ) ( -34 -8 86 ) ( -34 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 -8 0 ) ( -64 8 0 ) ( -64 -8 86 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 8 0 ) ( -34 8 0 ) ( -64 8 86 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 -8 0 ) ( -64 -8 86 ) ( -34 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -32 -8 80 ) ( -32 8 80 ) ( -2 -8 80 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -2 -8 0 ) ( -32 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -2 -8 0 ) ( -2 -8 80 ) ( -2 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -32 8 0 ) ( -32 -8 80 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 8 0 ) ( -2 8 0 ) ( -32 8 80 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -32 -8 80 ) ( -2 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 0 -8 86 ) ( 0 8 86 ) ( 30 -8 86 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 -8 0 ) ( 30 -8 0 ) ( 0 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 30 -8 0 ) ( 30 -8 86 ) ( 30 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 -8 0 ) ( 0 8 0 ) ( 0 -8 86 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 8 0 ) ( 30 8 0 ) ( 0 8 86 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 -8 0 ) ( 0 -8 86 ) ( 30 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 32 -8 80 ) ( 32 8 80 ) ( 62 -8 80 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 62 -8 0 ) ( 32 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 62 -8 0 ) ( 62 -8 80 ) ( 62 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 32 8 0 ) ( 32 -8 80 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 8 0 ) ( 62 8 0 ) ( 32 8 80 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 32 -8 80 ) ( 62 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 64 -8 86 ) ( 64 8 86 ) ( 94 -8 86 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 94 -8 0 ) ( 64 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 94 -8 0 ) ( 94 -8 86 ) ( 94 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 64 8 0 ) ( 64 -8 86 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 8 0 ) ( 94 8 0 ) ( 64 8 86 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 64 -8 86 ) ( 94 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+}
+{
+"classname" "func_brushmodel"
+"targetname" "wall_d1"
+{
+( -96 -8 40 ) ( -96 8 40 ) ( -66 -8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -66 -8 0 ) ( -96 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -66 -8 0 ) ( -66 -8 40 ) ( -66 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -96 8 0 ) ( -96 -8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 8 0 ) ( -66 8 0 ) ( -96 8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -96 -8 40 ) ( -66 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -32 -8 24 ) ( -32 8 24 ) ( -2 -8 24 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -2 -8 0 ) ( -32 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -2 -8 0 ) ( -2 -8 24 ) ( -2 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -32 8 0 ) ( -32 -8 24 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 8 0 ) ( -2 8 0 ) ( -32 8 24 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -32 -8 24 ) ( -2 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 32 -8 32 ) ( 32 8 32 ) ( 62 -8 32 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 62 -8 0 ) ( 32 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 62 -8 0 ) ( 62 -8 32 ) ( 62 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 32 8 0 ) ( 32 -8 32 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 8 0 ) ( 62 8 0 ) ( 32 8 32 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 32 -8 32 ) ( 62 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 64 -8 16 ) ( 64 8 16 ) ( 94 -8 16 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 94 -8 0 ) ( 64 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 94 -8 0 ) ( 94 -8 16 ) ( 94 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 64 8 0 ) ( 64 -8 16 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 8 0 ) ( 94 8 0 ) ( 64 8 16 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 64 -8 16 ) ( 94 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+}
+{
+"classname" "func_brushmodel"
+"targetname" "wall_d2"
+{
+( -96 -8 120 ) ( -96 8 120 ) ( -66 -8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -66 -8 0 ) ( -96 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -66 -8 0 ) ( -66 -8 120 ) ( -66 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -96 8 0 ) ( -96 -8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 8 0 ) ( -66 8 0 ) ( -96 8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -96 -8 0 ) ( -96 -8 120 ) ( -66 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -64 -8 96 ) ( -64 8 96 ) ( -34 -8 96 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 -8 0 ) ( -34 -8 0 ) ( -64 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -34 -8 0 ) ( -34 -8 96 ) ( -34 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 -8 0 ) ( -64 8 0 ) ( -64 -8 96 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 8 0 ) ( -34 8 0 ) ( -64 8 96 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -64 -8 0 ) ( -64 -8 96 ) ( -34 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( -32 -8 40 ) ( -32 8 40 ) ( -2 -8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -2 -8 0 ) ( -32 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -2 -8 0 ) ( -2 -8 40 ) ( -2 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -32 8 0 ) ( -32 -8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 8 0 ) ( -2 8 0 ) ( -32 8 40 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( -32 -8 0 ) ( -32 -8 40 ) ( -2 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 0 -8 64 ) ( 0 8 64 ) ( 30 -8 64 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 -8 0 ) ( 30 -8 0 ) ( 0 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 30 -8 0 ) ( 30 -8 64 ) ( 30 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 -8 0 ) ( 0 8 0 ) ( 0 -8 64 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 8 0 ) ( 30 8 0 ) ( 0 8 64 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 0 -8 0 ) ( 0 -8 64 ) ( 30 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 32 -8 120 ) ( 32 8 120 ) ( 62 -8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 62 -8 0 ) ( 32 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 62 -8 0 ) ( 62 -8 120 ) ( 62 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 32 8 0 ) ( 32 -8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 8 0 ) ( 62 8 0 ) ( 32 8 120 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 32 -8 0 ) ( 32 -8 120 ) ( 62 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+{
+( 64 -8 88 ) ( 64 8 88 ) ( 94 -8 88 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 94 -8 0 ) ( 64 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 94 -8 0 ) ( 94 -8 88 ) ( 94 8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 64 8 0 ) ( 64 -8 88 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 8 0 ) ( 94 8 0 ) ( 64 8 88 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+( 64 -8 0 ) ( 64 -8 88 ) ( 94 -8 0 ) egypt_wood_sd/wood1a 0 0 0 0.25 0.25 0 0 0
+}
+}
+{
+"classname" "trigger_objective_info"
+"target" "wall"
+"targetname" "wall_toi"
+"scriptname" "wall_toi"
+"track" "the Wall"
+"shortname" "Wall"
+{
+( -128 -96 128 ) ( -128 96 128 ) ( 128 -96 128 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -128 -96 0 ) ( 128 -96 0 ) ( -128 96 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( 128 -96 0 ) ( 128 -96 128 ) ( 128 96 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -128 -96 0 ) ( -128 96 0 ) ( -128 -96 128 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -128 96 0 ) ( 128 96 0 ) ( -128 96 128 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+( -128 -96 0 ) ( -128 -96 128 ) ( 128 -96 0 ) common/trigger 0 0 0 0.25 0.25 0 0 0
+}
+}
+{
+"classname" "misc_gamemodel"
+"origin" "0 -140 0"
+"model" "models/mapobjects/cmarker/cmarker_crates.md3"
+"skin" "models/mapobjects/cmarker/allied_crates.skin"
+"targetname" "wall_materials"
+"scriptname" "wall_materials"
+}
+{
+"classname" "script_multiplayer"
+"origin" "0 0 200"
+"scriptname" "game_manager"
+}
+{
+"classname" "team_WOLF_objective"
+"origin" "0 -300 40"
+"description" "Allied Spawn"
+"spawnflags" "2"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "-192 -300 40"
+"angle" "90"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "-128 -300 40"
+"angle" "90"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "-64 -300 40"
+"angle" "90"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "0 -300 40"
+"angle" "90"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "64 -300 40"
+"angle" "90"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "128 -300 40"
+"angle" "90"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_bluespawn"
+"origin" "192 -300 40"
+"angle" "90"
+"spawnflags" "3"
+}
+{
+"classname" "team_WOLF_objective"
+"origin" "0 300 40"
+"description" "Axis Spawn"
+"spawnflags" "1"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "-192 300 40"
+"angle" "270"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "-128 300 40"
+"angle" "270"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "-64 300 40"
+"angle" "270"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "0 300 40"
+"angle" "270"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "64 300 40"
+"angle" "270"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "128 300 40"
+"angle" "270"
+"spawnflags" "3"
+}
+{
+"classname" "team_CTF_redspawn"
+"origin" "192 300 40"
+"angle" "270"
+"spawnflags" "3"
+}
+{
+"classname" "light"
+"origin" "-320 -200 220"
+"light" "400"
+}
+{
+"classname" "light"
+"origin" "-320 200 220"
+"light" "400"
+}
+{
+"classname" "light"
+"origin" "320 -200 220"
+"light" "400"
+}
+{
+"classname" "light"
+"origin" "320 200 220"
+"light" "400"
+}
+{
+"classname" "info_player_intermission"
+"origin" "-450 -330 200"
+"angles" "20 35 0"
+}

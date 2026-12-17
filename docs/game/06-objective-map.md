@@ -163,7 +163,36 @@ Axis with `axis_hq_` in front:
 | `allies_hq_objective_destroyed` | The objective is destroyed |
 | `allies_hq_const_completed`, `..._const_destroyed` | Something was built; destroyed |
 
-## 8. Try it
+**The news.** In the limbo menu a button plays a report on the map, as in the old newsreels. It is the sound
+`news_depot`, in the file `sound/scripts/depot.sounds`:
+
+```
+news_depot
+{
+	sound sound/vo/depot/news_depot.wav
+	voice
+	streaming
+}
+```
+
+Without it the button does nothing.
+
+## 8. Signs on the command map
+
+Every `trigger_objective_info` has a sign there, such as a bundle of dynamite. You can choose the picture:
+
+| Key | Sets |
+|---|---|
+| `customimage` | The sign for both teams, for example `gfx/limbo/cm_radarbox` |
+| `customaxisimage`, `customalliedimage` | The sign for one team |
+
+The game brings pictures of doors, gold, trucks and guns: all begin with `gfx/limbo/cm_`. A picture of your own is a
+`.tga` with transparency, 64 × 64 is enough. Leave out the ending in the key.
+
+A map can have at most 18 `trigger_objective_info`. Constructions, gates and command posts all need one, so count them
+early.
+
+## 9. Try it
 
 1. Compile it and start it with `/devmap depot`.
 2. Join the Allies as an engineer. Capture the bunker, set dynamite at the gate, get the documents, run back.

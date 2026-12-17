@@ -691,6 +691,15 @@ Legacy's renderer, q3map2 and the shader editor know, and every option q3map2 li
 keywords or options has to be entered there. Most of its pictures are from the docs of the Rust port of q3map2.
 In a table, a row that begins with `code` can be linked by its first word in small letters (`#q3map_sun`): the shader
 editors' links use this.
+Also 8, what the original Level Designers Reference has and these pages lacked: weather and grass
+(`docs/advanced/06-weather.md`), constructions in stages, campaign files, signs on the command map, the news, test commands,
+a list of all script commands and a glossary. A script compared the list with the table in ET: Legacy's `g_script.c`.
+`stages` ran in the dedicated server, which broke its wall step by step with `kill`; building it needs a player. A campaign
+file was started there too. Rain, signs and news have not been looked at in the game.
+
+The reference itself is by Splash Damage, all rights reserved, so it is not in this repository. The ET game pack contains
+edition 1.00: `install-gamepack.sh` copies it and lets **Help > ET Level Designers Reference** open it, as its web site is
+gone. Edition 1.10 is used instead if someone puts its folder `LDR-1.10-offline` into `games/ETPack/docs`.
 
 Sources of subjects for 2 to 5: https://etjump.com/tutorials/ (site source: BSD 3-clause),
 http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.simonoc.com/pages/articles.html

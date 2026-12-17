@@ -170,6 +170,77 @@ all back to 1. `enablespeaker` switches the sound of the radio on, see [Sounds](
 
 Copy both parts from [maps/elements.script](maps/elements.script). They fit into any map if you keep the names.
 
+## A wall in stages
+
+![The three stages of the wall, then the two damaged forms](../images/e-stages.png)
+
+Large things can be built step by step, and fall apart step by step. The example is [maps/stages.map](maps/stages.map)
+with [maps/stages.script](maps/stages.script).
+
+**1.** Build the finished wall as before: a `func_constructible` with its trigger and its crates.
+
+**2.** Build each earlier stage at the same place, and make each a `func_brushmodel` with its own `targetname`. Do the
+same for the damaged forms. They all stand inside each other in the editor: give each its own
+[layer](../manual/09-organising.md), and hide those you do not work on.
+
+**3.** Name them in the `func_constructible`. There is a `;` after *every* name, the last one too:
+
+| Key | Value | Means |
+|---|---|---|
+| `constages` | `wall_1;wall_2;` | What stands after the first and the second step. The wall itself is the last one |
+| `desstages` | `wall_d1;wall_d2;` | What is left after damage. The *most broken* form comes first |
+
+| Happens | What stands there | Event |
+|---|---|---|
+| Built | `wall_1` | `built stage1` |
+| Built | `wall_2` | `built stage2` |
+| Built | The wall | `built final` |
+| Blown up | `wall_d2` | `destroyed final` |
+| Blown up again | `wall_d1` | `destroyed stage2` |
+| Blown up a third time | Nothing | `death` |
+
+`buildstart` and `decayed` have the same names. Only the stage that was begun decays; the finished ones stay.
+
+- There must be as many names in `desstages` as in `constages`, or the map does not start.
+- With `desstages` there can be two names in each list. Without it there can be three in `constages`, and the whole
+  thing is gone with the first charge.
+- Engineers can go on building a damaged wall. It continues with the next stage.
+- Every stage takes the full time and the full charge of its class. Three stages of class 2 take 15 seconds. The next
+  section shows how to change that.
+
+> **Keep in mind:** Do not use `construct` in the script for a construction with stages. If it is to stand from the
+> beginning, use **START_BUILT**.
+
+## Fine settings
+
+A class is a set of six values:
+
+| Action in the script | Class 1 | Class 2 | Class 3 |
+|---|---|---|---|
+| `constructible_duration`, milliseconds | `2500` | `5000` | `7500` |
+| `constructible_chargebarreq`, `1` is a full charge bar | `0.5` | `1` | `1.5` |
+| `constructible_weaponclass`, what destroys it | `1` | `2` | `3` |
+| `constructible_health` | `350` | `100` | `100` |
+| `constructible_constructxpbonus`, points for building | `5` | `7.5` | `10` |
+| `constructible_destructxpbonus`, points for destroying | `5` | `7.5` | `10` |
+
+Choose the class first, then change single values after it:
+
+```
+	spawn
+	{
+		wait 400
+		constructible_class 2
+		constructible_duration 3000
+		constructible_chargebarreq 0.5
+	}
+```
+
+The example wall uses these lines: each of its three stages takes three seconds and half of the charge. An
+engineer whose bar is empty has to wait until it fills, or needs help from another one.
+
+> **Tip:** `/set g_debugConstruct 1` lets you build with half of a charge bar, whatever the construction needs.
+
 ## When it does not work
 
 | What you see | What to do |
@@ -180,3 +251,5 @@ Copy both parts from [maps/elements.script](maps/elements.script). They fit into
 | It stands there from the beginning | **START_BUILT** is set |
 | The gun hangs in the air before it is built | `setstate nest_mg invisible` is missing in `spawn` |
 | Grenades destroy everything | `constructible_class` is missing in the script |
+| *has ... entries in the desstages and ... targets in the constages key* | The lists differ in length, a `;` is missing at the end, or a name is wrong |
+| *entry doesn't target a 'func_brushmodel'* | Something else has this `targetname` |

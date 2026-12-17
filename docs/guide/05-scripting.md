@@ -78,6 +78,9 @@ closed.
 
 `trigger` has a second meaning as an action: it calls such an event of any entity.
 
+This and the next tables show what you need most. Everything else is in the list of all
+[script commands](../reference/09-script-commands.md).
+
 ## Actions you need most
 
 | Action | Example |

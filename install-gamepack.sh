@@ -50,3 +50,18 @@ for GAMEDIR in "$pack"/*.game; do
 		$CP_R "$GAMEDIR" "$dest/"
 	fi
 done
+
+# The link to the Level Designers Reference leads to a site that is gone: open the copy in the game pack instead.
+# Edition 1.10, with more on scripts and sample maps, is taken if someone has put it there.
+case $pack in
+	*/ETPack)
+		for PAGE in "docs/LDR-1.10-offline/default.htm" "docs/Level Designers Reference/index.html"; do
+			if [ -f "$pack/$PAGE" ] && [ -f "$pack/et.game/game.xlink" ]; then
+				mkdir -p "$dest/et.game/docs"
+				$CP_R "$pack/${PAGE%/*}" "$dest/et.game/docs/"
+				sed "s|url=\"http://www.planetquake.com/simland/[^\"]*\"|url=\"$PAGE\"|" "$pack/et.game/game.xlink" > "$dest/et.game/game.xlink"
+				break
+			fi
+		done
+	;;
+esac

@@ -104,6 +104,8 @@ pixels.
 
 > **Keep in mind:** Make it again when you have changed the ground, the sky or the `mapcoords`.
 
+How to make it rain is in [Rain, snow and grass](../advanced/06-weather.md).
+
 ## 5. The loading picture
 
 It is shown while the map loads and in the menus.
@@ -141,7 +143,46 @@ A text file, `scripts/depot.arena`. The menus of the game read it:
 | `timelimit`, `...respawntime` | Only shown in the menu. What counts is the map script |
 | `briefing` | The description. A `*` starts a new line. At most 1023 characters |
 
-Enter `wolflms` only if you have also made `depot_lms.script` and `depot_lms.objdata`.
+Enter `wolflms` only if you have also made `depot_lms.script` and `depot_lms.objdata`. The key `lmsbriefing` holds its
+description.
+
+### A campaign of several maps
+
+In a campaign the maps follow each other, and players keep their skills. It is a text file of its own,
+`scripts/desertdays.campaign`:
+
+```
+{
+	name		"Desert Days"
+	shortname	"desertdays"
+	description	"Two battles in the desert. ..."
+	maps		"depot;tank"
+	mapTC		374 374
+	type		"wolfmp"
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `name`, `description` | What the menu shows. A `*` starts a new line |
+| `shortname` | The name for the console, without spaces |
+| `maps` | The maps in their order, with `;` between them, no spaces. At most 10. Each needs its arena file |
+| `mapTC` | Which part of the large map of Europe and Africa the menu shows: its left and upper edge |
+| `type` | `wolfmp` |
+
+Two more keys in the *arena* files place a pin for each map on that large map: `mapposition_x` and `mapposition_y`.
+
+To start it, type in the console of the server:
+
+```
+/set g_gametype 4
+/map depot
+/listcampaigns
+/campaign desertdays
+```
+
+The second line is needed: the game reads the campaign files only when a map starts with game type 4. Without it you get
+*Can't find campaign*.
 
 ## 7. Compile it for the last time
 
