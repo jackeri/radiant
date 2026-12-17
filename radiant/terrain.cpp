@@ -37,7 +37,6 @@ constexpr char c_terrainKey[] = "_terrain";
 constexpr char c_originKey[] = "_terrain_origin";
 constexpr char c_fileHeader[] = "radiant-terrain";
 constexpr int c_fileVersion = 1;
-constexpr int c_maxHeight = 1 << 16;
 
 std::map<std::string, TerrainData> g_data; ///< by key; kept until the editor closes, for undo and the clipboard
 
@@ -105,7 +104,7 @@ bool fromText( Reader& in, TerrainData& data ){
 	const int rows = in.number( 1, TerrainData::c_maxSquares );
 	data.create( columns, rows );
 	in.expect( "grid" );
-	data.grid = in.number( 1, c_maxHeight );
+	data.grid = in.number( 1, TerrainData::c_maxHeight );
 	in.expect( "thickness" );
 	data.thickness = in.number( TerrainData::c_minThickness, TerrainData::c_maxThickness );
 	in.expect( "ceiling" );
@@ -114,7 +113,7 @@ bool fromText( Reader& in, TerrainData& data ){
 	data.shader = in.word();
 	in.expect( "heights" );
 	for ( int& height : data.heights )
-		height = in.number( -c_maxHeight, c_maxHeight );
+		height = in.number( -TerrainData::c_maxHeight, TerrainData::c_maxHeight );
 	in.expect( "squares" );
 	for ( std::uint8_t& square : data.squares )
 		square = in.number( 0, TerrainData::eOff | TerrainData::eOther );
@@ -143,33 +142,33 @@ struct Piece
 {
 	std::array<Corner, 3> corners;
 	int back;
+	std::size_t slot; ///< square * 2, or + 1
 };
+
+/// the two of a square, also of a hole
+std::array<Piece, 2> squarePieces( const TerrainData& data, int x, int y ){
+	const std::size_t square = y * data.columns + x;
+	const auto piece = [&]( const Corner& a, const Corner& b, const Corner& c, int half ) -> Piece {
+		const auto [low, high] = std::minmax( { a[2], b[2], c[2] } );
+		return { { a, b, c }, data.ceiling ? high + data.thickness : low - data.thickness, square * 2 + half };
+	};
+	const auto corner = [&]( int right, int up ) -> Corner {
+		return { ( x + right ) * data.grid, ( y + up ) * data.grid, data.height( x + right, y + up ) };
+	};
+	const Corner a = corner( 0, 0 ), b = corner( 1, 0 ), c = corner( 1, 1 ), d = corner( 0, 1 );
+	if ( data.squares[square] & TerrainData::eOther )
+		return { piece( a, b, d, 0 ), piece( b, c, d, 1 ) };
+	return { piece( a, b, c, 0 ), piece( a, c, d, 1 ) };
+}
 
 std::vector<Piece> makePieces( const TerrainData& data ){
 	std::vector<Piece> pieces;
 	pieces.reserve( data.brushCount() );
-	const auto add = [&]( const Corner& a, const Corner& b, const Corner& c ){
-		const auto [low, high] = std::minmax( { a[2], b[2], c[2] } );
-		pieces.push_back( { { a, b, c }, data.ceiling ? high + data.thickness : low - data.thickness } );
-	};
 	for ( int y = 0; y < data.rows; ++y )
-		for ( int x = 0; x < data.columns; ++x ) {
-			const std::uint8_t square = data.squares[y * data.columns + x];
-			if ( square & TerrainData::eOff )
-				continue;
-			const auto corner = [&]( int right, int up ) -> Corner {
-				return { ( x + right ) * data.grid, ( y + up ) * data.grid, data.height( x + right, y + up ) };
-			};
-			const Corner a = corner( 0, 0 ), b = corner( 1, 0 ), c = corner( 1, 1 ), d = corner( 0, 1 );
-			if ( square & TerrainData::eOther ) {
-				add( a, b, d );
-				add( b, c, d );
-			}
-			else{
-				add( a, b, c );
-				add( a, c, d );
-			}
-		}
+		for ( int x = 0; x < data.columns; ++x )
+			if ( !( data.squares[y * data.columns + x] & TerrainData::eOff ) )
+				for ( const Piece& piece : squarePieces( data, x, y ) )
+					pieces.push_back( piece );
 	return pieces;
 }
 
@@ -184,6 +183,7 @@ void makeBrush( Brush& brush, const Piece& piece, const TerrainData& data, const
 		const Corner& corner = piece.corners[i];
 		return DoubleVector3( corner[0], corner[1], piece.back ) + DoubleVector3( origin );
 	};
+	brush.clear();
 	brush.reserve( 5 );
 	if ( data.ceiling ) {
 		brush.addPlane( surface( 0 ), surface( 1 ), surface( 2 ), data.shader.c_str(), projection, BRUSH_DETAIL_MASK );
@@ -198,15 +198,18 @@ void makeBrush( Brush& brush, const Piece& piece, const TerrainData& data, const
 	}
 }
 
+scene::Node& insertBrush( scene::Node& terrain, const Piece& piece, const TerrainData& data, const Vector3& origin, Layer* layer ){
+	NodeSmartReference node( GlobalBrushCreator().createBrush() );
+	if ( layer != nullptr )
+		node.get().m_layer = layer;
+	makeBrush( *Node_getBrush( node ), piece, data, origin );
+	Node_getTraversable( terrain )->insert( node );
+	return node;
+}
+
 void insertBrushes( scene::Node& terrain, const TerrainData& data, const Vector3& origin, Layer* layer ){
-	scene::Traversable& brushes = *Node_getTraversable( terrain );
-	for ( const Piece& piece : makePieces( data ) ) {
-		NodeSmartReference node( GlobalBrushCreator().createBrush() );
-		if ( layer != nullptr )
-			node.get().m_layer = layer;
-		makeBrush( *Node_getBrush( node ), piece, data, origin );
-		brushes.insert( node );
-	}
+	for ( const Piece& piece : makePieces( data ) )
+		insertBrush( terrain, piece, data, origin, layer );
 }
 
 void setKeys( scene::Node& terrain, const TerrainData& data, const Vector3& origin ){
@@ -222,21 +225,42 @@ void setKeys( scene::Node& terrain, const TerrainData& data, const Vector3& orig
 
 // ---- comparing -----------------------------------------------------------------------------------------
 
+constexpr int c_parts = 4;
+
 /// what two equal brushes have in common
 struct Shape
 {
-	std::set<Corner> corners; ///< in quarters of a unit
-	std::string shader;       ///< of the surface; empty if not found or not detail
+	std::array<Corner, 6> corners{}; ///< in quarters of a unit, in order
+	bool valid = true;               ///< six corners
 	auto operator<=>( const Shape& ) const = default;
+
+	explicit Shape( const Piece& piece ){
+		for ( std::size_t i = 0; const Corner& corner : piece.corners )
+			for ( const int z : { corner[2], piece.back } )
+				corners[i++] = { corner[0] * c_parts, corner[1] * c_parts, z * c_parts };
+		std::ranges::sort( corners );
+	}
+	Shape( const std::vector<DoubleVector3>& points, const DoubleVector3& origin ){
+		std::vector<Corner> found;
+		for ( const DoubleVector3& point : points ) {
+			const DoubleVector3 v = ( point - origin ) * double( c_parts );
+			found.push_back( { int( std::lround( v[0] ) ), int( std::lround( v[1] ) ), int( std::lround( v[2] ) ) } );
+		}
+		std::ranges::sort( found );
+		found.erase( std::ranges::unique( found ).begin(), found.end() );
+		if ( ( valid = found.size() == corners.size() ) )
+			std::ranges::copy( found, corners.begin() );
+	}
 };
-constexpr int c_parts = 4;
 
 struct FoundBrush
 {
+	scene::Node* node;
 	std::vector<DoubleVector3> corners;
-	std::string shader;
+	std::string shader; ///< of the surface; empty if not found or not detail
 
-	FoundBrush( const Brush& brush, bool ceiling ){
+	FoundBrush( scene::Node& node, bool ceiling ) : node( &node ){
+		const Brush& brush = *Node_getBrush( node );
 		brush.evaluateBRep();
 		for ( const auto& face : brush ) {
 			for ( const WindingVertex& v : face->getWinding() )
@@ -244,14 +268,6 @@ struct FoundBrush
 			if ( face->isDetail() && ( ceiling ? -1 : 1 ) * face->plane3().normal()[2] > 1e-4 )
 				shader = face->GetShader();
 		}
-	}
-	Shape shape( const DoubleVector3& origin ) const {
-		Shape shape{ {}, shader };
-		for ( const DoubleVector3& corner : corners ) {
-			const DoubleVector3 v = ( corner - origin ) * double( c_parts );
-			shape.corners.insert( { int( std::lround( v[0] ) ), int( std::lround( v[1] ) ), int( std::lround( v[2] ) ) } );
-		}
-		return shape;
 	}
 };
 } // namespace
@@ -269,6 +285,42 @@ void TerrainData::create( int columns, int rows ){
 
 std::size_t TerrainData::brushCount() const {
 	return std::ranges::count_if( squares, []( std::uint8_t square ){ return !( square & eOff ); } ) * 2;
+}
+
+double TerrainData::surfaceAt( double x, double y ) const {
+	const double u = std::clamp( x / grid, 0., double( columns ) ), v = std::clamp( y / grid, 0., double( rows ) );
+	const int i = std::min( int( u ), columns - 1 ), j = std::min( int( v ), rows - 1 );
+	const double s = u - i, t = v - j;
+	const double a = height( i, j ), b = height( i + 1, j ), c = height( i + 1, j + 1 ), d = height( i, j + 1 );
+	if ( squares[j * columns + i] & eOther )
+		return s + t <= 1 ? a + ( b - a ) * s + ( d - a ) * t : c + ( d - c ) * ( 1 - s ) + ( b - c ) * ( 1 - t );
+	return s >= t ? a + ( b - a ) * s + ( c - b ) * t : a + ( c - d ) * s + ( d - a ) * t;
+}
+
+bool TerrainData::intersect( const DoubleVector3& start, const DoubleVector3& direction, bool holesToo, double& distance ) const {
+	bool found = false;
+	for ( int y = 0; y < rows; ++y )
+		for ( int x = 0; x < columns; ++x ) {
+			if ( !holesToo && ( squares[y * columns + x] & eOff ) )
+				continue;
+			for ( const Piece& piece : squarePieces( *this, x, y ) ) {
+				const auto corner = [&]( int i ){ return DoubleVector3( piece.corners[i][0], piece.corners[i][1], piece.corners[i][2] ); };
+				const DoubleVector3 a = corner( 0 ), ab = corner( 1 ) - a, ac = corner( 2 ) - a;
+				const DoubleVector3 cross = vector3_cross( direction, ac );
+				const double determinant = vector3_dot( ab, cross ); // above 0: seen from above
+				if ( ( ceiling ? -determinant : determinant ) < 1e-9 )
+					continue;
+				const DoubleVector3 from = start - a;
+				const double u = vector3_dot( from, cross ) / determinant;
+				const DoubleVector3 other = vector3_cross( from, ab );
+				const double v = vector3_dot( direction, other ) / determinant, t = vector3_dot( ac, other ) / determinant;
+				if ( u < 0 || v < 0 || u + v > 1 || t < 0 || ( found && t >= distance ) )
+					continue;
+				found = true;
+				distance = t;
+			}
+		}
+	return found;
 }
 
 int TerrainData::squaresFor( float size, int grid ){
@@ -308,65 +360,135 @@ scene::Node* Terrain_selected(){
 }
 
 ETerrainState Terrain_read( scene::Node& terrain, TerrainData& data, Vector3& origin ){
-	const auto found = g_data.find( keyValue( terrain, c_terrainKey ) );
-	if ( found == g_data.end() )
-		return ETerrainState::Missing;
-	data = found->second;
-
-	std::multiset<Shape> wanted;
-	Corner low{ 0, 0, 0 };
-	for ( bool first = true; const Piece& piece : makePieces( data ) ) {
-		Shape shape{ {}, data.shader };
-		for ( const Corner& corner : piece.corners )
-			for ( const int z : { corner[2], piece.back } ) {
-				const Corner point{ corner[0], corner[1], z };
-				for ( int i = 0; i < 3; ++i )
-					low[i] = first ? point[i] : std::min( low[i], point[i] );
-				first = false;
-				shape.corners.insert( { point[0] * c_parts, point[1] * c_parts, point[2] * c_parts } );
-			}
-		wanted.insert( std::move( shape ) );
+	const TerrainEdit edit( terrain );
+	if ( edit.state() != ETerrainState::Missing ) {
+		data = edit.data();
+		origin = edit.origin();
 	}
+	return edit.state();
+}
+
+TerrainEdit::TerrainEdit( scene::Node& terrain ) : m_terrain( &terrain ), m_state( ETerrainState::Missing ){
+	const auto data = g_data.find( keyValue( terrain, c_terrainKey ) );
+	if ( data == g_data.end() )
+		return;
+	m_data = data->second;
+	m_brushes.assign( m_data.squares.size() * 2, nullptr );
+
+	std::vector<std::pair<Shape, std::size_t>> wanted; // with their slots
+	Corner low{ 0, 0, 0 };
+	for ( bool first = true; const Piece& piece : makePieces( m_data ) ) {
+		wanted.push_back( { Shape( piece ), piece.slot } );
+		for ( const Corner& corner : wanted.back().first.corners ) {
+			for ( int i = 0; i < 3; ++i )
+				low[i] = first ? corner[i] : std::min( low[i], corner[i] );
+			first = false;
+		}
+	}
+	std::ranges::sort( wanted );
 
 	std::vector<FoundBrush> brushes;
 	DoubleVector3 mins( 0, 0, 0 );
 	bool others = false;
 	forEachChild( terrain, [&]( scene::Node& node ){
-		const Brush* brush = Node_getBrush( node );
-		if ( brush == nullptr ) {
+		m_layer = node.m_layer;
+		if ( Node_getBrush( node ) == nullptr ) {
 			others = true;
 			return;
 		}
 		bool first = brushes.empty();
-		for ( const DoubleVector3& corner : brushes.emplace_back( *brush, data.ceiling ).corners ) {
+		for ( const DoubleVector3& corner : brushes.emplace_back( node, m_data.ceiling ).corners ) {
 			for ( int i = 0; i < 3; ++i )
 				mins[i] = first ? corner[i] : std::min( mins[i], corner[i] );
 			first = false;
 		}
 	} );
 
-	const auto matches = [&]( const DoubleVector3& origin ){
-		std::multiset<Shape> left = wanted;
+	// no two are equal: each has a place of its own on the grid
+	const auto matches = [&]( const DoubleVector3& origin, bool assign ){
 		std::size_t count = 0;
-		for ( const FoundBrush& brush : brushes )
-			if ( const auto i = left.find( brush.shape( origin ) ); i != left.end() ) {
-				left.erase( i );
-				++count;
-			}
+		for ( const FoundBrush& brush : brushes ) {
+			const Shape shape( brush.corners, origin );
+			if ( !shape.valid || brush.shader != m_data.shader )
+				continue;
+			const auto i = std::ranges::lower_bound( wanted, shape, {}, &std::pair<Shape, std::size_t>::first );
+			if ( i == wanted.end() || i->first != shape )
+				continue;
+			++count;
+			if ( assign )
+				m_brushes[i->second] = brush.node;
+		}
 		return count;
 	};
 	// it can have been moved: where the lowest corner is tells the place, unless it was changed there
-	DoubleVector3 moved = mins - DoubleVector3( low[0], low[1], low[2] );
+	DoubleVector3 moved = mins - DoubleVector3( low[0], low[1], low[2] ) / c_parts;
 	for ( int i = 0; i < 3; ++i )
 		moved[i] = std::round( moved[i] * 8 ) / 8 + 0.; // without the errors of the brushes' corners, and no -0
-	const std::size_t count = matches( moved );
-	origin = moved;
-	if ( count == wanted.size() && count == brushes.size() && !others )
-		return ETerrainState::Good;
+	const std::size_t count = matches( moved, true );
+	m_origin = moved;
+	if ( count == wanted.size() && count == brushes.size() && !others && std::size_t( std::ranges::count( m_brushes, nullptr ) ) == m_brushes.size() - count ) {
+		m_state = ETerrainState::Good;
+		return;
+	}
+	m_state = ETerrainState::Changed;
 	Vector3 stored;
-	if ( string_parse_vector3( keyValue( terrain, c_originKey ), stored ) && matches( stored ) >= count )
-		origin = stored;
-	return ETerrainState::Changed;
+	if ( string_parse_vector3( keyValue( terrain, c_originKey ), stored ) && matches( stored, false ) >= count )
+		m_origin = stored;
+}
+
+void TerrainEdit::start(){
+	const std::vector<scene::Node*> selected = Groups_selected();
+	m_selected = std::ranges::find( selected, m_terrain ) != selected.end();
+	m_started = m_data;
+	GlobalUndoSystem().start();
+}
+
+void TerrainEdit::update( const TerrainData& data ){
+	const TerrainData old = std::exchange( m_data, data );
+	for ( int y = 0; y < data.rows; ++y )
+		for ( int x = 0; x < data.columns; ++x ) {
+			const std::size_t square = y * data.columns + x;
+			const auto same = [&]( int right, int up ){ return old.height( x + right, y + up ) == data.height( x + right, y + up ); };
+			if ( old.squares[square] == data.squares[square] && same( 0, 0 ) && same( 1, 0 ) && same( 0, 1 ) && same( 1, 1 ) )
+				continue;
+			const bool off = data.squares[square] & TerrainData::eOff;
+			for ( const Piece& piece : squarePieces( data, x, y ) ) {
+				scene::Node*& node = m_brushes[piece.slot];
+				if ( off ) {
+					if ( node != nullptr )
+						Node_getTraversable( *m_terrain )->erase( *std::exchange( node, nullptr ) );
+				}
+				else if ( node != nullptr ) {
+					makeBrush( *Node_getBrush( *node ), piece, data, m_origin );
+				}
+				else {
+					node = &insertBrush( *m_terrain, piece, data, m_origin, m_layer );
+				}
+			}
+		}
+	SceneChangeNotify();
+}
+
+void TerrainEdit::finish( const char* command ){
+	if ( !( m_data == m_started ) )
+		setKeys( *m_terrain, m_data, m_origin );
+	if ( m_selected ) // filled holes too
+		Groups_select( *m_terrain );
+	GlobalUndoSystem().finish( command );
+	SceneChangeNotify();
+}
+
+std::vector<scene::Node*> Terrains_reachable(){
+	std::vector<scene::Node*> terrains;
+	GroupIndex index;
+	forEachEntity( [&]( scene::Node& entity ){
+		if ( string_empty( keyValue( entity, c_terrainKey ) ) || index.locked( entity ) )
+			return;
+		const std::vector<scene::Node*> brushes = children( entity );
+		if ( std::ranges::any_of( brushes, []( const scene::Node* brush ){ return brush->visible(); } ) )
+			terrains.push_back( &entity );
+	} );
+	return terrains;
 }
 
 void Terrain_write( scene::Node& terrain, const TerrainData& data, const Vector3& origin ){

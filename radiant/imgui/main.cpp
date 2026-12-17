@@ -27,6 +27,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
+#include <utility>
 
 namespace
 {
@@ -67,9 +68,17 @@ void glfwError( int code, const char* description ){
 	fprintf( stderr, "GLFW error %d: %s\n", code, description );
 }
 
+bool g_wakeUpPosted = false; ///< since the events were handled last
+
+/// One is enough: each changed object asks for a frame, and thousands of events take seconds (macOS).
+void wakeUp(){
+	if ( !std::exchange( g_wakeUpPosted, true ) )
+		glfwPostEmptyEvent();
+}
+
 /// MainLoopTimer wakeup: the loop computes its wait from the timers, so only interrupt the wait
 void mainLoopWakeup( int delayMsec ){
-	glfwPostEmptyEvent();
+	wakeUp();
 }
 
 void runPostedCalls(){
@@ -191,10 +200,12 @@ void waitAndRunTimers(){
 	const int timerMsec = MainLoop_msecUntilNext();
 	if ( g_framesToDraw > 0 || timerMsec == 0 ) {
 		glfwPollEvents();
+		g_wakeUpPosted = false;
 	}
 	else {
 		const int checkMsec = Viewports_detached() && UI_focused() ? c_pointerCheckMsec : c_signalCheckMsec;
 		glfwWaitEventsTimeout( ( timerMsec > 0 ? std::min( timerMsec, checkMsec ) : checkMsec ) / 1000.0 );
+		g_wakeUpPosted = false;
 	}
 	if ( Viewports_detached() && Viewports_pointerMoved() )
 		onEvent();
@@ -220,7 +231,7 @@ GLFWwindow* UI_window(){
 void UI_requestFrame(){
 	onEvent();
 	if ( g_window != nullptr )
-		glfwPostEmptyEvent();
+		wakeUp();
 }
 
 bool UI_inFrame(){
@@ -264,6 +275,7 @@ bool UI_runModal( const std::function<bool()>& done ){
 	}
 	while ( !done() ) {
 		glfwWaitEventsTimeout( Viewports_detached() ? c_pointerCheckMsec / 1000.0 : 0.1 );
+		g_wakeUpPosted = false;
 		Viewports_updateFocus();
 		UI_frame();
 		runPostedCalls(); // a dialog's contents can open another dialog
@@ -281,8 +293,10 @@ void MainFrame_quit(){
 
 void process_gui(){
 	// keeps the window responsive during long operations; no frame is drawn here, it may be inside one
-	if ( g_window != nullptr )
+	if ( g_window != nullptr ) {
 		glfwPollEvents();
+		g_wakeUpPosted = false;
+	}
 }
 
 

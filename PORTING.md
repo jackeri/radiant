@@ -699,7 +699,7 @@ http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.si
 ## Current task: terrain tool
 
 Agreed on 2026-12-17: ground that is not flat is made and painted in the editor, outside and inside buildings. Work is on
-the branch `imgui-terrain`. Step 1 is done (2026-12-17).
+the branch `imgui-terrain`. Steps 1 and 2 are done (2026-12-17).
 
 What was looked at: the terrain of Fueldump, Goldrush and Oasis is a grid of triangles, mostly 256 units (Fueldump) or 128
 units wide. A picture (`_indexmap`) gives each point a texture, and the compiler makes the shader names from it: `name_0` where
@@ -728,8 +728,12 @@ Steps, each usable by itself:
 
 1. The object (done): `radiant/terrain.*`, Brush > Terrain > Make Terrain, Terrain Settings. Made of the selected brushes:
    place, size and texture; squares, thickness, floor or ceiling; saved and loaded, undo, move, copy, linked copies.
-   Not in the menus yet: switching squares off (the data has it) and the caulk floor.
-2. Sculpting in the 3D view with a round brush: raise, lower, smooth, flatten, ramp, noise; radius and strength.
+   Not done: the caulk floor.
+2. Sculpting (done): `radiant/imgui/sculpt.*`, Brush > Terrain > Sculpt Terrain. A round brush in the 3D view: raise, lower,
+   smooth, flatten, ramp, noise, holes; radius and strength. Only the brushes that change are made again (`TerrainEdit`):
+   19 ms a frame with a radius of 1400 units on 8192 brushes. Not done: sculpting in the 2D views.
+   For this, requests for a frame now post one event instead of one for each changed object (`wakeUp` in `main.cpp`): macOS
+   took seconds for thousands of them.
 3. Painting: a set of textures, the shaders and the picture written for the compiler, rules for a first pass (slope, height),
    then by hand. Shown blended in the 3D view.
 4. Roads: a curve that flattens the ground along it and paints the road.

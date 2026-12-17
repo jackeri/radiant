@@ -7,6 +7,7 @@
  */
 
 #include "ui.h"
+#include "sculpt.h"
 
 #include "uidialogs.h"
 #include "brushmanip.h"
@@ -241,9 +242,7 @@ void DoTerrainSettingsDlg(){
 	Vector3 origin;
 	const ETerrainState state = Terrain_read( *terrain, data, origin );
 	if ( state == ETerrainState::Missing ) {
-		ui_messageBox( "The heights of this terrain were not found: the file \".terrain\" that belongs beside the map is missing, "
-		               "or the terrain was copied from another Radiant.\n\nIts brushes are all there, but they cannot be made again.",
-		               c_terrainMessage, EMessageBoxType::Warning );
+		Terrain_askRemake( state );
 		return;
 	}
 	TerrainData changed = data;
@@ -252,13 +251,7 @@ void DoTerrainSettingsDlg(){
 	const int grid = changed.grid;
 	changed.grid = data.grid;
 	changed.setGrid( grid );
-	if ( state == ETerrainState::Changed ) {
-		if ( ui_messageBox( "The brushes of this terrain were changed by hand, or it was turned or scaled.\n\n"
-		                    "Making them again loses these changes. Make them again?",
-		                    c_terrainMessage, EMessageBoxType::Question, eIDYES | eIDNO ) != eIDYES )
-			return;
-	}
-	else if ( changed == data )
+	if ( state == ETerrainState::Good ? changed == data : !Terrain_askRemake( state ) )
 		return;
 	Terrain_write( *terrain, changed, origin );
 }

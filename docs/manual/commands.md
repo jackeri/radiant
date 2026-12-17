@@ -259,6 +259,7 @@ This page is made from the source by `docs/tools/command_reference.py`: do not e
 | Sweep Faces... |  | `ToggleSweep` |
 | Terrain > Make Terrain... |  | `TerrainCreate` |
 | Terrain > Terrain Settings... |  | `TerrainSettings` |
+| Terrain > Sculpt Terrain... |  | `ToggleSculpt` |
 
 ## Curve menu
 

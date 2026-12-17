@@ -11,6 +11,7 @@
  */
 
 #include "ui.h"
+#include "sculpt.h"
 
 #include "commands.h"
 #include "string/string.h"
@@ -194,6 +195,8 @@ void Shortcuts_frame(){
 		it = g_heldKeys.erase( it );
 	}
 
+	if ( Sculpt_busy() )
+		return;
 	if ( io.WantTextInput || ImGui::IsPopupOpen( "", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel ) )
 		return; // typing, or a menu or dialog is open: the keys are theirs
 

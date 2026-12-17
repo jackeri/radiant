@@ -70,8 +70,8 @@ The end of a hollow cylinder becomes a bent pipe this way, and the end of a corr
 
 ## Terrain
 
-Terrain is ground made of squares, each divided into two triangles, whose heights the editor remembers. For now it
-is made flat: tools to shape and paint it come next.
+Terrain is ground made of squares, each divided into two triangles, whose heights the editor remembers. It is
+made flat, then shaped with a brush in the 3D view.
 
 1. Draw a brush where the ground shall be and select it.
 2. **Brush > Terrain > Make Terrain** asks for the size of the squares: 128 units or more for open ground, 32 or 64 for
@@ -81,6 +81,30 @@ is made flat: tools to shape and paint it come next.
 The terrain replaces the brush and takes its texture. It is a [group](09-organising.md#groups): a click selects all of
 it, and it can be moved and copied. **Brush > Terrain > Terrain Settings** changes the squares, thickness, side and
 texture later; the heights stay as close as the new squares allow.
+
+### Sculpt
+
+**Brush > Terrain > Sculpt Terrain** opens the **Sculpt** window. While it is open, drag over terrain in the 3D view;
+the terrain need not be selected. The circle shows what the brush reaches.
+
+| Tool | What it does |
+|---|---|
+| Raise, Lower | as long as the button is held; **Ctrl** does the opposite |
+| Smooth | evens out bumps and edges |
+| Flatten | brings the ground to the height where the drag starts |
+| Ramp | an even slope from where the drag starts to where it ends |
+| Noise | random bumps |
+| Holes | takes squares out, for cellars and stairs; **Ctrl** fills them again |
+
+- **Shift** smooths, with every tool but Holes.
+- **Ctrl+scroll** changes the radius, **Shift+scroll** the strength.
+- Each stroke is one step of **Undo**.
+- Where something stands in front of the terrain, the mouse works as always. **Right-click** still flies the camera.
+- A red circle: the brushes were changed by hand. A click asks whether to make them again.
+
+Close the window to select and move things on the terrain as usual.
+
+### Good to know
 
 - The brushes are detail, so terrain does not close the map. Put a structural floor under it, such as one of caulk.
 - The heights are in a file beside the map, `name.map.terrain`. Keep the two together. Without it the map still

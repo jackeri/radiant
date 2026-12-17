@@ -18,6 +18,7 @@ namespace scene
 {
 class Node;
 }
+class Layer;
 
 struct TerrainData
 {
@@ -37,6 +38,7 @@ struct TerrainData
 	bool operator==( const TerrainData& ) const = default;
 
 	static constexpr int c_maxSquares = 256; ///< along a side
+	static constexpr int c_maxHeight = 1 << 16; ///< and lowest, below 0
 	static constexpr int c_minThickness = 4, c_maxThickness = 4096;
 
 	/// \brief A flat one.
@@ -48,6 +50,10 @@ struct TerrainData
 		return heights[y * ( columns + 1 ) + x];
 	}
 	std::size_t brushCount() const;
+	/// \brief The height of the surface at a place; of the nearest edge outside of it.
+	double surfaceAt( double x, double y ) const;
+	/// \brief Where a ray meets the side of the surface that is seen; \p distance is in lengths of \p direction.
+	bool intersect( const DoubleVector3& start, const DoubleVector3& direction, bool holesToo, double& distance ) const;
 	/// \brief The number of squares of size \p grid that cover \p size.
 	static int squaresFor( float size, int grid );
 	/// \brief The same ground with other squares; it can get up to one of them larger.
@@ -67,6 +73,42 @@ scene::Node* Terrain_selected();
 ETerrainState Terrain_read( scene::Node& terrain, TerrainData& data, Vector3& origin );
 /// \brief Makes the brushes again.
 void Terrain_write( scene::Node& terrain, const TerrainData& data, const Vector3& origin );
+
+/// \brief Changes a terrain step by step as one command, making only those brushes again that change.
+class TerrainEdit
+{
+	scene::Node* m_terrain;
+	ETerrainState m_state;
+	TerrainData m_data;
+	TerrainData m_started;
+	Vector3 m_origin{ 0, 0, 0 };
+	std::vector<scene::Node*> m_brushes; ///< two for each square; null in a hole
+	Layer* m_layer = nullptr;
+	bool m_selected = false;
+public:
+	/// \brief Valid until the scene changes, but for the changes made through it.
+	explicit TerrainEdit( scene::Node& terrain );
+	scene::Node& terrain() const {
+		return *m_terrain;
+	}
+	/// \brief Only a Good one can be changed.
+	ETerrainState state() const {
+		return m_state;
+	}
+	const TerrainData& data() const {
+		return m_data;
+	}
+	const Vector3& origin() const {
+		return m_origin;
+	}
+	void start();
+	/// \brief \p data differs only in heights and squares.
+	void update( const TerrainData& data );
+	void finish( const char* command );
+};
+
+/// \brief All terrains that can be seen and changed with the group that is open.
+std::vector<scene::Node*> Terrains_reachable();
 
 /// \brief The bounds of the selection; false if it is not made of brushes of the world or of the open group.
 bool Terrain_canCreate( Vector3& mins, Vector3& maxs );
