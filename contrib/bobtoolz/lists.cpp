@@ -44,6 +44,7 @@ bool LoadExclusionList( const char* filename, std::vector<CopiedString>& exclusi
 	return false;
 }
 
+#ifdef RADIANT_QT
 QStringList LoadListStore( char* filename ){
 	QStringList list;
 	FILE* eFile = fopen( filename, "r" );
@@ -67,3 +68,4 @@ QStringList LoadListStore( char* filename ){
 	globalErrorStream() << "Failed To Load GList: " << filename << '\n';
 	return list;
 }
+#endif

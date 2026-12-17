@@ -36,6 +36,7 @@
 #include "qerplugin.h"   // declaration to use other interfaces as a plugin
 
 #include "generic/vector.h"
+#ifdef RADIANT_QT
 #include "qtutil/spinbox.h"
 #include <QDialog>
 #include <QPushButton>
@@ -43,6 +44,7 @@
 #include <QFrame>
 #include <QFormLayout>
 #include <QHBoxLayout>
+#endif
 
 
 
@@ -67,7 +69,7 @@ public:
 //  *************************
 namespace SunPlug
 {
-QWidget* main_window;
+class QWidget* main_window;
 char MenuList[100] = "";
 
 const char* init( void* hApp, void* pMainWidget ){
@@ -230,6 +232,7 @@ void MapCoordinator(){
 				theWorldspawn->setKeyValue( "mapcoordsmaxs", StringStream<64>( max.x(), ' ', max.y() ) );
 			}
 		}
+#ifdef RADIANT_QT
 		else {
 			QDialog dialog( SunPlug::main_window, Qt::Dialog | Qt::WindowCloseButtonHint );
 			dialog.setWindowTitle( "ET-MapCoordinator" );
@@ -289,6 +292,7 @@ void MapCoordinator(){
 				}
 			}
 		}
+#endif
 	}
 	else {
 		globalErrorStream() << "SunPlug: no worldspawn found!\n"; // output error to console

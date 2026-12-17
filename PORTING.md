@@ -705,8 +705,11 @@ Ideas with a plan, not started. Each needs the user's go-ahead first.
 Decided on 2026-12-17: the editor supports macOS, Windows and Linux. Needed before Qt is removed. The user builds and
 tests on Windows and Linux; what they find is fixed here. Open besides that:
 
-- The GitHub workflow (`.github/workflows/build.yml`) still calls `make`, which was removed. It should use CMake.
-- Packages to give away: a zip for Windows with its libraries, an AppImage for Linux; macOS has `package-macos`.
+- The GitHub workflow (`.github/workflows/build.yml`, rewritten on 2026-12-17, not run yet) builds the ImGui editor for all
+  three with CMake and `-DRADIANT_QT=OFF`, started by hand. Windows: a zip with the libraries of MSYS2. Linux: a `.tar.xz`
+  for systems with the C library of Ubuntu 24.04 or newer. macOS: `package-macos`, Apple silicon, macOS 15 or newer.
+- `RADIANT_QT=OFF` leaves out the Qt editor, `libs/qtutil` and, by `#ifdef RADIANT_QT`, the Qt dialogs of the plugins. This
+  marks what can be deleted there later.
 
 ### Ideas from TrenchBroom
 

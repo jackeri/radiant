@@ -8,6 +8,7 @@
 #include "modulesystem/singletonmodule.h"
 #include "typesystem.h"
 
+#ifdef RADIANT_QT
 #include <QWidget>
 #include <QDialog>
 #include <QEventLoop>
@@ -20,6 +21,7 @@
 #include <QPushButton>
 #include "qtutil/spinbox.h"
 #include "qtutil/combobox.h"
+#endif
 
 #include "scenelib.h"
 
@@ -40,7 +42,7 @@
 namespace terrain_generator
 {
 
-QWidget* main_window;
+class QWidget* main_window;
 
 const char* init( void* hApp, void* pMainWidget ){
 	main_window = static_cast<QWidget*>( pMainWidget );
@@ -531,6 +533,7 @@ void dispatch( const char* command, float* vMin, float* vMax, bool bSingleBrush 
 			showForm();
 			return;
 		}
+#ifdef RADIANT_QT
 		// Only one generator dialog at a time. Re-running the command while
 		// it's open just raises the existing window instead of stacking new ones.
 		static QDialog* s_active_dialog = nullptr;
@@ -953,6 +956,7 @@ void dispatch( const char* command, float* vMin, float* vMax, bool bSingleBrush 
 		s_frequency        = frequency_spin->value();
 		s_texture          = texture_edit->text().toStdString();
 		s_active_dialog = nullptr;
+#endif
 	}
 }
 

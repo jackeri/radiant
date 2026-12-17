@@ -6,7 +6,8 @@ The editor, its modules and plugins are built with CMake. The map compilers are 
 Dependencies
 ------------
 - CMake >= 3.20 and a C++20 compiler (Ninja recommended)
-- Qt5 (Core, Gui, Widgets, Svg) -- the radiant executable, being replaced by Dear ImGui
+- Qt5 (Core, Gui, Widgets, Svg) -- the radiant executable, being replaced by Dear ImGui. Not needed with
+  -DRADIANT_QT=OFF, which builds only radiant-imgui
 - GLFW >= 3.3 -- the radiant-imgui executable (Dear ImGui is bundled in libs/imgui); without GLFW
   only radiant is built
 - glib, libxml2, zlib, OpenGL
@@ -23,8 +24,28 @@ macOS (Homebrew)
 
 Linux
 -----
+Debian and Ubuntu, for the ImGui editor alone (not tested yet):
+  sudo apt-get install build-essential cmake ninja-build pkg-config python3 libgl-dev libglib2.0-dev libxml2-dev \
+    zlib1g-dev libglfw3-dev
+  cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DRADIANT_QT=OFF
+  cmake --build build
+With Qt installed as well, for both editors:
   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
   cmake --build build
+
+Windows
+-------
+MSYS2, in its UCRT64 shell, for the ImGui editor alone (not tested yet):
+  pacboy -S gcc:p cmake:p ninja:p pkgconf:p python:p glib2:p libxml2:p zlib:p glfw:p     (pacboy: pacman -S pactoys)
+  cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DRADIANT_QT=OFF
+  cmake --build build
+Start build/install/radiant-imgui.exe from that shell: elsewhere Windows does not find the libraries of MSYS2.
+
+Packages made by GitHub
+-----------------------
+.github/workflows/build.yml builds the ImGui editor for macOS, Windows and Linux and packs it with its libraries. It is
+started by hand: Actions > build > Run workflow, or gh workflow run build.yml --ref <branch>. The packages hold no game
+pack and no map compiler: add a game pack in gamepacks/, and set the compiler in the preferences.
 
 Map compiler
 ------------

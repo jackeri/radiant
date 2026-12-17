@@ -33,6 +33,7 @@
 #include "bsploader.h"
 
 #include "bobToolz-GTK.h"
+#ifdef RADIANT_QT
 #include <QDialog>
 #include <QCloseEvent>
 #include <QVBoxLayout>
@@ -40,6 +41,7 @@
 #include <QHeaderView>
 #include <QPushButton>
 #include <QCheckBox>
+#endif
 #include "visfind.h"
 #include "qerplugin.h"
 #include <string>
@@ -65,7 +67,9 @@ DVisDrawer::~DVisDrawer(){
 	destroyShaders();
 
 	delete m_list;
+#ifdef RADIANT_QT
 	delete m_dialog;
+#endif
 	FreeBSPData();
 
 	SceneChangeNotify();
@@ -152,10 +156,13 @@ void DVisDrawer::ClearPoints(){
 		m_selected = -1;
 		return;
 	}
+#ifdef RADIANT_QT
 	m_table->setCurrentCell( -1, -1 ); // unset current item, so QTableWidget::currentCellChanged will be triggered for the same valid index later
+#endif
 }
 
 
+#ifdef RADIANT_QT
 class VisDialog : public QDialog
 {
 protected:
@@ -174,6 +181,7 @@ protected:
 	}
 };
 
+#endif
 void DVisDrawer::selectRow( int row ){
 	m_selected = row;
 	const int leafnum = atoi( m_rows[row][0].c_str() );
@@ -200,6 +208,7 @@ bool DVisDrawer::drawForm( UIForm& form ){
 void DVisDrawer::ui_create(){
 	if ( m_form )
 		return;
+#ifdef RADIANT_QT
 	m_dialog = new VisDialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	m_dialog->setWindowTitle( "BSP leafs" );
 
@@ -243,6 +252,7 @@ void DVisDrawer::ui_create(){
 			QObject::connect( butt, &QPushButton::clicked, []( bool ){ DoVisAnalyse(); } );
 		}
 	}
+#endif
 }
 
 void DVisDrawer::ui_leaf_add( int leafnum, int nleafs, int nsurfs, int nshaders ){
@@ -251,6 +261,7 @@ void DVisDrawer::ui_leaf_add( int leafnum, int nleafs, int nsurfs, int nshaders 
 		                    std::to_string( nsurfs ).c_str(), std::to_string( nshaders ).c_str() } );
 		return;
 	}
+#ifdef RADIANT_QT
 	const int row = m_table->rowCount();
 	m_table->insertRow( row );
 	auto setColData = [&]( int col, int num ){
@@ -263,6 +274,7 @@ void DVisDrawer::ui_leaf_add( int leafnum, int nleafs, int nsurfs, int nshaders 
 	setColData( 1, nleafs );
 	setColData( 2, nsurfs );
 	setColData( 3, nshaders );
+#endif
 }
 
 void DVisDrawer::ui_show(){
@@ -272,8 +284,10 @@ void DVisDrawer::ui_show(){
 			[](){ g_VisView.reset(); } );
 		return;
 	}
+#ifdef RADIANT_QT
 	m_table->setSortingEnabled( true ); // enable once after construction for performance
 	m_dialog->show();
+#endif
 }
 
 void DVisDrawer::ui_leaf_show( int leafnum ){
@@ -284,7 +298,9 @@ void DVisDrawer::ui_leaf_show( int leafnum ){
 				return selectRow( i );
 		return;
 	}
+#ifdef RADIANT_QT
 	for( int i = 0; i < m_table->rowCount(); ++i )
 		if( m_table->item( i, 0 )->data( Qt::ItemDataRole::DisplayRole ).toInt() == leafnum )
 			return m_table->setCurrentCell( i, 0 );
+#endif
 }

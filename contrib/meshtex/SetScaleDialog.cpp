@@ -87,6 +87,7 @@ SetScaleDialog::SetScaleDialog(const std::string& key) :
    _nullVisitor(new MeshVisitor())
 {
    _title = DIALOG_SET_SCALE_TITLE;
+#ifdef RADIANT_QT
    if (_dialog == nullptr)
    {
       return; // a plugin form: DrawForm
@@ -270,6 +271,7 @@ SetScaleDialog::SetScaleDialog(const std::string& key) :
          CreateCancelButtonCallback( buttons->addButton( QDialogButtonBox::StandardButton::Cancel ) );
       }
    }
+#endif
 }
 
 /**
@@ -299,10 +301,12 @@ SetScaleDialog::Apply()
       return false;
    }
 
+#ifdef RADIANT_QT
    if (_dialog != nullptr)
    {
       ReadWidgets();
    }
+#endif
    // See if we're going to be affecting the S and/or T texture axis.
    const bool sApply = _s.apply;
    const bool tApply = _t.apply;
@@ -384,12 +388,13 @@ SetScaleDialog::PopulateSWidgets(float scale,
    // Use the texture info to populate some of our widgets.
    _s.scale = scale;
    _s.tiles = tiles;
-   if (_dialog == nullptr)
+#ifdef RADIANT_QT
+   if (_dialog != nullptr)
    {
-      return;
+      s_scale->setValue( scale);
+      s_tiles->setValue( tiles);
    }
-   s_scale->setValue( scale);
-   s_tiles->setValue( tiles);
+#endif
 }
 
 /**
@@ -405,14 +410,16 @@ SetScaleDialog::PopulateTWidgets(float scale,
    // Use the texture info to populate some of our widgets.
    _t.scale = scale;
    _t.tiles = tiles;
-   if (_dialog == nullptr)
+#ifdef RADIANT_QT
+   if (_dialog != nullptr)
    {
-      return;
+      t_scale->setValue( scale);
+      t_tiles->setValue( tiles);
    }
-   t_scale->setValue( scale);
-   t_tiles->setValue( tiles);
+#endif
 }
 
+#ifdef RADIANT_QT
 /**
  * Read the Qt widgets into the settings Apply uses.
  */
@@ -442,6 +449,7 @@ SetScaleDialog::ReadWidgets()
    _t.refTotal = col_ref_total->isChecked();
 }
 
+#endif
 /**
  * The dialog as a plugin form: the S settings, then the T settings.
  */

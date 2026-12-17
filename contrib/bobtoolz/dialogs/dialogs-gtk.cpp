@@ -26,6 +26,7 @@
 
 #include "../bobToolz-GTK.h"
 
+#ifdef RADIANT_QT
 #include <QDialog>
 #include <QGroupBox>
 #include <QFormLayout>
@@ -42,6 +43,7 @@
 #include <QTabWidget>
 #include "qtutil/spinbox.h"
 #include "qtutil/combobox.h"
+#endif
 
 
 /*--------------------------------
@@ -59,6 +61,7 @@ EMessageBoxReturn DoMessageBox( const char* lpText, const char* lpCaption, EMess
 	return GlobalRadiant().m_pfnMessageBox( g_pRadiantWnd, lpText, lpCaption, type, 0 );
 }
 
+#ifdef RADIANT_QT
 bool DoIntersectBox( IntersectRS* rs ){
 	if ( GlobalRadiant().m_pfnFormDialog != nullptr ) // an editor with plugin forms (ImGui)
 		return FormIntersectBox( rs );
@@ -834,3 +837,35 @@ bool DoMakeChainBox( MakeChainRS* rs ){
 	}
 	return false;
 }
+
+#else // only the plugin forms
+
+bool DoIntersectBox( IntersectRS* rs ){
+	return FormIntersectBox( rs );
+}
+bool DoPolygonBox( PolygonRS* rs ){
+	return FormPolygonBox( rs );
+}
+bool DoBuildStairsBox( BuildStairsRS* rs ){
+	return FormBuildStairsBox( rs );
+}
+bool DoDoorsBox( DoorRS* rs ){
+	return FormDoorsBox( rs );
+}
+bool DoApertureDoorsBox( ApertureDoorRS* rs ){
+	return FormApertureDoorsBox( rs );
+}
+EMessageBoxReturn DoPathPlotterBox( PathPlotterRS* rs ){
+	return FormPathPlotterBox( rs );
+}
+EMessageBoxReturn DoCTFColourChangeBox(){
+	return FormCTFColourChangeBox();
+}
+EMessageBoxReturn DoResetTextureBox( ResetTextureRS* rs ){
+	return FormResetTextureBox( rs );
+}
+bool DoMakeChainBox( MakeChainRS* rs ){
+	return FormMakeChainBox( rs );
+}
+
+#endif

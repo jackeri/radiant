@@ -145,7 +145,7 @@ For whoever does the removal. Everything is in `radiant/` unless a folder is giv
 | Shortcuts | `commandlistdialog.cpp` |
 | Tool dialogs, shader editor | `qtdialogs.cpp` |
 | Themes | `theme.cpp`, `setup/data/tools/themes/` |
-| Plugins | the Qt dialogs in `contrib/` |
+| Plugins | the Qt dialogs in `contrib/`: all between `#ifdef RADIANT_QT` and `#endif` |
 | All of sections 1 to 6, and section 7 decided | the rest: `main.cpp`, `mainframe.cpp`, `groupdialog.cpp`, `camwidget.cpp`, `xywidget.cpp`, `consolewidget.cpp`, `dialog.*`, `qtmisc.*`, `filterbar.cpp`, `pluginmenu.cpp`, `plugintoolbar.cpp`, `viewinput_qt.h`, `windowobservers_qt.cpp`, `libs/qtutil/`, Qt in `CMakeLists.txt` and `COMPILING` |
 
 Notes:

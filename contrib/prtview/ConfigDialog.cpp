@@ -25,6 +25,7 @@
 #include "prtview.h"
 #include "portals.h"
 
+#ifdef RADIANT_QT
 #include <QDialog>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -104,6 +105,7 @@ static QCheckBox* new_checkbox( const char *name, bool& param ){
 	return check;
 }
 
+#endif
 // the configuration as a plugin form window (editors with plugin forms: ImGui); changes apply at once
 static bool drawConfig( UIForm& form ){
 	const auto changed = []( bool changeShaders ){
@@ -173,6 +175,7 @@ void DoConfigDialog(){
 		GlobalRadiant().m_pfnFormWindow( "prtview.config", "Portal Viewer Configuration", drawConfig, {} );
 		return;
 	}
+#ifdef RADIANT_QT
 	auto *dialog = new QDialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	dialog->setWindowTitle( "Portal Viewer Configuration" );
 	dialog->setAttribute( Qt::WidgetAttribute::WA_DeleteOnClose );
@@ -225,4 +228,5 @@ void DoConfigDialog(){
 	}
 
 	dialog->show();
+#endif
 }

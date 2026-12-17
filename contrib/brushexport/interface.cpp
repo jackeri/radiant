@@ -9,6 +9,7 @@
 #include "string/string.h"
 #include <vector>
 
+#ifdef RADIANT_QT
 #include <QEvent>
 inline void qt_connect_shortcut_override( QWidget *widget ){
 	class Filter : public QObject
@@ -118,6 +119,7 @@ QWidget* create_w_plugplug2(){
 	return window;
 }
 
+#endif
 // global main window, is 0 when not created
 // spawn or unhide plugin window
 // the window as a plugin form (editors with plugin forms: ImGui)
@@ -207,7 +209,9 @@ void CreateWindow(){
 		GlobalRadiant().m_pfnFormWindow( "brushexport", "BrushExport-Plugin 3.0 by namespace", drawForm, {} );
 		return;
 	}
+#ifdef RADIANT_QT
 	if( g_dialog.window == nullptr )
 		g_dialog.window = create_w_plugplug2();
 	g_dialog.window->show();
+#endif
 }

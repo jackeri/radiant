@@ -26,7 +26,9 @@
 #include "GenericPluginUI.h"
 #include "GeneralFunctionDialog.h"
 #include "PluginUIMessages.h"
+#ifdef RADIANT_QT
 #include <QButtonGroup>
+#endif
 
 #include "iundo.h"
 
@@ -96,6 +98,7 @@ GeneralFunctionDialog::GeneralFunctionDialog(const std::string& key) :
 {
    // Configure the dialog window.
    _title = DIALOG_GEN_FUNC_TITLE;
+#ifdef RADIANT_QT
    if (_dialog == nullptr)
    {
       return; // a plugin form: DrawForm
@@ -301,6 +304,7 @@ GeneralFunctionDialog::GeneralFunctionDialog(const std::string& key) :
          }
       }
    }
+#endif
 }
 
 /**
@@ -331,10 +335,12 @@ GeneralFunctionDialog::Apply()
    }
 
    // See if we're going to be affecting the S and/or T texture axis.
+#ifdef RADIANT_QT
    if (_dialog != nullptr)
    {
       ReadWidgets();
    }
+#endif
    const bool sApply = _values.sApply;
    const bool tApply = _values.tApply;
 
@@ -412,6 +418,7 @@ GeneralFunctionDialog::Apply()
    return true;
 }
 
+#ifdef RADIANT_QT
 /**
  * Read the Qt widgets into the settings Apply uses.
  */
@@ -442,6 +449,7 @@ GeneralFunctionDialog::ReadWidgets()
    _values.colRefTotal = col_ref_total->isChecked();
 }
 
+#endif
 /**
  * The dialog as a plugin form: S = a * old_S + b * row_dist + ... + f, the same for T, then the slices.
  */

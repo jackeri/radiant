@@ -21,7 +21,11 @@
 
 #include <vector>
 #include "string/string.h"
+#ifdef RADIANT_QT
 #include <QStringList>
+#endif
 
 bool LoadExclusionList( const char* filename, std::vector<CopiedString>& exclusionList );
+#ifdef RADIANT_QT
 QStringList LoadListStore( char* filename );
+#endif

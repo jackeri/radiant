@@ -31,6 +31,7 @@
 
 #include "qerplugin.h"
 
+#ifdef RADIANT_QT
 #include <QDialog>
 #include <QWidget>
 #include <QFormLayout>
@@ -45,6 +46,16 @@
 #include <QFrame>
 #include <QLabel>
 #include "qtutil/spinbox.h"
+#else // only names: no widgets are made
+class QDialog;
+class QWidget;
+class QAbstractButton;
+class QRadioButton;
+class QCheckBox;
+class QGroupBox;
+class QSpinBox;
+class QDoubleSpinBox;
+#endif
 
 
 /**

@@ -47,6 +47,7 @@ const std::string& ExportPath(){
 	return s_export_path;
 }
 
+#ifdef RADIANT_QT
 void OnExportClicked( bool choose_path ){
 	if( choose_path ){
 		if ( !ChooseExportPath( g_dialog.window ) )
@@ -119,4 +120,5 @@ void OnRemoveMaterial(){
 }
 
 
+#endif
 } // callbacks

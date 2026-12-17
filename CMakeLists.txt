@@ -29,7 +29,14 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${RADIANT_OUT})
 
 # ---- dependencies -----------------------------------------------------------
 
-find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets Svg)
+# The Qt editor (radiant) and the Qt dialogs of the plugins. OFF: only the ImGui editor, and Qt is not needed.
+option(RADIANT_QT "Build the Qt editor too" ON)
+if(RADIANT_QT)
+	find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets Svg)
+	find_package(glfw3 3.3 QUIET)
+else()
+	find_package(glfw3 3.3 REQUIRED)
+endif()
 find_package(OpenGL REQUIRED)
 find_package(LibXml2 REQUIRED)
 find_package(ZLIB REQUIRED)
@@ -88,7 +95,8 @@ target_include_directories(radiant_common INTERFACE ${CMAKE_SOURCE_DIR}/include 
 target_compile_definitions(radiant_common INTERFACE
 	$<$<CONFIG:Debug>:_DEBUG>
 	$<$<NOT:$<CONFIG:Debug>>:NDEBUG>
-	QT_NO_KEYWORDS
+	$<$<BOOL:${RADIANT_QT}>:RADIANT_QT>
+	$<$<BOOL:${RADIANT_QT}>:QT_NO_KEYWORDS>
 	"RADIANT_VERSION=\"${RADIANT_VERSION}\""
 	"RADIANT_MAJOR_VERSION=\"${RADIANT_MAJOR_VERSION}\""
 	"RADIANT_MINOR_VERSION=\"${RADIANT_MINOR_VERSION}\""
@@ -124,7 +132,10 @@ function(radiant_module name dir)
 	endif()
 endfunction()
 
-set(QTW Qt5::Widgets)
+set(QTW "")
+if(RADIANT_QT)
+	set(QTW Qt5::Widgets)
+endif()
 
 # ---- libs -------------------------------------------------------------------
 
@@ -139,13 +150,15 @@ radiant_static_lib(webplib SOURCES libs/webplib/webplib.cpp)
 radiant_static_lib(xmllib
 	SOURCES libs/xml/ixml.cpp libs/xml/xmlelement.cpp libs/xml/xmlparser.cpp libs/xml/xmltextags.cpp libs/xml/xmlwriter.cpp
 	LINK LibXml2::LibXml2 PkgConfig::GLIB)
-radiant_static_lib(qtutil
-	SOURCES
-		libs/qtutil/accelerator.cpp libs/qtutil/clipboard.cpp libs/qtutil/dialog.cpp libs/qtutil/entry.cpp
-		libs/qtutil/filechooser.cpp libs/qtutil/glwidget.cpp libs/qtutil/guisettings.cpp
-		libs/qtutil/mainloop_qt.cpp libs/qtutil/image.cpp libs/qtutil/menu.cpp libs/qtutil/messagebox.cpp
-		libs/qtutil/nonmodal.cpp libs/qtutil/toolbar.cpp libs/qtutil/widget.cpp
-	LINK PkgConfig::GLIB ${QTW})
+if(RADIANT_QT)
+	radiant_static_lib(qtutil
+		SOURCES
+			libs/qtutil/accelerator.cpp libs/qtutil/clipboard.cpp libs/qtutil/dialog.cpp libs/qtutil/entry.cpp
+			libs/qtutil/filechooser.cpp libs/qtutil/glwidget.cpp libs/qtutil/guisettings.cpp
+			libs/qtutil/mainloop_qt.cpp libs/qtutil/image.cpp libs/qtutil/menu.cpp libs/qtutil/messagebox.cpp
+			libs/qtutil/nonmodal.cpp libs/qtutil/toolbar.cpp libs/qtutil/widget.cpp
+		LINK PkgConfig::GLIB ${QTW})
+endif()
 # UI helpers without a toolkit (GL text...), shared by the Qt and ImGui editors.
 radiant_static_lib(uiutil SOURCES libs/uiutil/glfont.cpp)
 # mathlib is only used by bobtoolz.
@@ -173,19 +186,20 @@ target_link_libraries(radiantcore PUBLIC radiant_common commandlib uiutil l_net 
 	OpenGL::GL LibXml2::LibXml2 PkgConfig::GLIB ZLIB::ZLIB ${CMAKE_DL_LIBS})
 
 # Qt editor: the core plus the Qt UI (implements the core's "implemented by the UI" hooks).
-set(RADIANT_SOURCES
-	builddialog camwidget commandlistdialog consolewidget dialog entityinspector entitylist feedbackdialog
-	filterbar findtexturedialog groupdialog qtdialogs qtmisc layerswindow mainframe main modelwidget patchdialog
-	pluginmenu plugintoolbar preferencedialog surfacedialog texwidget theme treemodel windowobservers_qt
-	xywidget)
-list(TRANSFORM RADIANT_SOURCES PREPEND radiant/)
-list(TRANSFORM RADIANT_SOURCES APPEND .cpp)
-add_executable(radiant ${RADIANT_SOURCES})
-target_link_libraries(radiant PRIVATE radiantcore qtutil ${QTW} Qt5::Svg)
+if(RADIANT_QT)
+	set(RADIANT_SOURCES
+		builddialog camwidget commandlistdialog consolewidget dialog entityinspector entitylist feedbackdialog
+		filterbar findtexturedialog groupdialog qtdialogs qtmisc layerswindow mainframe main modelwidget patchdialog
+		pluginmenu plugintoolbar preferencedialog surfacedialog texwidget theme treemodel windowobservers_qt
+		xywidget)
+	list(TRANSFORM RADIANT_SOURCES PREPEND radiant/)
+	list(TRANSFORM RADIANT_SOURCES APPEND .cpp)
+	add_executable(radiant ${RADIANT_SOURCES})
+	target_link_libraries(radiant PRIVATE radiantcore qtutil ${QTW} Qt5::Svg)
+endif()
 
 # ImGui editor: the core plus the ImGui UI (radiant/imgui/). Without Qt: GLFW and Qt cannot share a
 # process on macOS. Built when GLFW is found.
-find_package(glfw3 3.3 QUIET)
 if(glfw3_FOUND)
 	set(IMGUI_DIR ${CMAKE_SOURCE_DIR}/libs/imgui)
 	add_library(imgui STATIC

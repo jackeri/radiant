@@ -36,8 +36,12 @@
  * @param key Unique key to identify this dialog widget.
  */
 GenericDialog::GenericDialog(const std::string& key) :
+#ifdef RADIANT_QT
    // an editor with plugin forms (ImGui) has no QApplication: no QDialog there
    _dialog(GlobalRadiant().m_pfnFormWindow != nullptr ? nullptr : new QDialog( nullptr, Qt::Dialog | Qt::WindowCloseButtonHint )),
+#else
+   _dialog(nullptr),
+#endif
    _window(nullptr),
    _key(key),
    _okCallbackID(0),
@@ -75,11 +79,13 @@ GenericDialog::SetWindow(QWidget *window)
 {
    // Remember the parent window.
    _window = window;
+#ifdef RADIANT_QT
    // Mark this widget as a modal dialog for it.
    if (_dialog != nullptr)
    {
       static_cast<QObject*>( _dialog )->setParent( _window );
    }
+#endif
 }
 
 /**
@@ -119,12 +125,14 @@ GenericDialog::Raise()
       }
       return;
    }
+#ifdef RADIANT_QT
    // Don't bother if not visible.
    if (_dialog->isVisible())
    {
       _dialog->raise();
       _dialog->activateWindow();
    }
+#endif
 }
 
 /**
@@ -144,6 +152,7 @@ GenericDialog::Show(const std::string& triggerCommand)
       Raise();
       return;
    }
+#ifdef RADIANT_QT
    // Show the window if it is currently hidden.
    if (!_dialog->isVisible())
    {
@@ -151,6 +160,7 @@ GenericDialog::Show(const std::string& triggerCommand)
    }
    // Raise the window to the top of the stack.
    Raise();
+#endif
 }
 
 /**
@@ -164,11 +174,13 @@ GenericDialog::Hide()
       _formShown = false; // the form closes at its next frame
       return;
    }
+#ifdef RADIANT_QT
    // Bail out if the window is already invisible.
    if (_dialog->isVisible())
    {
       _dialog->hide();
    }
+#endif
 }
 
 /**
@@ -210,6 +222,7 @@ GenericDialog::FinalizeCallback(QAbstractButton *callbackID)
    }
 }
 
+#ifdef RADIANT_QT
 /**
  * Register the callback for the OK button.
  *
@@ -255,6 +268,7 @@ GenericDialog::CreateCancelButtonCallback(QAbstractButton *button)
    QObject::connect( button, &QAbstractButton::clicked, [this, button](){ FinalizeCallback( button ); } );
 }
 
+#endif
 void
 GenericDialog::FormFinalize(FormButton button)
 {

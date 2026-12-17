@@ -88,6 +88,7 @@ GetInfoDialog::GetInfoDialog(const std::string& key,
 {
    // Configure the dialog window.
    _title = DIALOG_GET_INFO_TITLE;
+#ifdef RADIANT_QT
    if (_dialog == nullptr)
    {
       return; // a plugin form: DrawForm
@@ -127,6 +128,7 @@ GetInfoDialog::GetInfoDialog(const std::string& key,
          CreateCancelButtonCallback( buttons->addButton( QDialogButtonBox::StandardButton::Cancel ) );
       }
    }
+#endif
 }
 
 /**
@@ -159,6 +161,7 @@ GetInfoDialog::Apply()
 
    // If the option to transfer info to Set S/T Scale is active, then only one
    // mesh may be selected.
+#ifdef RADIANT_QT
    if (_dialog != nullptr)
    {
       _values.sRef = s_ref_row->isEnabled();
@@ -167,6 +170,7 @@ GetInfoDialog::Apply()
       _values.tCol = t_ref_col->value();
       _values.transfer = check_transfer->isChecked();
    }
+#endif
    const bool transfer = _values.transfer;
    if (transfer && _nullVisitor->GetVisitedCount() != 1)
    {

@@ -132,6 +132,7 @@ GenericPluginUI::Dialog(const std::string& key)
    return dialogMapIter->second;
 }
 
+#ifdef RADIANT_QT
 /**
  * Declare that the controllee widget should be inactive when the
  * controller widget is inactive. The controllee will be active only
@@ -218,6 +219,7 @@ GenericPluginUI::WidgetControlCallback( QAbstractButton *button )
       controllee->setEnabled( sensitive);
    }
 }
+#endif
 
 /**
  * Generate an error dialog.

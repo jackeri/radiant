@@ -3,6 +3,7 @@
 
 #include <string>
 
+#ifdef RADIANT_QT
 #include <QWidget>
 #include <QGridLayout>
 #include <QRadioButton>
@@ -32,16 +33,19 @@ struct BrushexportDialog
 };
 
 inline BrushexportDialog g_dialog{};
+#endif
 
 
 namespace callbacks {
 
+#ifdef RADIANT_QT
 void OnExportClicked( bool choose_path );
+void OnAddMaterial();
+void OnRemoveMaterial();
+#endif
 /// asks for the .obj to save (a file dialog: not from a form's draw function); false if cancelled
 bool ChooseExportPath( void* parent );
 /// the chosen .obj, empty if none yet
 const std::string& ExportPath();
-void OnAddMaterial();
-void OnRemoveMaterial();
 
 } // callbacks

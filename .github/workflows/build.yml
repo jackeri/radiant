@@ -1,112 +1,147 @@
+# Builds the ImGui editor for macOS, Windows and Linux, without Qt. Started by hand: Actions > build > Run workflow,
+# or: gh workflow run build.yml --ref <branch>
+#
+# Each package holds the editor, its modules and plugins, the manual and the libraries it needs. Not in it: game packs
+# (ETPack has no licence that allows it) and a map compiler, see COMPILING.
 name: build
 
-on: [workflow_dispatch]
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Put the packages in a draft release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  CMAKE_OPTIONS: -G Ninja -DCMAKE_BUILD_TYPE=Release -DRADIANT_QT=OFF
 
 jobs:
-  windows-msys:
-    name: ${{ matrix.config }} Windows ${{ matrix.arch }}
-    runs-on: windows-2022
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [x86_64]
-        cc: [gcc]
-        include:
-          # - arch: x86
-          #   msystem: MINGW32
-          #   prefix: mingw-w64-i686
+  macos:
+    name: macOS arm64
+    runs-on: macos-15
+    steps:
+    - uses: actions/checkout@v7
 
-          - arch: x86_64
-            msystem: MINGW64
-            prefix: mingw-w64-x86_64
+    - name: Install libraries
+      run: brew install ninja pkgconf glib glfw
 
+    # Homebrew's libraries are made for the macOS of the runner, so the editor needs that version too
+    - name: Build
+      run: |
+        cmake -S . -B build $CMAKE_OPTIONS -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 "-DRADIANT_ABOUTMSG=Build ${GITHUB_SHA::8}"
+        cmake --build build --target package-macos
+
+    - name: Package
+      run: ditto -c -k --keepParent build/package/Radiant.app radiant-macos-arm64.zip
+
+    - uses: actions/upload-artifact@v7
+      with:
+        path: radiant-macos-arm64.zip
+        archive: false
+        if-no-files-found: error
+
+  windows:
+    name: Windows x86_64
+    runs-on: windows-latest
     defaults:
       run:
         shell: msys2 {0}
-
     steps:
+    - uses: actions/checkout@v7
+
     - uses: msys2/setup-msys2@v2
       with:
-        install: base-devel ${{ matrix.prefix }}-toolchain ${{ matrix.prefix }}-qt5-base ${{ matrix.prefix }}-qt5-svg ${{ matrix.prefix }}-assimp ${{ matrix.prefix }}-libxml2 git unzip p7zip
-        msystem: ${{ matrix.msystem }}
-        path-type: minimal
-        release: false
-        update: false
-
-    - uses: actions/checkout@v4
-      with:
-        submodules: recursive
+        msystem: UCRT64
+        install: zip
+        pacboy: gcc:p cmake:p ninja:p pkgconf:p python:p glib2:p libxml2:p zlib:p glfw:p
 
     - name: Build
       run: |
-        make MAKEFILE_CONF=msys2-Makefile.conf -j4
-        mkdir -p install/settings
-        7z a Windows-${{ matrix.arch }}.zip ./install/*
-#       zip immediately, since .bla files and empty folders get lost somewhere later otherwise
+        cmake -S . -B build $CMAKE_OPTIONS "-DRADIANT_ABOUTMSG=Build ${GITHUB_SHA::8}"
+        cmake --build build
 
-    - uses: actions/upload-artifact@v4
+    # The libraries of MSYS2 go next to the editor, where Windows finds them for the modules too
+    - name: Package
+      run: |
+        mkdir package
+        mv build/install package/radiant
+        cd package/radiant
+        rm -rf themes
+        for file in *.exe modules/*.dll plugins/*.dll extensions/*.dll; do ldd "$file"; done > ../ldd.txt
+        awk '$3 ~ /^\/ucrt64\/bin\// { print $3 }' ../ldd.txt | sort -u | tee ../libraries.txt
+        test -s ../libraries.txt
+        while read -r library; do cp "$library" .; done < ../libraries.txt
+        cd ..
+        zip -qr ../radiant-windows-x86_64.zip radiant
+
+    - uses: actions/upload-artifact@v7
       with:
-        name: Windows-${{ matrix.arch }}
-        path: Windows-${{ matrix.arch }}.zip
+        path: radiant-windows-x86_64.zip
+        archive: false
         if-no-files-found: error
 
   linux:
-    name: ${{ matrix.config }} Linux ${{ matrix.arch }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [x86_64]
-
+    name: Linux x86_64
+    runs-on: ubuntu-24.04
     steps:
-    - name: Install tools
-      run: |
-          sudo apt-get -qq update
-          sudo apt-get -y install mesa-common-dev qtbase5-dev libqt5svg5-dev libglib2.0-dev libjpeg-dev libpng-dev libassimp-dev
-    - uses: actions/checkout@v4
-      with:
-        submodules: recursive
+    - uses: actions/checkout@v7
 
+    - name: Install libraries
+      run: |
+        sudo apt-get -qq update
+        sudo apt-get -y install ninja-build pkg-config libgl-dev libglib2.0-dev libxml2-dev zlib1g-dev libglfw3-dev
+
+    # The editor looks for libraries in lib/ beside it. RPATH (not RUNPATH, hence the linker flag) also counts for the
+    # libraries that those and the modules need
     - name: Build
       run: |
-        make CC=gcc-14 CXX=g++-14 CXXFLAGS="-Wno-deprecated-copy" -j4
-        ./appimage.sh
-        7z a Linux-${{ matrix.arch }}.7z ./NetRadiant-Custom-x86_64.AppImage
-#        7z a Linux-${{ matrix.arch }}.7z ./install/*
-#       7z to preserve file permissions
+        cmake -S . -B build $CMAKE_OPTIONS "-DRADIANT_ABOUTMSG=Build ${GITHUB_SHA::8}" \
+          '-DCMAKE_BUILD_RPATH=$ORIGIN/lib' -DCMAKE_EXE_LINKER_FLAGS=-Wl,--disable-new-dtags
+        cmake --build build
 
-    - uses: actions/upload-artifact@v4
+    # Libraries that not every system has, or has in another version. The rest (C library, OpenGL, X11) is the system's
+    - name: Package
+      run: |
+        mkdir package
+        mv build/install package/radiant
+        cd package/radiant
+        rm -rf themes
+        mkdir lib
+        ldd radiant-imgui modules/*.so plugins/*.so extensions/*.so > ../ldd.txt
+        if grep "not found" ../ldd.txt; then exit 1; fi
+        awk '$1 ~ /^lib(glfw|xml2|icu|lzma|glib|pcre)/ { print $3 }' ../ldd.txt | sort -u | tee ../libraries.txt
+        test -s ../libraries.txt
+        while read -r library; do cp -L "$library" lib/; done < ../libraries.txt
+        cd ..
+        tar -cJf ../radiant-linux-x86_64.tar.xz radiant
+
+    - uses: actions/upload-artifact@v7
       with:
-        name: Linux-${{ matrix.arch }}
-        path: Linux-${{ matrix.arch }}.7z
+        path: radiant-linux-x86_64.tar.xz
+        archive: false
         if-no-files-found: error
 
-  create-testing:
-    if: github.ref == 'refs/heads/master' && ( github.event_name == 'push' || github.event_name == 'workflow_dispatch' )
-    needs: [windows-msys, linux]
+  release:
+    if: inputs.release
+    needs: [macos, windows, linux]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Download Artifacts
-        uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@v8
+      with:
+        path: packages
+        merge-multiple: true
+        skip-decompress: true # the packages as they are
 
-      - name: Create binary archives
-        shell: bash
-        run: |
-          mv Windows-x86_64/Windows-x86_64.zip netradiant-custom-$(date +%Y%m%d)-windows-x86_64.zip
-          mv Linux-x86_64/Linux-x86_64.7z netradiant-custom-$(date +%Y%m%d)-linux-x86_64.7z
-#         note: 7z dir/* doesn't match .bla (hidden) file in linux under dir/ but matches in subfolders  # or doesn't match there now too?
-
-      - name: Get current date
-        run: |
-          echo "MY_DATE=$(date +'%Y%m%d')" >> $GITHUB_ENV
-
-      - name: Create latest build
-        uses: Garux/action-automatic-releases@master
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          automatic_release_tag: ${{ env.MY_DATE }}
-          prerelease: false
-          title: Latest Build
-          files: |
-            *.zip
-            *.7z
+    # A draft: only people who can write to the repository see it, until it is published on the web page
+    - name: Make a draft release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release create "build-$(date -u +%Y%m%d-%H%M)" packages/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          --draft --prerelease --title "Build $(date -u +%Y-%m-%d)" --notes "Built from ${GITHUB_SHA::8} of $GITHUB_REF_NAME"

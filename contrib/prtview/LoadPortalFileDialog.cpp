@@ -30,6 +30,7 @@
 #include "prtview.h"
 #include "portals.h"
 
+#ifdef RADIANT_QT
 #include <QDialog>
 #include <QLineEdit>
 #include <QDialogButtonBox>
@@ -38,6 +39,7 @@
 #include <QStyle>
 #include <QAction>
 #include <QCheckBox>
+#endif
 
 
 bool DoLoadPortalFileDialog(){
@@ -61,6 +63,7 @@ bool DoLoadPortalFileDialog(){
 		portals.show_2d = show2d;
 		return true;
 	}
+#ifdef RADIANT_QT
 	QDialog dialog( g_pRadiantWnd, Qt::Dialog | Qt::WindowCloseButtonHint );
 	dialog.setWindowTitle( "Load .prt" );
 
@@ -106,5 +109,6 @@ bool DoLoadPortalFileDialog(){
 		return true;
 	}
 
+#endif
 	return false;
 }
