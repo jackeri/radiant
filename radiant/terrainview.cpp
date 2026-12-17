@@ -124,6 +124,31 @@ std::optional<DoubleVector3> originBy( const TerrainData& data, const TerrainTri
 	return DoubleVector3( bounds.origin ) - DoubleVector3( bounds.extents ) - mins;
 }
 
+/// The normal at each point as the compiler has it when it blends by slope (SmoothMetaTriangles in q3map2): the average of
+/// those of the triangles there, equal ones only once.
+std::vector<Vector3> pointNormals( const TerrainData& data, const std::vector<TerrainTriangle>& triangles ){
+	std::vector<std::vector<Vector3>> found( data.heights.size() );
+	for ( const TerrainTriangle& triangle : triangles ) {
+		std::array<DoubleVector3, 3> corners;
+		for ( int i = 0; i < 3; ++i ) {
+			const auto [x, y, z] = data.position( triangle.points[i] );
+			corners[i] = DoubleVector3( x, y, z );
+		}
+		const Vector3 normal( vector3_normalised( vector3_cross( corners[1] - corners[0], corners[2] - corners[0] ) ) );
+		for ( const int point : triangle.points )
+			if ( std::ranges::none_of( found[point], [&]( const Vector3& other ){ return vector3_equal_epsilon( normal, other, .01f ); } ) )
+				found[point].push_back( normal );
+	}
+	std::vector<Vector3> normals;
+	for ( const std::vector<Vector3>& those : found ) {
+		Vector3 sum( 0, 0, 0 );
+		for ( const Vector3& normal : those )
+			sum += normal;
+		normals.push_back( those.empty() ? Vector3( 0, 0, 1 ) : vector3_normalised( sum ) );
+	}
+	return normals;
+}
+
 void build( Paint& paint, const TerrainEdit& edit ){
 	const TerrainData& data = edit.data();
 	const std::vector<scene::Node*>& brushes = edit.brushes();
@@ -157,6 +182,10 @@ void build( Paint& paint, const TerrainEdit& edit ){
 		const float scale = data.textures[i].scale / 100.f;
 		sizes.push_back( Vector2( std::max<std::size_t>( texture.width, 1 ) * scale, std::max<std::size_t>( texture.height, 1 ) * scale ) );
 	}
+	std::vector<std::uint8_t> steep; // alpha of each point
+	if ( data.slope.on )
+		for ( const Vector3& normal : pointNormals( data, edit.triangles() ) )
+			steep.push_back( std::lround( data.slope.share( normal[2] ) * 255 ) );
 	for ( std::size_t i = 0; i < triangles.size(); ++i ) {
 		if ( best == 0 || !there( origins[i], origin ) )
 			continue;
@@ -168,13 +197,17 @@ void build( Paint& paint, const TerrainEdit& edit ){
 		}
 		const Vector3 up = vector3_normalised( vector3_cross( corners[1] - corners[0], corners[2] - corners[0] ) );
 		const Vector3 normal = data.ceiling ? vector3_negated( up ) : up;
-		const auto [low, high] = std::minmax( { data.paint[points[0]], data.paint[points[1]], data.paint[points[2]] } );
+		auto [low, high] = std::minmax( { int( data.paint[points[0]] ), int( data.paint[points[1]] ), int( data.paint[points[2]] ) } );
+		if ( data.slope.on ) {
+			low = data.slope.flat;
+			high = data.slope.steep;
+		}
 		const auto add = [&]( std::vector<Vertex>& vertices, int texture, bool blended ){
 			for ( int j = 0; j < 3; ++j ) {
 				const int k = data.ceiling ? j : 2 - j; // clockwise from where it is seen
 				const Vector3& corner = corners[k];
 				vertices.push_back( { corner, normal, Vector2( corner[0] / sizes[texture][0], -corner[1] / sizes[texture][1] ),
-				                      Colour4b( 255, 255, 255, !blended || data.paint[points[k]] == texture ? 255 : 0 ) } );
+				                      Colour4b( 255, 255, 255, !blended ? 255 : data.slope.on ? steep[points[k]] : data.paint[points[k]] == texture ? 255 : 0 ) } );
 			}
 		};
 		add( paint.m_layers[low].base, low, false );

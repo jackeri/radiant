@@ -138,6 +138,24 @@ Saving the map writes two more kinds of files for the compiler: `scripts/<map>_t
 `maps/<map>_terrain1.tga` for each painted terrain. Put the `.shader` file in the `.pk3` of your map: the game needs it.
 The picture is only for compiling.
 
+### Textures by slope
+
+Instead of painting, the ground can choose between two textures by itself: one where it is flat, one where it is steep.
+That suits cliffs, rocks and cave walls.
+
+1. Choose **Paint** in the Sculpt window, and add a second texture if there is only one.
+2. Choose **By slope**, and the textures for **Flat** and **Steep**.
+3. **Between** has two angles. Flatter ground shows only the first texture, steeper ground only the second; in between
+   they fade. 0 is flat, 90 is a wall.
+
+- The textures follow when you change the shape of the ground.
+- The brush does not paint while this is on, and roads are not painted. What you painted before is kept:
+  **Paint by hand** brings it back.
+- The steep texture is laid on from above too, so it stretches on slopes that are nearly walls.
+- Steps and landmines are those of the flat texture, everywhere on this terrain.
+- Each terrain has its own choice. One can be painted and another go by slope, also when one is above the other, such as
+  the floors of a building.
+
 ### Roads
 
 Choose **Road** in the same window. It brings the ground along a curve to one height from side to side, and paints it.

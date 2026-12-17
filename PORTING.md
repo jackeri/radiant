@@ -699,7 +699,7 @@ http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.si
 ## Current task: terrain tool
 
 Agreed on 2026-12-17: ground that is not flat is made and painted in the editor, outside and inside buildings. Work is on
-the branch `imgui-terrain`. Steps 1 to 7 are done (2026-12-17).
+the branch `imgui-terrain`. Steps 1 to 8 are done (2026-12-17).
 
 What was looked at: the terrain of Fueldump, Goldrush and Oasis is a grid of triangles, mostly 256 units (Fueldump) or 128
 units wide. A picture (`_indexmap`) gives each point a texture, and the compiler makes the shader names from it: `name_0` where
@@ -771,7 +771,14 @@ Steps, each usable by itself:
    `func_group` get one texture each, as the picture is no longer theirs. Not kept: more stages of the shaders
    (`textures/detail_sd/sanddetail` on Goldrush). Compiled maps have no source to read; a decompiled one is worth a try.
    The Rust port of q3map2 reads `.pcx` pictures since 2026-12-17, with the same result as the original compiler.
-8. Manual, a tutorial with an example map, and tests in the game: collision, light, number of brushes.
+8. Textures by slope (done): the choice "By slope" beside "Paint by hand", for each terrain (`TerrainSlope`, file format 5).
+   The compiler still gets `_indexmap`, with the same index everywhere, so the brushes keep `textures/common/terrain` and the
+   only shader, `name_0`, has both textures and `q3map_alphaMod dotProduct2scale ( 0 0 1 min max )`. The compiler averages the
+   normals at each point before that (`SmoothMetaTriangles`, by the 179 degrees of `q3map_terrain`, also without `-meta`);
+   the camera does the same. Checked in the .bsp of both compilers: the alpha of all corners is within 1 of 255 of a
+   calculation from the brushes; a floor, a ceiling, joined triangles, and a painted terrain above one by slope. One shader
+   means one kind of steps for the whole terrain.
+9. Manual, a tutorial with an example map, and tests in the game: collision, light, number of brushes.
 
 Later, if wanted: a model instead of brushes.
 

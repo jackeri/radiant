@@ -9,7 +9,8 @@
 ///
 /// With more than one texture the brushes have the shader c_paintedShader, which makes the compiler take the textures from a
 /// picture. The picture and the shaders it needs are written when the map is saved (terrainshaders.cpp); the camera draws
-/// the paint itself (terrainview.cpp).
+/// the paint itself (terrainview.cpp). With TerrainSlope::on they go by the slope of the ground instead: then the picture is
+/// the same everywhere, and its only shader has both textures.
 
 #include "generic/vector.h"
 #include "imap.h" // GraphTraversalFunc
@@ -21,6 +22,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace scene
@@ -47,6 +49,20 @@ struct TerrainTexture
 	std::optional<std::string> steps;  ///< as TerrainGround::steps
 	std::map<std::string, bool> flags;
 	bool operator==( const TerrainTexture& ) const = default;
+};
+
+/// \brief Two of the textures instead of the paint: one where the ground is flat, one where it is steep.
+struct TerrainSlope
+{
+	bool on = false; ///< only with more than one texture
+	int flat = 0, steep = 1; ///< places in TerrainData::textures
+	int from = 25, to = 45;  ///< degrees: up to the first only the flat one is seen, from the second only the steep one
+	bool operator==( const TerrainSlope& ) const = default;
+
+	/// \brief How much of the steep one is seen, 0 to 1; \p up is the Z of the normal.
+	double share( double up ) const;
+	/// \brief What the compiler needs to get the same: the squares of the cosines of both angles.
+	std::pair<double, double> limits() const;
 };
 
 /// A triangle of the surface, counterclockwise from above: places in TerrainData::heights.
@@ -86,6 +102,7 @@ struct TerrainData
 	bool ceiling = false;      ///< the surface looks down
 	int join = c_joinNone;     ///< triangles are joined where the ground stays within so many units; 0: where it is exactly flat
 	std::vector<TerrainTexture> textures{ 1 }; ///< at least one
+	TerrainSlope slope;
 	std::vector<int> heights;          ///< ( columns + 1 ) * ( rows + 1 ), along X first
 	std::vector<std::uint8_t> paint;   ///< the texture of each point, as heights
 	std::vector<std::uint8_t> squares; ///< columns * rows
@@ -108,6 +125,7 @@ struct TerrainData
 		return heights[y * ( columns + 1 ) + x];
 	}
 	bool isEmpty() const; ///< all holes
+	/// \brief Whether the textures are not on the brushes: by the paint, or by the slope.
 	bool painted() const {
 		return textures.size() > 1;
 	}
@@ -129,6 +147,8 @@ struct TerrainData
 	/// \brief Paints single points again, so that there are fewer triples. Points with the texture \p keep are the last to change.
 	/// One is left wherever three textures meet: only a band of one between the others removes it, which \p all makes.
 	void removeTriples( int keep, bool all );
+	/// \brief The first one left takes its place.
+	void removeTexture( int texture );
 	/// \brief The number of squares of size \p grid that cover \p size.
 	static int squaresFor( float size, int grid );
 	/// \brief The same ground with other squares; it can get up to one of them larger.

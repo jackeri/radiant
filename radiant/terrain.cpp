@@ -35,7 +35,7 @@ using namespace groups;
 namespace
 {
 constexpr char c_fileHeader[] = "radiant-terrain";
-constexpr int c_fileVersion = 4; ///< 1 has no paint, 2 no ground of textures, 3 no joined triangles
+constexpr int c_fileVersion = 5; ///< 1 has no paint, 2 no ground of textures, 3 no joined triangles, 4 no slope
 const std::string c_byShader = "shader", c_none = "none"; ///< in the place of the word for steps
 
 std::map<std::string, TerrainData> g_data; ///< by key; kept until the editor closes, for undo and the clipboard
@@ -68,6 +68,9 @@ std::string toText( const TerrainData& data ){
 			number( on );
 		}
 	}
+	text += "\nslope";
+	for ( const int value : { int( data.slope.on ), data.slope.flat, data.slope.steep, data.slope.from, data.slope.to } )
+		number( value );
 	text += "\nheights\n";
 	for ( int y = 0; y <= data.rows; ++y, text += '\n' )
 		for ( int x = 0; x <= data.columns; ++x )
@@ -158,6 +161,15 @@ bool fromText( Reader& in, int version, TerrainData& data ){
 				}
 			}
 		}
+	}
+	if ( version >= 5 ) {
+		in.expect( "slope" );
+		data.slope.on = in.number( 0, data.painted() );
+		const int last = std::max<int>( data.textures.size(), 2 ) - 1;
+		data.slope.flat = in.number( 0, last );
+		data.slope.steep = in.number( 0, last );
+		data.slope.from = in.number( 0, 89 );
+		data.slope.to = in.number( data.slope.from + 1, 90 );
 	}
 	in.expect( "heights" );
 	for ( int& height : data.heights )
@@ -315,6 +327,16 @@ struct FoundBrush
 
 // ---- data ----------------------------------------------------------------------------------------------
 
+std::pair<double, double> TerrainSlope::limits() const {
+	const auto square = []( int degrees ){ const double c = std::cos( degrees_to_radians( double( degrees ) ) ); return c * c; };
+	return { square( from ), square( to ) };
+}
+
+double TerrainSlope::share( double up ) const {
+	const auto [low, high] = limits();
+	return std::clamp( ( up * up - low ) / ( high - low ), 0., 1. );
+}
+
 void TerrainData::create( int columns, int rows ){
 	this->columns = columns;
 	this->rows = rows;
@@ -405,6 +427,18 @@ void TerrainData::removeTriples( int keep, bool all ){
 				changed = true;
 			}
 	}
+}
+
+void TerrainData::removeTexture( int texture ){
+	textures.erase( textures.begin() + texture );
+	const auto moved = [texture]( int i ){ return i == texture ? 0 : i > texture ? i - 1 : i; };
+	for ( std::uint8_t& point : paint )
+		point = moved( point );
+	slope.flat = moved( slope.flat );
+	slope.steep = moved( slope.steep );
+	if ( slope.flat == slope.steep )
+		( slope.flat != 0 ? slope.flat : slope.steep ) = slope.flat != 0 ? 0 : 1;
+	slope.on &= painted();
 }
 
 double TerrainData::surfaceAt( double x, double y ) const {
@@ -727,7 +761,12 @@ void Terrain_forget( scene::Node& node ){
 		for ( const TerrainTriangle& triangle : edit.triangles() )
 			if ( scene::Node* brush = edit.brushes()[triangle.slot] ) {
 				const auto [a, b, c] = triangle.points;
-				const int texture = data->paint[b] == data->paint[c] ? data->paint[b] : data->paint[a]; // that of two, if any
+				int texture = data->paint[b] == data->paint[c] ? data->paint[b] : data->paint[a]; // that of two, if any
+				if ( data->slope.on ) {
+					const auto corner = [&]( int point ){ const auto [x, y, z] = data->position( point ); return DoubleVector3( x, y, z ); };
+					const DoubleVector3 normal = vector3_normalised( vector3_cross( corner( b ) - corner( a ), corner( c ) - corner( a ) ) );
+					texture = data->slope.share( normal[2] ) < .5 ? data->slope.flat : data->slope.steep;
+				}
 				makeBrush( *Node_getBrush( *brush ), makePiece( *data, triangle ), *data, edit.origin(), data->textures[texture].shader.c_str() );
 			}
 	}

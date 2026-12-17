@@ -1,7 +1,8 @@
 /*
    What the compiler needs of painted terrain: a picture with the texture of each point, and a shader for each texture and
    each pair of them that meet. q3map2 makes the names of the shaders from the key "_shader": "name_0" where a triangle has
-   one texture, "name_0to1" where it has two, blended by the alpha of the corners. The sides of the brushes
+   one texture, "name_0to1" where it has two, blended by the alpha of the corners. Textures by slope are one "name_0", in which
+   "q3map_alphaMod" makes the alpha. The sides of the brushes
    get them too in the .bsp, so steps and the like go by them.
 
    This file is part of radiant-imgui (GPL, see LICENSE).
@@ -200,11 +201,19 @@ void writeStage( std::string& out, const Texture& texture, bool blended ){
 	out += std::string( "\t\ttcMod scale " ) + scale + "\n\t}\n";
 }
 
-void writeShader( std::string& out, const std::string& name, const std::string& suffix, const Texture& low, const Texture* high ){
+/// \param slope if not null, \p high is blended by it, not by the paint
+void writeShader( std::string& out, const std::string& name, const std::string& suffix, const Texture& low, const Texture* high, const TerrainSlope* slope = nullptr ){
 	out += "\ntextures/" + name + '_' + suffix + "\n{\n\tq3map_baseshader textures/" + name + "_base\n";
-	// where two meet: the steps of the upper one, the rest only if both have it, as in the maps of the game
+	if ( slope != nullptr ) { // the alpha of a corner: ( dot * dot - min ) / ( max - min )
+		const auto [min, max] = slope->limits();
+		char mod[96];
+		snprintf( mod, sizeof( mod ), "\tq3map_alphaMod dotProduct2scale ( 0 0 1 %.6f %.6f )\n", min, max );
+		out += mod;
+	}
+	// where two meet: the steps of the upper one, the rest only if both have it, as in the maps of the game.
+	// By slope it is one shader for all: that of the flat one, where players walk
 	const TerrainGround& a = low.ground;
-	const TerrainGround& b = high != nullptr ? high->ground : a;
+	const TerrainGround& b = high != nullptr && slope == nullptr ? high->ground : a;
 	if ( !b.steps.empty() )
 		out += "\tsurfaceparm " + b.steps + '\n';
 	for ( const std::string& word : a.flags )
@@ -229,6 +238,10 @@ void writeShaders( std::string& out, const TerrainData& data, const std::string&
 	// the parts of the base shader are what the compiler reads; T is down, as on brushes
 	out += "\ntextures/" + name + "_base\n{\n\tq3map_lightmapAxis z\n\tq3map_lightmapMergable\n\tq3map_tcGen ivector ( "
 	     + std::to_string( c_unit ) + " 0 0 ) ( 0 -" + std::to_string( c_unit ) + " 0 )\n}\n";
+	if ( data.slope.on ) {
+		writeShader( out, name, "0", textures[data.slope.flat], &textures[data.slope.steep], &data.slope );
+		return;
+	}
 	for ( const auto& [low, high] : used )
 		writeShader( out, name, low == high ? std::to_string( low ) : std::to_string( low ) + "to" + std::to_string( high ),
 		             textures[low], low == high ? nullptr : &textures[high] );
@@ -252,8 +265,10 @@ bool writePicture( const TerrainData& data, const char* filename ){
 		(unsigned char)( width & 255 ), (unsigned char)( width >> 8 ), (unsigned char)( height & 255 ), (unsigned char)( height >> 8 ), 24, 0 };
 	const int count = data.textures.size();
 	for ( int y = bottom; y <= top + 1; ++y )
-		for ( int x = left; x <= right + 1; ++x )
-			bytes.insert( bytes.end(), 3, (unsigned char)( ( data.paint[y * ( data.columns + 1 ) + x] * 256 + 128 ) / count ) ); // the compiler: value * count / 256
+		for ( int x = left; x <= right + 1; ++x ) {
+			const int texture = data.slope.on ? 0 : data.paint[y * ( data.columns + 1 ) + x];
+			bytes.insert( bytes.end(), 3, (unsigned char)( ( texture * 256 + 128 ) / count ) ); // the compiler: value * count / 256
+		}
 	FileOutputStream file( filename );
 	return !file.failed() && file.write( bytes.data(), bytes.size() ) == bytes.size();
 }

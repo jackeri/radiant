@@ -17,6 +17,7 @@
 #include "map.h"
 #include "mainframe.h"
 #include "preferencesystem.h"
+#include "os/path.h"
 #include "selection.h"
 #include "signal/isignal.h"
 #include "stream/stringstream.h"
@@ -408,12 +409,6 @@ int chosenTexture( TerrainEdit& terrain, TerrainData& data ){
 	return g_texture = std::clamp( g_texture, 0, int( data.textures.size() ) - 1 );
 }
 
-void removeTexture( TerrainData& data, int texture ){
-	data.textures.erase( data.textures.begin() + texture );
-	for ( std::uint8_t& point : data.paint )
-		point = point == texture ? 0 : point > texture ? point - 1 : point;
-}
-
 struct Rule
 {
 	int slope[2]{ 35, 90 }; ///< degrees
@@ -438,7 +433,7 @@ void paintByRule( TerrainData& data, const Rule& rule, int bottom, int texture )
 /// \p visit gets the points of the triangles with three textures: the compiler leaves the middle one out
 template<typename Functor>
 void forEachTriple( const TerrainData& data, const Functor& visit ){
-	if ( data.textures.size() < 3 )
+	if ( data.textures.size() < 3 || data.slope.on )
 		return;
 	for ( std::size_t slot = 0; slot < data.squares.size() * 2; ++slot ) {
 		if ( data.isTriple( slot ) )
@@ -558,16 +553,54 @@ void drawTextureList( const TerrainEdit& edit, const TerrainData& data ){
 	ImGui::SameLine();
 	ImGui::BeginDisabled( count == 1 );
 	if ( ImGui::Button( "Remove" ) )
-		changePaint( *terrain, [i = g_texture]( TerrainData& data ){ removeTexture( data, i ); } );
+		changePaint( *terrain, [i = g_texture]( TerrainData& data ){ data.removeTexture( i ); } );
 	ImGui::SetItemTooltip( "The first texture takes its place" );
 	ImGui::SameLine();
+	ImGui::BeginDisabled( data.slope.on );
 	if ( ImGui::Button( "Fill" ) )
 		changePaint( *terrain, [i = g_texture]( TerrainData& data ){ std::ranges::fill( data.paint, std::uint8_t( i ) ); } );
+	ImGui::EndDisabled();
 	ImGui::SetItemTooltip( "Paints the whole terrain with this texture" );
 	ImGui::EndDisabled();
 	ImGui::EndDisabled();
 	if ( count == 1 )
 		ImGui::TextDisabled( "Select a texture in the texture browser and add it here to paint with it." );
+}
+
+/// the two textures and the angles
+void drawSlope( const TerrainEdit& terrain, const TerrainData& data ){
+	const auto choose = [&]( const char* label, int TerrainSlope::* chosen, int TerrainSlope::* other, const char* tooltip ){
+		if ( ImGui::BeginCombo( label, path_get_filename_start( data.textures[data.slope.*chosen].shader.c_str() ) ) ) { // the whole name is too long
+			for ( int i = 0; i < int( data.textures.size() ); ++i ) {
+				ImGui::PushID( i );
+				if ( ImGui::Selectable( shownName( data.textures[i].shader ), i == data.slope.*chosen ) )
+					changePaint( terrain, [=]( TerrainData& data ){
+						if ( data.slope.*other == i ) // they change places
+							data.slope.*other = data.slope.*chosen;
+						data.slope.*chosen = i;
+					} );
+				ImGui::PopID();
+			}
+			ImGui::EndCombo();
+		}
+		ImGui::SetItemTooltip( "%s", tooltip );
+	};
+	choose( "Flat", &TerrainSlope::flat, &TerrainSlope::steep, "Where the ground is flat" );
+	choose( "Steep", &TerrainSlope::steep, &TerrainSlope::flat, "Where the ground is steep" );
+	static int s_from, s_to;
+	static bool s_dragging = false;
+	if ( !s_dragging ) {
+		s_from = data.slope.from;
+		s_to = data.slope.to;
+	}
+	ImGui::DragIntRange2( "Between", &s_from, &s_to, .5f, 0, 90, "from %d\xc2\xb0", "to %d\xc2\xb0", ImGuiSliderFlags_AlwaysClamp );
+	s_dragging = ImGui::IsItemActive();
+	if ( ImGui::IsItemDeactivatedAfterEdit() )
+		changePaint( terrain, [from = std::min( s_from, 89 ), to = s_to]( TerrainData& data ){
+			data.slope.from = from;
+			data.slope.to = std::max( to, from + 1 );
+		} );
+	ImGui::SetItemTooltip( "Flatter ground has only the first texture, steeper ground only the second.\nIn between they fade. 0 is flat, 90 is a wall." );
 }
 
 void drawTextures(){
@@ -580,6 +613,19 @@ void drawTextures(){
 		return;
 
 	ImGui::BeginDisabled( g_stroke.has_value() );
+	const auto mode = [&]( const char* label, bool slope, const char* tooltip ){
+		if ( ImGui::RadioButton( label, data.slope.on == slope ) && data.slope.on != slope )
+			changePaint( *terrain, [slope]( TerrainData& data ){ data.slope.on = slope; } );
+		ImGui::SetItemTooltip( "%s", tooltip );
+	};
+	mode( "Paint by hand", false, "Each point has the texture that you paint there" );
+	ImGui::SameLine();
+	mode( "By slope", true, "Two textures, for flat and for steep ground. They follow when you change the ground.\nWhat was painted is kept for when you go back." );
+	if ( data.slope.on ) {
+		drawSlope( *terrain, data );
+		ImGui::TextDisabled( "The brush does not paint this terrain: its slopes tell the textures." );
+	}
+	ImGui::SeparatorText( shownName( data.textures[g_texture].shader ) );
 	static int s_scale;
 	static bool s_dragging = false;
 	if ( !s_dragging )
@@ -590,9 +636,12 @@ void drawTextures(){
 		changePaint( *terrain, [i = g_texture, scale = s_scale]( TerrainData& data ){ data.textures[i].scale = scale; } );
 	ImGui::SetItemTooltip( "Of this texture on the ground; 50%% is usual for brushes" );
 
-	drawGround( *terrain, data.textures[g_texture] );
+	if ( !data.slope.on || g_texture == data.slope.flat )
+		drawGround( *terrain, data.textures[g_texture] );
+	else if ( g_texture == data.slope.steep )
+		ImGui::TextDisabled( "The flat texture tells the steps and the like for the whole terrain." );
 
-	if ( ImGui::TreeNode( "By slope and height" ) ) {
+	if ( !data.slope.on && ImGui::TreeNode( "By slope and height" ) ) {
 		ImGui::DragIntRange2( "Slope", &g_rule.slope[0], &g_rule.slope[1], .5f, 0, 90, "from %d\xc2\xb0", "to %d\xc2\xb0", ImGuiSliderFlags_AlwaysClamp );
 		ImGui::SetItemTooltip( "0 is flat, 90 is a wall" );
 		ImGui::Checkbox( "Only between these heights", &g_rule.byHeight );
@@ -672,7 +721,7 @@ void makeRoad( const TerrainEdit& terrain ){
 		}
 		g_road.before = data;
 		g_texture = std::clamp( g_texture, 0, int( data.textures.size() ) - 1 );
-		currentRoad( g_roadPaint && data.painted() ).make( data );
+		currentRoad( g_roadPaint && data.painted() && !data.slope.on ).make( data );
 		data.removeTriples( g_texture, false );
 		g_road.after = data;
 	}, false, "makeRoad" );
@@ -757,7 +806,10 @@ void drawRoadSettings(){
 	ImGui::Checkbox( "Paint it with", &g_roadPaint );
 	if ( const TerrainEdit* painted = terrain != nullptr ? terrain : paintedTerrain(); painted != nullptr && g_roadPaint ) {
 		g_painted = &painted->terrain();
-		drawTextureList( *painted, painted->data() );
+		if ( painted->data().slope.on )
+			ImGui::TextDisabled( "This terrain takes its textures by slope, so the road is not painted. The Paint tool can change that." );
+		else
+			drawTextureList( *painted, painted->data() );
 	}
 }
 
@@ -908,7 +960,11 @@ SculptHints Sculpt_hints(){
 	         g_tool == eRoad ? "width" : "radius" };
 }
 
-bool Sculpt_mousePress( CamWnd& cam, const ViewMouseEvent& event ){
+namespace
+{
+bool g_taken = false; ///< the left button was pressed for the tool
+
+bool pressed( CamWnd& cam, const ViewMouseEvent& event ){
 	if ( g_stroke )
 		return true;
 	if ( !g_visible || !g_hovering || event.button != c_buttonLeft || event.modifier( c_modifierAlt ) )
@@ -928,6 +984,11 @@ bool Sculpt_mousePress( CamWnd& cam, const ViewMouseEvent& event ){
 	static std::uint32_t s_strokes = 0;
 	TerrainData data = terrain.data();
 	const int tool = toolFor( event.modifiers );
+	if ( data.slope.on && ( tool == ePaint || tool == ePick ) ) { // it would not be seen
+		g_painted = &terrain.terrain(); // the window tells why
+		UI_requestFrame();
+		return true;
+	}
 	if ( tool == ePick ) {
 		g_painted = &terrain.terrain();
 		g_texture = data.paint[nearestPoint( data, hover.at )];
@@ -941,6 +1002,14 @@ bool Sculpt_mousePress( CamWnd& cam, const ViewMouseEvent& event ){
 	tick( .05 ); // a click does something too
 	UI_requestFrame();
 	return true;
+}
+} // namespace
+
+bool Sculpt_mousePress( CamWnd& cam, const ViewMouseEvent& event ){
+	const bool taken = pressed( cam, event );
+	if ( event.button == c_buttonLeft )
+		g_taken = taken;
+	return taken;
 }
 
 bool Sculpt_mouseMotion( CamWnd& cam, const ViewMouseEvent& event ){
@@ -968,13 +1037,14 @@ bool Sculpt_mouseMotion( CamWnd& cam, const ViewMouseEvent& event ){
 }
 
 bool Sculpt_mouseRelease( const ViewMouseEvent& event ){
+	const bool taken = event.button == c_buttonLeft && std::exchange( g_taken, false ); // else the view would select there
 	if ( g_road.dragging ) {
 		if ( event.button == c_buttonLeft )
 			g_road.dragging = false;
 		return true;
 	}
 	if ( !g_stroke )
-		return false;
+		return taken;
 	if ( event.button == c_buttonLeft )
 		endStroke();
 	return true;

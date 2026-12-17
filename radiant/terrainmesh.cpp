@@ -104,7 +104,7 @@ class Mesh
 					continue;
 				const auto [corner, a, b] = t.parts( x, y, 1 );
 				const double z = ( corner * zCorner + a * zA + b * zB ) / area;
-				if ( m_data.paint[place( { x, y } )] != texture || std::fabs( m_data.heights[place( { x, y } )] - z ) > m_data.join + 1e-6 )
+				if ( ( !m_data.slope.on && m_data.paint[place( { x, y } )] != texture ) || std::fabs( m_data.heights[place( { x, y } )] - z ) > m_data.join + 1e-6 )
 					return false;
 			}
 		return true;
