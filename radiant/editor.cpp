@@ -19,8 +19,12 @@
 #include "irender.h"
 #include "igl.h"
 #include "moduleobserver.h"
+#include <algorithm>
+#include <cctype>
 #include <ctime>
 #include <map>
+#include <string_view>
+#include <vector>
 #include "commandlib.h"
 #include "scenelib.h"
 #include "stream/stringstream.h"
@@ -511,6 +515,30 @@ void Radiant_loadModulesFromRoot( const char* directory ){
 	}
 }
 
+/// Loads the plugins that belong to the current game: extensions="name name" in its .game file.
+void Radiant_loadExtensions( const char* directory ){
+	std::vector<CopiedString> loaded;
+	StringTokeniser names( g_pGameDescription->getKeyValue( "extensions" ), " ,;" );
+	for ( const char* name = names.getToken(); !string_empty( name ); name = names.getToken() ) {
+		if ( std::ranges::any_of( std::string_view( name ), []( const unsigned char c ){ return !std::isalnum( c ) && c != '_' && c != '-'; } ) ) {
+			globalErrorStream() << "Extension " << Quoted( name ) << ": the name must be of letters, digits, _ and -\n";
+			continue;
+		}
+		if ( std::ranges::find( loaded, CopiedString( name ) ) != loaded.end() )
+			continue;
+		loaded.emplace_back( name );
+
+		const auto path = StringStream( directory, g_extensionsDir, name, '.', c_library_extension );
+		if ( file_exists( path ) ) {
+			globalOutputStream() << "Found extension " << SingleQuoted( path ) << '\n';
+			GlobalModuleServer_loadModule( path );
+		}
+		else{
+			globalWarningStream() << "WARNING: extension " << Quoted( name ) << " of the game is missing: " << SingleQuoted( path ) << '\n';
+		}
+	}
+}
+
 
 class WorldspawnColourEntityClassObserver : public ModuleObserver
 {
@@ -546,6 +574,7 @@ void Radiant_Initialise(){
 	GlobalModuleServer_Initialise();
 
 	Radiant_loadModulesFromRoot( AppPath_get() );
+	Radiant_loadExtensions( AppPath_get() );
 
 	Preferences_Load();
 
@@ -845,6 +874,20 @@ void register_shortcuts(){
 	Misc_registerShortcuts();
 	Entity_registerShortcuts();
 	Layers_registerShortcuts();
+}
+
+static Signal0 g_editorActivated;
+
+void Editor_activated(){
+	g_editorActivated();
+}
+
+SignalHandlerId EditorActivated_connect( const SignalHandler& handler ){
+	return g_editorActivated.connectLast( handler );
+}
+
+void EditorActivated_disconnect( SignalHandlerId id ){
+	g_editorActivated.disconnect( id );
 }
 
 SignalHandlerId XYWindowDestroyed_connect( const SignalHandler& handler ){

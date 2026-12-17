@@ -42,8 +42,8 @@ a command or a shortcut.
 
 Running
 -------
-build/install/ is a runnable tree: the radiant and radiant-imgui executables, modules/, plugins/ and
-the data files. On macOS radiant-imgui is an application bundle, build/install/Radiant.app (open it
+build/install/ is a runnable tree: the radiant and radiant-imgui executables, modules/, plugins/,
+extensions/ (plugins for one game, named in its .game file; made when there are any) and the data files. On macOS radiant-imgui is an application bundle, build/install/Radiant.app (open it
 from Finder, or run Radiant.app/Contents/MacOS/Radiant); it uses the data files next to it, so keep it
 in build/install/. On Windows radiant-imgui.exe is a GUI program (no console window) carrying the icon.
 The ImGui editor calls itself "Radiant" (menu bar and Dock on macOS, window title and taskbar elsewhere). Both editors use the same settings (~/.netradiant/); radiant-imgui keeps its window

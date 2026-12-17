@@ -741,9 +741,14 @@ Extra Resource Paths.
 
 ### Game extensions, first one: start positions from the ET script
 
-Proposed, not decided. Libraries in `extensions/` that are loaded only if the game description names them
-(`extensions="etscript"`). The first reads the `spawn` blocks of the map's script and shows where `faceangles`,
-`attachtotag` and the first `followspline` put things, as copies that cannot be selected.
+Agreed on 2026-12-17, in three steps:
+
+1. Done: loading extensions by game, and the notifications they need (see "Game extensions" in the deviations).
+2. The ET extension `etscript`: reads the `spawn` blocks of the map's script and shows where `faceangles`, `attachtotag`
+   and the first `followspline` put things, as copies that cannot be selected. Reads the script again when the file
+   changes; names the commands it skips in the console. It also needs `extensions="etscript"` in `et.game`, which is
+   ETPack's file and not in this repository: the install step has to add the line until we have our own game pack.
+3. Documentation, and tests with goldrush and `docs/game/maps/tank.map`.
 
 ### MCP server: an AI agent helps build maps
 
@@ -835,6 +840,12 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
   selectable, not part of the bounds. `Renderable::drawsOutsideBounds` keeps it visible when the brushes are out of view.
   The entity modules depend on the brush module for this. Upstream shows nothing. Idea for later: read the `spawn` blocks
   of the map's script and show where `faceangles`, `attachtotag` and `followspline` put things at the start.
+- Game extensions (both editors, `Radiant_loadExtensions` in `radiant/editor.cpp`): plugins in `extensions/` that are loaded
+  only if the `.game` file names them, `extensions="one two"`. Otherwise they are ordinary plugins; CMake:
+  `radiant_module(name extensions SOURCES ...)`. A missing one is a warning in the console. New in the plugin interface
+  (`include/qerplugin.h`): `isMapOpen`, `mapOpenChanged_connect` (a map was opened, or is about to be closed) and
+  `editorActivated_connect` (the editor has the focus again, so a file may have been edited elsewhere). Plugins built
+  for upstream have to be built again, as before.
 - Skins of models (both editors): the key `skin` of `misc_gamemodel` is read as in ET, a `.skin` file with one
   `surface,shader` per line (`plugins/entity/skincache.cpp`). Upstream knew only Doom 3 skins there and showed such models
   without textures. Not for `misc_model`: q3map2 does not read the path of a skin file from that key.

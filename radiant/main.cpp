@@ -97,6 +97,11 @@ int main( int argc, char* argv[] ){
 
 	Startup_openMap();
 
+	QObject::connect( &qapplication, &QGuiApplication::applicationStateChanged, []( Qt::ApplicationState state ){
+		if ( state == Qt::ApplicationActive )
+			Editor_activated();
+	} );
+
 	QApplication::exec();
 
 	Shutdown_map();

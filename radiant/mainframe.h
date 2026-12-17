@@ -194,6 +194,7 @@ const char* LocalRcPath_get();
 
 const char* const g_pluginsDir = "plugins/"; ///< name of plugins directory, always sub-directory of toolspath
 const char* const g_modulesDir = "modules/"; ///< name of modules directory, always sub-directory of toolspath
+const char* const g_extensionsDir = "extensions/"; ///< plugins that are loaded only for the games that name them
 
 extern CopiedString g_strGameToolsPath;
 const char* GameToolsPath_get();
@@ -284,6 +285,11 @@ extern int ( *GridStatus_getFarClipDistance )();
 extern bool ( *GridStatus_getTextureLockEnabled )();
 extern const char* ( *GridStatus_getTexdefTypeIdLabel )();
 void GridStatus_changed();
+
+/// the editor has the focus again after another application had it
+void Editor_activated();
+SignalHandlerId EditorActivated_connect( const SignalHandler& handler );
+void EditorActivated_disconnect( SignalHandlerId id );
 
 SignalHandlerId XYWindowDestroyed_connect( const SignalHandler& handler );
 void XYWindowDestroyed_disconnect( SignalHandlerId id );

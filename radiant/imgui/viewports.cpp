@@ -16,6 +16,7 @@
 #include "ui.h"
 #include "objcruntime.h"
 
+#include "mainframe.h"
 #include "mainmenu.h"
 #include "preferencesystem.h"
 #include "stringio.h"
@@ -231,7 +232,9 @@ void Viewports_updateFocus(){
 		if ( viewports[i]->PlatformHandle != nullptr )
 			placeInFront( viewports[i], focused );
 #endif
-	if ( !focused )
+	if ( focused )
+		Editor_activated();
+	else
 		MainWindow_focusLost();
 }
 

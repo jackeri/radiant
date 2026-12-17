@@ -106,6 +106,18 @@ Vector3 Camera_getOrigin(){
 	return Camera_getOrigin( *g_pParentWnd->GetCamWnd() );
 }
 
+bool isMapOpen(){
+	return Map_Valid( g_map );
+}
+
+SignalHandlerId mapOpenChanged_connect( const SignalHandler& handler ){
+	return Map_addValidCallback( g_map, handler );
+}
+
+void mapOpenChanged_disconnect( SignalHandlerId id ){
+	Map_removeValidCallback( g_map, id );
+}
+
 class RadiantCoreAPI
 {
 	_QERFuncTable_1 m_radiantcore;
@@ -151,6 +163,12 @@ public:
 
 		m_radiantcore.TextureBrowser_getSelectedShader = TextureBrowser_GetSelectedShader;
 		m_radiantcore.TextureBrowser_show = TextureBrowser_show;
+
+		m_radiantcore.isMapOpen = isMapOpen;
+		m_radiantcore.mapOpenChanged_connect = mapOpenChanged_connect;
+		m_radiantcore.mapOpenChanged_disconnect = mapOpenChanged_disconnect;
+		m_radiantcore.editorActivated_connect = EditorActivated_connect;
+		m_radiantcore.editorActivated_disconnect = EditorActivated_disconnect;
 
 		PluginAPI_setDialogs( m_radiantcore );
 	}

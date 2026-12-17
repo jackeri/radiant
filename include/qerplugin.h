@@ -150,6 +150,16 @@ struct _QERFuncTable_1
 	// dialog contents described with UIForm (include/iuiform.h); null in an editor without them (Qt)
 	PFN_QERAPP_FORMDIALOG m_pfnFormDialog = nullptr;
 	PFN_QERAPP_FORMWINDOW m_pfnFormWindow = nullptr;
+
+	/// \brief Whether a map is open: not so while one is being closed or loaded.
+	bool ( *isMapOpen )( );
+	/// \brief \p handler is called after a map was opened and before it is closed: isMapOpen() tells which.
+	SignalHandlerId ( *mapOpenChanged_connect )( const SignalHandler& handler );
+	void ( *mapOpenChanged_disconnect )( SignalHandlerId id );
+	/// \brief \p handler is called when the editor has the focus again after another application had it:
+	/// a file may have been edited there.
+	SignalHandlerId ( *editorActivated_connect )( const SignalHandler& handler );
+	void ( *editorActivated_disconnect )( SignalHandlerId id );
 };
 
 #include "modulesystem.h"

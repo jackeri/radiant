@@ -320,8 +320,12 @@ public:
 Map g_map;
 Map* g_currentMap = 0;
 
-void Map_addValidCallback( Map& map, const SignalHandler& handler ){
-	map.m_mapValidCallbacks.connectLast( handler );
+SignalHandlerId Map_addValidCallback( Map& map, const SignalHandler& handler ){
+	return map.m_mapValidCallbacks.connectLast( handler );
+}
+
+void Map_removeValidCallback( Map& map, SignalHandlerId id ){
+	map.m_mapValidCallbacks.disconnect( id );
 }
 
 bool Map_Valid( const Map& map ){
