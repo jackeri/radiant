@@ -189,7 +189,7 @@ void HomePaths_Realise(){
 			CoInitializeEx( nullptr, COINIT_APARTMENTTHREADED );
 			if ( qSHGetKnownFolderPath && qSHGetKnownFolderPath( qFOLDERID_SavedGames, qKF_FLAG_CREATE | qKF_FLAG_NO_ALIAS, nullptr, &mydocsdirw ) == S_OK ) {
 				memset( mydocsdir, 0, sizeof( mydocsdir ) );
-				wcstombs( mydocsdir, mydocsdirw, sizeof( mydocsdir ) - 1 );
+				WideCharToMultiByte( CP_ACP, 0, mydocsdirw, -1, mydocsdir, sizeof( mydocsdir ) - 1, nullptr, nullptr );
 				CoTaskMemFree( mydocsdirw );
 				path( DirectoryCleaned( mydocsdir ), ( prefix + 1 ), '/' );
 				if ( file_is_directory( path ) ) {

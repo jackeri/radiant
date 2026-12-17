@@ -395,8 +395,8 @@ void environment_init( int argc, char* argv[] ){
 
 	{
 		// get path to the editor
-		char filename[MAX_PATH + 1];
-		GetModuleFileName( 0, filename, MAX_PATH );
+		char filename[MAX_PATH * 3 + 1] = ""; // UTF-8: up to three bytes for a character
+		GetModuleFileNameA( 0, filename, sizeof( filename ) - 1 );
 
 		app_filepath = StringStream( PathCleaned( filename ) );
 		app_path = PathFilenameless( app_filepath.c_str() );

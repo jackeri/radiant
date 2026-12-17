@@ -93,6 +93,9 @@
 #if defined ( _DEBUG ) && defined ( WIN32 ) && defined ( _MSC_VER )
 #include "crtdbg.h"
 #endif
+#ifdef WIN32
+#include <windows.h>
+#endif
 
 void crt_init(){
 #if defined ( _DEBUG ) && defined ( WIN32 ) && defined ( _MSC_VER )
@@ -201,18 +204,25 @@ void streams_init(){
 	GlobalOutputStream::instance().setOutputStream( getSysPrintOutputStream() );
 }
 
+/// Paths are UTF-8. Windows needs the manifest of the editor for that (setup/windows) and version 1903 of Windows 10.
+void check_path( const char* folder, const char* path ){
+#ifdef WIN32
+	if ( GetACP() != CP_UTF8 && !string_is_ascii( path ) )
+		Error( "The path of the folder of the %s has letters that this version of Windows does not support here: %s\n"
+		       "It needs Windows 10 version 1903 or newer, or a path with plain English letters only.", folder, path );
+#endif
+}
+
 void paths_init(){
 	const char* home = environment_get_home_path();
 
-	if( !string_is_ascii( home ) )
-		Error( "Home path is not ASCII: %s", home );
+	check_path( "settings", home );
 
 	g_strSettingsPath = home;
 
 	g_strAppPath = environment_get_app_path();
 
-	if( !string_is_ascii( g_strAppPath.c_str() ) )
-		Error( RADIANT_APP_NAME " path is not ASCII: %s", g_strAppPath.c_str() );
+	check_path( "editor", g_strAppPath.c_str() );
 
 	// we will set this right after the game selection is done
 	g_strGameToolsPath = g_strAppPath;

@@ -29,7 +29,7 @@ typedef  std::uint32_t ub4;     /* unsigned 4-byte quantities */
 typedef  unsigned char ub1;
 
 inline ub1 ub1_as_ub1_nocase( ub1 byte ){
-	return std::tolower( byte );
+	return char_to_lowercase( static_cast<char>( byte ) );
 }
 
 inline ub4 ub1x4_as_ub4_nocase( const ub1 bytes[4] ){

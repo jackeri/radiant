@@ -255,7 +255,7 @@ if(glfw3_FOUND)
 		target_sources(radiant-imgui PRIVATE ${CMAKE_BINARY_DIR}/radiant-imgui.rc)
 		set_target_properties(radiant-imgui PROPERTIES WIN32_EXECUTABLE TRUE)
 		if(MSVC) # keep main() as the entry point (MinGW's -mwindows does by itself)
-			target_link_options(radiant-imgui PRIVATE /ENTRY:mainCRTStartup)
+			target_link_options(radiant-imgui PRIVATE /ENTRY:mainCRTStartup /MANIFEST:NO) # it is in the .rc file
 		endif()
 	endif()
 else()

@@ -952,7 +952,13 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
   `$XDG_CONFIG_HOME/radiant/`. Upstream: `~/.netradiant/1.6.0/` and `%APPDATA%\NetRadiantSettings\1.6.0\`, where the two
   programs overwrote each other's settings and a new version number started without any. The first start (no `radiant.log`
   in the new folder) copies the former settings and leaves them as they are. Logs and temporary files stay in the same
-  folder. Portable: `settings/`, which had a `1.6.0/` in it. Still open: a path with letters outside ASCII is refused.
+  folder. Portable: `settings/`, which had a `1.6.0/` in it.
+- Paths are UTF-8 on every platform and can have any letters (both editors); upstream refused to start when the settings
+  or the editor were in a folder with one outside ASCII. Windows: the manifest of radiant-imgui.exe
+  (`setup/windows/radiant-imgui.manifest`) makes UTF-8 the code page of the program, so `fopen`, `getenv` and the `...A`
+  functions need no changes. Windows before version 1903 ignores it, and the Qt editor has no manifest: there such a path
+  is still refused. Only ASCII letters change case in `string_to_lowercase`, `LowerCase` and the hashes. The bundled font
+  has no Chinese, Japanese or Korean letters: such names work, but show as question marks.
 - The name is in one place, `RADIANT_APP_NAME` in `CMakeLists.txt` (see `COMPILING`). The first line of the generated
   terrain shaders and the text key in height pictures stay as they are: files are recognised by them.
 - First start with ET: the engine path is the folder of ET:Legacy on every platform, if it is found where its packages

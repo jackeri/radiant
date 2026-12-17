@@ -214,6 +214,8 @@ void RunBatch( const std::vector<CopiedString>& commands ){
 		if ( !batchFile.failed() ) {
 #if defined ( POSIX )
 			batchFile << "#!/bin/sh \n\n";
+#else
+			batchFile << "@chcp 65001 > nul\n"; // the paths are UTF-8
 #endif
 			BatchCommandListener listener( batchFile, g_WatchBSP0_DumpLog? junkpath.c_str() : nullptr );
 			for( const auto& command : commands )

@@ -75,4 +75,8 @@ changed, and after that first start it is not read any more.
 Useful files there: `radiant.log`, the messages of the last start; `shortcuts.ini`, your keys; `imgui.ini`, the
 arrangement of the windows.
 
+The folders of the editor, the game and your maps can have letters such as `ä` in their names. On Windows this needs
+Windows 10 version 1903 or newer. Use plain English letters in the name of a map all the same: the game and the map
+compiler may not find the file otherwise.
+
 > **Portable:** make a folder named `settings` inside the editor's folder, and the settings are kept in that.

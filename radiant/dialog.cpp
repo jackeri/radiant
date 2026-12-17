@@ -141,7 +141,7 @@ void TextEntryImport( QLineEdit& widget, const char* text ){
 	widget.setText( text );
 }
 void TextEntryExport( QLineEdit& widget, const StringImportCallback& importCallback ){
-	importCallback( widget.text().toLatin1().constData() );
+	importCallback( widget.text().toUtf8().constData() );
 }
 typedef ImportExport<QLineEdit, const char*, TextEntryImport, TextEntryExport> TextEntryImportExport;
 

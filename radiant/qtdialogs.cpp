@@ -110,7 +110,7 @@ typedef FreeCaller<void(const IntImportCallback&), FSGameExport> FSGameExportCal
 
 
 void GameImport( int value ){
-	const auto dir = s_gameCombo.fsgame_entry->currentText().toLatin1();
+	const auto dir = s_gameCombo.fsgame_entry->currentText().toUtf8();
 
 	Game_setDirectory( dir.constData() );
 }
