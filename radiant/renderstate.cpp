@@ -486,9 +486,9 @@ public:
 
 	void setParameters( const Vector3& viewer, const Matrix4& localToWorld, const Vector3& origin, const Vector3& colour, const Matrix4& world2light ) override {
 		const float grid = GetGridSize();
-		const Vector3 near( vector3_snapped( viewer, grid * 8 ) );
+		const Vector3 snapped( vector3_snapped( viewer, grid * 8 ) ); // not "near": a macro of windows.h
 		gl().glUniformMatrix4fv( u_local_to_world, 1, GL_FALSE, reinterpret_cast<const float*>( &localToWorld ) );
-		gl().glUniform3f( u_origin, near.x(), near.y(), near.z() );
+		gl().glUniform3f( u_origin, snapped.x(), snapped.y(), snapped.z() );
 		gl().glUniform1f( u_grid, grid );
 		gl().glUniform1f( u_strength, g_camwindow_globals.m_faceGridStrength );
 		GlobalOpenGL_debugAssertNoErrors();

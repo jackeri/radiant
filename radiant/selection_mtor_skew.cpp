@@ -31,6 +31,8 @@
 #include "selection_mtable_scale.h"
 #include "selection_mtable_skew.h"
 
+#include <cstdint>
+
 class SkewManipulatorImpl final : public SkewManipulator, public ManipulatorSelectionChangeable
 {
 	SkewAxis m_skew;

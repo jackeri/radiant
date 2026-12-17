@@ -311,7 +311,7 @@ void openSelected(){
 		globalWarningStream() << "Open Group: select one group\n";
 }
 
-void close(){
+void closeGroup(){ // not close(): that of the C library would be found too (Linux)
 	Groups_close();
 }
 } // namespace
@@ -528,7 +528,7 @@ void Groups_construct(){
 	GlobalCommands_insert( "GroupUngroup", makeCallbackF( ungroupSelected ), Shortcut( "Ctrl+Alt+G" ) );
 	LinkedGroups_construct();
 	GlobalCommands_insert( "GroupOpen", makeCallbackF( openSelected ) );
-	GlobalCommands_insert( "GroupClose", makeCallbackF( close ) );
+	GlobalCommands_insert( "GroupClose", makeCallbackF( closeGroup ) );
 	GlobalSelectionSystem().addSelectionChangeCallback( FreeCaller<void( const Selectable& ), selectionChanged>() );
 	Map_addValidCallback( g_map, SignalHandler( FreeCaller<void(), mapValidChanged>() ) );
 }
