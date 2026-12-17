@@ -120,6 +120,9 @@ shader works on it in the same way.
 | Keeps the map closed | No | Only when structural, which is slow to compile |
 | In the game | Coarser from far away, if players set it so | Always the same |
 
+The editor's own [terrain](../tutorials/09-terrain.md) is made of brushes too, but you shape and paint it with the
+mouse, and it writes its shaders itself.
+
 ## A rock wall
 
 A standing patch, bent and shaken.

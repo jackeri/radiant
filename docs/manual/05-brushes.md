@@ -134,7 +134,7 @@ Choose **Paint** in the same window. It lists the textures of the terrain; at fi
 - Smaller squares make sharper edges. They are set in **Terrain Settings**.
 - Textures are laid on from above, so they stretch on very steep slopes.
 
-Saving the map writes two more kinds of files for the compiler: `scripts/<map>_terrain.shader` and a picture
+Saving or building the map writes two more kinds of files for the compiler: `scripts/<map>_terrain.shader` and a picture
 `maps/<map>_terrain1.tga` for each painted terrain. Put the `.shader` file in the `.pk3` of your map: the game needs it.
 The picture is only for compiling.
 

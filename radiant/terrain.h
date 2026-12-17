@@ -335,8 +335,8 @@ std::vector<std::string> Terrain_gameWords( const char* key );
 TerrainGround Terrain_shaderGround( const char* shader );
 
 /// \brief Before the map is saved as \p filename: writes the pictures and shaders of the painted terrains for the compiler,
-/// and sets the keys that name them.
-void Terrain_writeShaders( const char* filename );
+/// and sets the keys that name them. \return true if these keys changed, so that the map has to be saved
+bool Terrain_writeShaders( const char* filename );
 
 /// \brief Draws the paint over the brushes of the painted terrains, in the textured modes of the camera.
 /// \param groups if not null, only of the terrains that the open group locks or, with \p locked false, of the others

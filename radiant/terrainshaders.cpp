@@ -306,9 +306,12 @@ bool isOurs( const char* filename ){
 	return !file.failed() && file.read( buffer, sizeof( buffer ) ) == sizeof( buffer ) && std::equal( buffer, buffer + sizeof( buffer ), c_mark );
 }
 
-void setKey( scene::Node& node, const char* key, const std::string& value ){
-	if ( value != keyValue( node, key ) )
-		Node_getEntity( node )->setKeyValue( key, value.c_str() );
+/// \return true if it was another one
+bool setKey( scene::Node& node, const char* key, const std::string& value ){
+	if ( value == keyValue( node, key ) )
+		return false;
+	Node_getEntity( node )->setKeyValue( key, value.c_str() );
+	return true;
 }
 } // namespace
 
@@ -367,7 +370,8 @@ std::optional<TerrainTexture> Terrain_readLayer( const std::string& name, int in
 	return texture;
 }
 
-void Terrain_writeShaders( const char* filename ){
+bool Terrain_writeShaders( const char* filename ){
+	bool changed = false;
 	std::vector<scene::Node*> painted;
 	forEachEntity( [&]( scene::Node& node ){
 		const TerrainData* data = Terrain_data( node );
@@ -377,10 +381,10 @@ void Terrain_writeShaders( const char* filename ){
 			painted.push_back( &node );
 		else
 			for ( const char* key : { c_shaderKey, c_pictureKey, c_layersKey } )
-				setKey( node, key, "" );
+				changed |= setKey( node, key, "" );
 	} );
 	if ( painted.empty() )
-		return;
+		return changed;
 
 	// in the folder of the game's files that the map is in
 	std::string folder = GlobalFileSystem().findRoot( filename ), maps;
@@ -409,22 +413,22 @@ void Terrain_writeShaders( const char* filename ){
 			if ( !writePicture( data, ( folder + picture ).c_str() ) )
 				globalErrorStream() << "Terrain: cannot write " << ( folder + picture ).c_str() << '\n';
 		}
-		setKey( *node, c_shaderKey, map + '/' + i->second );
-		setKey( *node, c_pictureKey, picture );
-		setKey( *node, c_layersKey, std::to_string( data.textures.size() ) );
+		changed |= setKey( *node, c_shaderKey, map + '/' + i->second );
+		changed |= setKey( *node, c_pictureKey, picture );
+		changed |= setKey( *node, c_layersKey, std::to_string( data.textures.size() ) );
 	}
 
 	const std::string name = map + "_terrain", file = folder + "scripts/" + name + ".shader";
 	if ( file_exists( file.c_str() ) && !isOurs( file.c_str() ) ) {
 		globalErrorStream() << "Terrain: " << file.c_str() << " was not made by Radiant, so it is not replaced: rename it\n";
-		return;
+		return changed;
 	}
 	Q_mkdir( ( folder + "scripts" ).c_str() );
 	{
 		TextFileOutputStream out( file.c_str() );
 		if ( out.failed() || out.write( shaders.data(), shaders.size() ) != shaders.size() ) {
 			globalErrorStream() << "Terrain: cannot write " << file.c_str() << '\n';
-			return;
+			return changed;
 		}
 	}
 	addToList( folder, name );
@@ -433,4 +437,5 @@ void Terrain_writeShaders( const char* filename ){
 	if ( shader->IsDefault() )
 		globalWarningStream() << "Terrain: this game has no shader " << c_paintedShader << ", the compiler needs it for painted terrain\n";
 	shader->DecRef();
+	return changed;
 }

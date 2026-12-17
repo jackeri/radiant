@@ -672,7 +672,7 @@ In `docs/`, for ET: Legacy and the ImGui editor: Markdown, made into HTML by the
 with its finished map. Own text and pictures: the sites below are sources of subjects and are credited, not copied.
 Game facts are checked against ET: Legacy's source, editor facts against this one.
 
-Done: the editor manual, the command reference, and 1, the basic tutorials 1 to 8. The maps were built in the editor by
+Done: the editor manual, the command reference, and 1, the basic tutorials 1 to 9. The maps were built in the editor by
 the steps of the text, compiled without a leak and loaded in the dedicated server. `maps/08-leaks.map` leaks on purpose.
 Also 2, the mapping guide (`docs/guide/`). Its numbers and light pictures come from compiled test maps, its script example
 ran in the dedicated server. Its two maps were written by a script, not drawn in the editor.
@@ -778,7 +778,10 @@ Steps, each usable by itself:
    the camera does the same. Checked in the .bsp of both compilers: the alpha of all corners is within 1 of 255 of a
    calculation from the brushes; a floor, a ceiling, joined triangles, and a painted terrain above one by slope. One shader
    means one kind of steps for the whole terrain.
-9. Manual, a tutorial with an example map, and tests in the game: collision, light, number of brushes.
+9. Manual (done) and a tutorial with an example map (done): `docs/tutorials/09-terrain.md`. Its map was made in the editor by
+   the steps of the text (the player start and the two lamps were written into the file): painted ground with a road,
+   rocks by slope, a dirt cellar under a house. 1212 brushes, 43 surfaces, no leak, loaded by the dedicated server.
+   Open: tests in the game: collision, light, steps, landmines, the fading by slope.
 
 Later, if wanted: a model instead of brushes.
 

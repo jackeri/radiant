@@ -14,6 +14,7 @@ Do them in order: most continue the map of the one before. Each one comes with i
 6. [Outdoors](tutorials/06-outdoors.md): sky, sun, sand dunes and invisible walls
 7. [Organising a map](tutorials/07-organising.md): layers, groups, linked copies and filters
 8. [Finding a leak](tutorials/08-leaks.md): make one, find it, close it
+9. [Terrain](tutorials/09-terrain.md): hills, a painted road, rocks by slope, a cellar with a floor of dirt
 
 ## Game elements
 

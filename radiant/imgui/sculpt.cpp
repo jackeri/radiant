@@ -996,6 +996,7 @@ bool pressed( CamWnd& cam, const ViewMouseEvent& event ){
 		return true;
 	}
 	const int texture = tool == ePaint ? chosenTexture( terrain, data ) : 0;
+	g_painted = &terrain.terrain(); // so Paint shows the textures of the one that was sculpted last
 	g_stroke.emplace( Stroke{ terrain, tool, data, std::vector<double>( data.heights.begin(), data.heights.end() ), data,
 	                          hover.at, hover.at, ++s_strokes * 2654435769u, texture } );
 	terrain.start();
