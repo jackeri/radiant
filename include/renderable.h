@@ -75,4 +75,8 @@ public:
 	}
 	virtual void viewChanged() const {
 	}
+	/// \brief Whether an entity whose bounds are out of view draws something in it.
+	virtual bool drawsOutsideBounds( const VolumeTest& ) const {
+		return false;
+	}
 };

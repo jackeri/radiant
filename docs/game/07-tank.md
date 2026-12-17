@@ -69,7 +69,8 @@ the way.
 | 32 | **ALLIED** | Only the Axis can damage it |
 | 128 | **MOUNTED_GUN** | Allies can use its machine gun |
 
-The editor does not show `model2`. You see only the two models below, which are entities of their own.
+`model2` is only the lower part with the tracks. The upper part and the turret are the two models below, which are
+entities of their own. More about the key is in [Entity keys](../reference/04-entity-keys.md#a-model-for-brushes).
 
 ## What hangs on it
 

@@ -36,6 +36,7 @@
 #include "render.h"
 #include "eclasslib.h"
 
+#include "attachedmodel.h"
 #include "targetable.h"
 #include "origin.h"
 #include "angles.h"
@@ -71,6 +72,7 @@ class Group
 	AnglesKey m_anglesKey;
 	RenderableArrow m_arrow;
 	bool m_anglesDraw;
+	AttachedModel m_model2;
 	void updateAnglesDraw(){
 		m_anglesDraw = m_entity.getEntityClass().has_angles || m_entity.hasKeyValue( "angle" ) || m_entity.hasKeyValue( "angles" );
 		SceneChangeNotify();
@@ -86,6 +88,7 @@ class Group
 		m_keyObservers.insert( "origin", OriginKey::OriginChangedCaller( m_originKey ) );
 		m_keyObservers.insert( "angle", m_anglesKey.getGroupAngleChangedCallback() );
 		m_keyObservers.insert( "angles", m_anglesKey.getAnglesChangedCallback() );
+		m_keyObservers.insert( "model2", AttachedModel::ModelChangedCaller( m_model2 ) );
 		updateAnglesDraw();
 	}
 
@@ -154,6 +157,9 @@ public:
 	}
 	Nameable& getNameable(){
 		return m_named;
+	}
+	const AttachedModel& getAttachedModel() const {
+		return m_model2;
 	}
 	TransformNode& getTransformNode(){
 		return m_transform;
@@ -347,9 +353,14 @@ public:
 	}
 	void renderSolid( Renderer& renderer, const VolumeTest& volume ) const override {
 		m_contained.renderSolid( renderer, volume, Instance::localToWorld(), getSelectable().isSelected(), Instance::childSelected(), Instance::childBounds() );
+		m_contained.getAttachedModel().render( renderer, volume, *this, getSelectable().isSelected() || Instance::childSelected() );
 	}
 	void renderWireframe( Renderer& renderer, const VolumeTest& volume ) const override {
 		m_contained.renderWireframe( renderer, volume, Instance::localToWorld(), getSelectable().isSelected(), Instance::childSelected(), Instance::childBounds() );
+		m_contained.getAttachedModel().render( renderer, volume, *this, getSelectable().isSelected() || Instance::childSelected() );
+	}
+	bool drawsOutsideBounds( const VolumeTest& volume ) const override {
+		return m_contained.getAttachedModel().visible( volume, *this );
 	}
 
 	STRING_CONSTANT( Name, "GroupInstance" );

@@ -85,6 +85,11 @@ public:
 
 		if ( visible == c_volumePartial ) {
 			visible = m_volume.TestAABB( instance.worldAABB() );
+			if ( visible == c_volumeOutside && path.size() == 2 ) { // an entity
+				const Renderable* renderable = Instance_getRenderable( instance );
+				if ( renderable != nullptr && renderable->drawsOutsideBounds( m_volume ) )
+					visible = c_volumePartial;
+			}
 		}
 
 		m_state.push_back( visible );

@@ -795,6 +795,12 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
 - Links to a place in a manual page (`radiant/url.cpp`, both editors): macOS drops the `#...` of a `file://` address, so a
   small page in the settings folder (`manual-link.html`) is opened, which leads there.
 - ImGui editor: the first preferences page shown is the first one with settings, not an empty heading.
+- `model2` (both editors, `plugins/entity/attachedmodel.h`): the model that the games draw with a brush entity is shown
+  at its origin: the centre of the `common/origin` brush, else the `origin` key. With `modelscale` for `script_mover`,
+  without `angles`, as its brushes are not turned in the editor either. It is only drawn: not in the scene graph, not
+  selectable, not part of the bounds. `Renderable::drawsOutsideBounds` keeps it visible when the brushes are out of view.
+  The entity modules depend on the brush module for this. Upstream shows nothing. Idea for later: read the `spawn` blocks
+  of the map's script and show where `faceangles`, `attachtotag` and `followspline` put things at the start.
 - Skins of models (both editors): the key `skin` of `misc_gamemodel` is read as in ET, a `.skin` file with one
   `surface,shader` per line (`plugins/entity/skincache.cpp`). Upstream knew only Doom 3 skins there and showed such models
   without textures. Not for `misc_model`: q3map2 does not read the path of a skin file from that key.

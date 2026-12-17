@@ -65,6 +65,25 @@ one room, put its brushes into a `func_group` and give it the key.
 | `_targetname` | A name for `misc_model`, to join it to this entity. Unlike `targetname` the game does not see it |
 | `min`, `max` | Written by the editor for ground from a picture: the space over which it lies |
 
+### A model for brushes
+
+| Key | What it does |
+|---|---|
+| `model2` | A model that the game draws with the brushes. It moves and turns with them |
+
+This key is read by the game, not by the compiler. The brushes stay what players and shots hit, and the model is what
+players see. A truck, for example, is a rough form of brushes with `common/clipweap_metal`, and `model2` is its body.
+The game itself uses `model` for the brushes, so the model needs a key of its own.
+
+- It is drawn at the *origin* of the entity: the middle of its brush with `common/origin`. Without such a brush it
+  stands at 0 0 0 of the map.
+- It works with doors, `func_rotating`, `func_static` and others, in Quake 3 also with `func_button` and `func_train`.
+  In Enemy Territory also with `script_mover`, see [A tank](../game/07-tank.md).
+- `modelscale` and `modelscale_vec` change its size only for `script_mover`.
+- The editor shows it where it is in the map. A script may move it when the game starts, or change it with
+  `changemodel`. The editor does not read scripts.
+- You cannot click the model. Click the brushes.
+
 ### Ground from a picture
 
 A `func_group` whose shader has `q3map_terrain` or `q3map_indexed` chooses its textures from a picture.

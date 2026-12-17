@@ -26,6 +26,7 @@
 #include "iscenegraph.h"
 #include "irender.h"
 #include "iselection.h"
+#include "ibrush.h"
 #include "ientity.h"
 #include "iundo.h"
 #include "ieclass.h"
@@ -55,8 +56,13 @@ class EntityDependencies :
 	public GlobalFilterModuleRef,
 	public GlobalPreferenceSystemModuleRef,
 	public GlobalNamespaceModuleRef,
-	public GlobalModelSkinCacheModuleRef
+	public GlobalModelSkinCacheModuleRef,
+	public GlobalBrushModuleRef
 {
+public:
+	EntityDependencies() :
+		GlobalBrushModuleRef( GlobalRadiant().getRequiredGameDescriptionKeyValue( "brushtypes" ) ){
+	}
 };
 
 class EntityQ3API : public TypeSystemRef
