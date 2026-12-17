@@ -711,6 +711,40 @@ textures by pictures, matching the clip plane to a face, groups, linked groups.
 
 Last: groups in linked groups.
 
+### Our own game pack for ET
+
+So that the editor can be given to map designers with everything in it. `package-macos` already takes the game packs along,
+but ETPack has no licence file and `download-gamepacks.sh` calls it proprietary. Written new, in this repository:
+
+- `et.game`, build menus and shader list: short, plain settings.
+- Entity definitions. The source is what ET: Legacy does with each entity: the spawn table (`g_spawn.c`), the keys read with
+  `G_Spawn*`, and the `QUAKED` comments, which most entities have. Its licence is the GPL version 3 or later with extra
+  terms: text copied from it keeps that licence, so write the descriptions in our own words. Compared on 2026-12-17:
+  the present file has 120 definitions, all but `_decal`, `_skybox` and `worldspawn` in the game's table or item list.
+  About 40 entities of the spawn table are missing, such as `func_button`, `func_train`, `trigger_push` and
+  `target_counter`; check first which of them work in ET. Keys of its own: the game reads `trunkhight` (its spelling) while
+  the file offers `trunkheight`, which does nothing.
+- Pictures for `textures/common` (clip, trigger, hint, origin...): the game has the shaders, but not the pictures that the
+  editor shows. ETPack has them in `common.pk3`.
+- Texture tags and the splash picture: new or none.
+
+### The full ETPack for map designers
+
+Beyond the 520 KB that are installed, ETPack (74 MB) has things worth having when building a map: about 150 models that are
+not in the game's files (furniture, vases, chandeliers, rocks, trees, vehicles), textures for lights and skies, and the
+goldrush source map. Make them easy to get and to use, for example as a download that the editor unpacks and adds to the
+Extra Resource Paths.
+
+- The licence has to be cleared first, also for the mappers: as these files are not in the game, a map that uses them has
+  to bring them in its own pk3. Ask the people of the GtkRadiant gamepacks project.
+- Warn when a map uses files that the game does not have, and name them for the pk3.
+
+### Game extensions, first one: start positions from the ET script
+
+Proposed, not decided. Libraries in `extensions/` that are loaded only if the game description names them
+(`extensions="etscript"`). The first reads the `spawn` blocks of the map's script and shows where `faceangles`,
+`attachtotag` and the first `followspline` put things, as copies that cannot be selected.
+
 ### MCP server: an AI agent helps build maps
 
 An MCP client (Claude Code or another) works in the running editor alongside the user: "select these and make
