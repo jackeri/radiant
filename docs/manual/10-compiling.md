@@ -37,7 +37,7 @@ A map must be closed: walls on all sides of the space where the players are. A g
 
 The red line starts at an entity inside and goes out through the hole. Follow it:
 
-- **Ctrl+Shift+K** and **Ctrl+Shift+L** move the camera along it.
+- **Ctrl+Shift+K** and **Ctrl+Shift+L** move the camera along it, from the outside to the entity and back.
 - The hole is where the line goes through a wall, or over it. Here the ceiling is missing.
 
 Close it with a *structural* brush, and compile again. Patches, detail brushes and entities such as doors do not close

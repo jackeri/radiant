@@ -75,8 +75,11 @@ public:
 		: m_observer( observer ){
 	}
 
-	void addSceneChangedCallback( const SignalHandler& handler ) override {
-		m_sceneChangedCallbacks.connectLast( handler );
+	SignalHandlerId addSceneChangedCallback( const SignalHandler& handler ) override {
+		return m_sceneChangedCallbacks.connectLast( handler );
+	}
+	void removeSceneChangedCallback( SignalHandlerId id ) override {
+		m_sceneChangedCallbacks.disconnect( id );
 	}
 	void sceneChanged() override {
 		m_sceneChangedCallbacks();

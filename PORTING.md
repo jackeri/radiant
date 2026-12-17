@@ -787,6 +787,14 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
   only if it exists and ET:Legacy's does not (macOS never creates it). Other games on macOS: `Application Support/<name>`
   is found, upstream lacked a slash. Preferences > Game > Paths > Home Path overrides it all. On a first start on macOS the
   engine path suggested for ET is `/Applications/ETLegacy`, if it exists. Linux and Windows are not tested.
+- Leak trail (`radiant/points.cpp`, both editors): Next/Previous leak spot visit every point. Upstream skipped the first
+  and never reached the last, so a trail of two points could not be followed; one of a single point was read past its end.
+- Scene callbacks (both editors): `addSceneChangedCallback` returns an id and the views unregister in their destructors.
+  Quitting with the Vis Viewer open crashed, as the plugin removed its lines after the views were gone.
+- The 2D background image shows at once (both editors); it waited for the next redraw of the view.
+- Links to a place in a manual page (`radiant/url.cpp`, both editors): macOS drops the `#...` of a `file://` address, so a
+  small page in the settings folder (`manual-link.html`) is opened, which leads there.
+- ImGui editor: the first preferences page shown is the first one with settings, not an empty heading.
 - Skins of models (both editors): the key `skin` of `misc_gamemodel` is read as in ET, a `.skin` file with one
   `surface,shader` per line (`plugins/entity/skincache.cpp`). Upstream knew only Doom 3 skins there and showed such models
   without textures. Not for `misc_model`: q3map2 does not read the path of a skin file from that key.

@@ -500,13 +500,14 @@ XYWnd::XYWnd() :
 	updateProjection();
 	updateModelview();
 
-	AddSceneChangeCallback( ReferenceCaller<XYWnd, void(), &XYWnd_Update>( *this ) );
+	m_sceneChangedId = AddSceneChangeCallback( ReferenceCaller<XYWnd, void(), &XYWnd_Update>( *this ) );
 	AddCameraMovedCallback( MemberCaller<XYWnd, void(), &XYWnd::queueDraw>( *this ) );
 
 	onMouseDown.connectLast( makeSignalHandler3( MouseDownCaller(), *this ) );
 }
 
 XYWnd::~XYWnd(){
+	GlobalSceneGraph().removeSceneChangedCallback( m_sceneChangedId ); // plugins notify while shutting down
 	onDestroyed();
 
 	m_window_observer->release();
@@ -1018,6 +1019,7 @@ void BackgroundImage::set( const VIEWTYPE viewtype ){
 
 void WXY_SetBackgroundImage(){
 	g_pParentWnd->ActiveXY()->setBackgroundImage();
+	XYWnd_Update( *g_pParentWnd->ActiveXY() );
 }
 
 /*

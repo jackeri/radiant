@@ -46,7 +46,8 @@ In the split layout **Ctrl+Tab** centres on the selection, as all three directio
 X goes to the east, Y to the north and Z up. The numbers at the edges are map units.
 
 **Misc > Set 2D Background image...** puts a picture behind the view: a floor plan to draw after, for example. First
-select a brush of the size that the picture should have.
+select a brush of the size that the picture should have. The picture must be of a kind that the game reads: TGA or JPG
+for Enemy Territory.
 
 ## Grid
 

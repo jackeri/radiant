@@ -250,6 +250,8 @@ public:
 		if ( !ImGui::BeginTable( label, columnCount, ImGuiTableFlags_Sortable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY
 		                       | ImGuiTableFlags_BordersOuter | ImGuiTableFlags_SizingFixedFit, ImVec2( width, height ) ) )
 			return false;
+		if ( ImGui::IsWindowAppearing() )
+			ImGui::SetWindowFocus(); // Up / Down work at once
 		ImGui::TableSetupScrollFreeze( 0, 1 );
 		for ( int c = 0; c < columnCount; ++c ) {
 			ImGuiTableColumnFlags flags = ImGuiTableColumnFlags_None;

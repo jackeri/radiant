@@ -349,12 +349,29 @@ void drawTree( int parent ){
 
 void drawPage( Page& page ){
 	ImGui::SeparatorText( page.frameName.c_str() );
-	if ( ImGui::BeginTable( "##items", 2, ImGuiTableFlags_SizingStretchProp ) ) {
-		ImGui::TableSetupColumn( "name", ImGuiTableColumnFlags_WidthStretch, 1 );
-		ImGui::TableSetupColumn( "control", ImGuiTableColumnFlags_WidthStretch, 3 );
+	// the names in full, up to more than half of the width
+	const float available = ImGui::GetContentRegionAvail().x;
+	float nameWidth = available / 4;
+	for ( const auto& item : page.items )
+		nameWidth = std::max( nameWidth, ImGui::CalcTextSize( item->name.c_str() ).x + ImGui::GetFontSize() / 2 );
+	nameWidth = std::min( nameWidth, available * .6f );
+	ImGui::PushID( &page ); // a table keeps its columns: one for each page
+	if ( ImGui::BeginTable( "##items", 2, ImGuiTableFlags_SizingFixedFit ) ) {
+		ImGui::TableSetupColumn( "name", ImGuiTableColumnFlags_WidthFixed, nameWidth );
+		ImGui::TableSetupColumn( "control", ImGuiTableColumnFlags_WidthStretch );
 		for ( auto& item : page.items )
 			drawItem( *item );
 		ImGui::EndTable();
+	}
+	ImGui::PopID();
+}
+
+/// a page without settings is only the heading of others: the first of these is shown instead
+void skipHeading(){
+	if ( g_currentPage < int( g_pages.size() ) && g_pages[g_currentPage].items.empty() ) {
+		const auto child = std::ranges::find( g_pages, g_currentPage, &Page::parent );
+		if ( child != g_pages.end() )
+			g_currentPage = int( child - g_pages.begin() );
 	}
 }
 
@@ -365,6 +382,7 @@ int drawDialog(){
 	ImGui::BeginChild( "##tree", ImVec2( ImGui::GetFontSize() * 12, -buttons ), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX );
 	drawTree( -1 );
 	ImGui::EndChild();
+	skipHeading();
 	ImGui::SameLine();
 	ImGui::BeginChild( "##page", ImVec2( 0, -buttons ) );
 	if ( g_currentPage < int( g_pages.size() ) )

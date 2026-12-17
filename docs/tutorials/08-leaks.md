@@ -37,8 +37,8 @@ The line starts at an entity, here the light of the second room, and takes the w
 
 ![The camera in the gap](../images/t08-follow.png)
 
-After two steps the camera is in the gap. With many points, press the key again and again and watch when the camera
-leaves the room.
+The camera starts at the *outer* end of the line. After two steps it is in the gap. With many points, press the key
+again and again and watch when the camera comes into the room.
 
 ## 3. Close it
 

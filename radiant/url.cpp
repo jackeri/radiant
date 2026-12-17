@@ -21,8 +21,12 @@
 
 #include "url.h"
 #include "uidialogs.h"
+#include "mainframe.h" // SettingsPath_get
 
 #include "debugging/debugging.h"
+#include "string/string.h"
+#include "stream/stringstream.h"
+#include "stream/textfilestream.h"
 
 #if defined( WIN32 )
 #include <windows.h>
@@ -49,10 +53,38 @@ static bool open_with_system( const char* url ){
 #endif
 }
 
+/// The systems' openers leave out the "#anchor" of a local page: writes a page that forwards to \p url.
+/// Returns its path, or an empty string if it cannot be written.
+static CopiedString write_forwarding_page( const char* url ){
+	StringOutputStream target( 256 );
+	for ( const char* c = url; *c != '\0'; ++c ) {
+		switch ( *c )
+		{
+		case ' ': target << "%20"; break;
+		case '"': target << "%22"; break;
+		case '<': target << "%3C"; break;
+		case '>': target << "%3E"; break;
+		case '&': target << "&amp;"; break;
+		case '\\': target << '/'; break;
+		default: target << *c;
+		}
+	}
+	const auto path = StringStream( SettingsPath_get(), "manual-link.html" );
+	TextFileOutputStream file( path );
+	if ( file.failed() )
+		return {};
+	file << "<!DOCTYPE html>\n<meta charset=\"utf-8\">\n<meta http-equiv=\"refresh\" content=\"0; url=" << target
+	     << "\">\n<title>Manual</title>\n<a href=\"" << target << "\">Open the manual</a>\n";
+	return path.c_str();
+}
+
 void OpenURL( const char *url ){
 	// let's put a little comment
 	globalOutputStream() << "OpenURL: " << url << '\n';
-	if ( !open_with_system( url ) ) {
+	CopiedString forwarding;
+	if ( string_equal_prefix( url, "file://" ) && strchr( url, '#' ) != nullptr )
+		forwarding = write_forwarding_page( url );
+	if ( !open_with_system( forwarding.empty() ? url : forwarding.c_str() ) ) {
 		ui_messageBox( "Failed to launch browser!" );
 	}
 }

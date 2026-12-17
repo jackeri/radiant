@@ -132,7 +132,7 @@ CPointfile s_pointfile;
 
 ISAXHandler& g_pointfile = s_pointfile;
 
-static CPointfile::const_iterator s_check_point;
+static int s_check_point = -1; ///< the point the views are at; -1: not at the trail yet
 
 void CPointfile::Init(){
 	s_num_points = 0;
@@ -169,14 +169,16 @@ void Pointfile_Delete(){
 }
 
 
-void Pointfile_UpdateViews( CPointfile::const_iterator i ){
+/// moves the views to point \p index; the camera looks along the trail (at the last point: as before)
+static void Pointfile_UpdateViews( int index ){
 	CamWnd& camwnd = *g_pParentWnd->GetCamWnd();
-	Camera_setOrigin( camwnd, *i );
-	g_pParentWnd->forEachXYWnd( [i]( XYWnd* xywnd ){
-		xywnd->SetOrigin( *i );
+	const Vector3 point = s_pointfile.begin()[index];
+	Camera_setOrigin( camwnd, point );
+	g_pParentWnd->forEachXYWnd( [&]( XYWnd* xywnd ){
+		xywnd->SetOrigin( point );
 	} );
-	{
-		Vector3 dir( vector3_normalised( vector3_subtracted( *( ++i ), Camera_getOrigin( camwnd ) ) ) );
+	if ( index + 1 < s_pointfile.end() - s_pointfile.begin() ) {
+		const Vector3 dir( vector3_normalised( vector3_subtracted( s_pointfile.begin()[index + 1], point ) ) );
 		Vector3 angles( Camera_getAngles( camwnd ) );
 		angles[CAMERA_YAW] = radians_to_degrees( atan2( dir[1], dir[0] ) );
 		angles[CAMERA_PITCH] = radians_to_degrees( asin( dir[2] ) );
@@ -190,7 +192,7 @@ void Pointfile_Next(){
 		return;
 	}
 
-	if ( s_check_point + 2 == s_pointfile.end() ) {
+	if ( s_check_point + 1 >= s_pointfile.end() - s_pointfile.begin() ) {
 		globalOutputStream() << "End of pointfile\n";
 		return;
 	}
@@ -204,7 +206,7 @@ void Pointfile_Prev(){
 		return;
 	}
 
-	if ( s_check_point == s_pointfile.begin() ) {
+	if ( s_check_point <= 0 ) {
 		globalOutputStream() << "Start of pointfile\n";
 		return;
 	}
@@ -309,7 +311,7 @@ void Pointfile_Clear(){
 void Pointfile_Toggle(){
 	s_pointfile.show( !s_pointfile.shown() );
 
-	s_check_point = s_pointfile.begin();
+	s_check_point = -1;
 }
 
 void Pointfile_Construct(){
@@ -346,7 +348,7 @@ void CPointfile::saxEndElement( message_info_t *ctx, const xmlChar *name ){
 		// we are done
 		GenerateDisplayList();
 		SceneChangeNotify();
-		s_check_point = begin();
+		s_check_point = -1;
 	}
 	else if ( string_equal( reinterpret_cast<const char*>( name ), "point" ) ) {
 		Vector3 v;

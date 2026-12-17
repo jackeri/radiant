@@ -945,7 +945,13 @@ static void Console_draw(){
 			}
 			ImGui::EndPopup();
 		}
-		const bool atBottom = ImGui::GetScrollY() >= ImGui::GetScrollMaxY();
+		// at the bottom, also when the area has just become smaller (a horizontal scroll bar appears, docking)
+		static float s_scrollMax = 0; // of the last frame
+		const float scrollMax = ImGui::GetScrollMaxY();
+		const bool atBottom = ImGui::GetScrollY() >= std::min( scrollMax, s_scrollMax ) - 1;
+		if ( atBottom && scrollMax > s_scrollMax )
+			g_consoleScrollToBottom = true;
+		s_scrollMax = scrollMax;
 		// selecting lines: click, Shift+click, drag
 		{
 			const ImGuiIO& io = ImGui::GetIO();
@@ -1234,7 +1240,8 @@ void BuildResult_noticed( const BuildResult& result ){
 }
 
 /// true if the result was drawn (in place of the command field)
-bool BuildResult_draw( float x, float y, float width ){
+/// \p width: the field's, which grows up to \p maxWidth if the text needs it
+bool BuildResult_draw( float x, float y, float& width, float maxWidth ){
 	const BuildResult result = BuildMonitor_result();
 	if ( result.serial != g_resultSerial ) {
 		g_resultSerial = result.serial;
@@ -1254,8 +1261,8 @@ bool BuildResult_draw( float x, float y, float width ){
 		colour = light ? ImVec4( 0.1f, 0.5f, 0.2f, 1 ) : ImVec4( 0.4f, 0.85f, 0.45f, 1 );
 		break;
 	case BuildResult::leaked:
-		text = std::string( "Map leaked" ) + time.c_str() + ": the red line shows the leak; "
-		     + shortcutOf( "NextLeakSpot" ) + " / " + shortcutOf( "PrevLeakSpot" ) + " follow it";
+		text = std::string( "Map leaked" ) + time.c_str() + ". Follow the red line: "
+		     + shortcutOf( "NextLeakSpot" ) + " / " + shortcutOf( "PrevLeakSpot" );
 		colour = light ? ImVec4( 0.7f, 0.35f, 0, 1 ) : ImVec4( 1, 0.65f, 0.25f, 1 );
 		break;
 	case BuildResult::stopped:
@@ -1267,6 +1274,7 @@ bool BuildResult_draw( float x, float y, float width ){
 		colour = light ? ImVec4( 0.75f, 0.1f, 0.1f, 1 ) : ImVec4( 1, 0.4f, 0.35f, 1 );
 		break;
 	}
+	width = std::clamp( ImGui::CalcTextSize( text.c_str() ).x + 1, width, std::max( width, maxWidth ) );
 	const ImVec2 min( x, y + ( ImGui::GetFrameHeight() - ImGui::GetTextLineHeight() ) / 2 );
 	const ImVec2 max( x + width, y + ImGui::GetFrameHeight() );
 	ImGui::PushStyleColor( ImGuiCol_Text, colour );
@@ -1309,17 +1317,20 @@ static void StatusBar_draw(){
 					ImGui::SetTooltip( "%s", text );
 				x += width + gap;
 			};
+			float positionWidth = stretch;
+			float resultWidth = stretch;
 			if ( const BuildStatus build = BuildMonitor_status(); build.running ) {
 				BuildProgress_draw( build, x, y, stretch );
 				x += stretch + gap;
 			}
-			else if ( BuildResult_draw( x, y, stretch ) ) {
-				x += stretch + gap;
+			else if ( BuildResult_draw( x, y, resultWidth, stretch * 2 - ImGui::GetFontSize() * 14 ) ) { // the position keeps some room
+				x += resultWidth + gap;
+				positionWidth -= resultWidth - stretch;
 			}
 			else {
 				field( c_status_command, stretch );
 			}
-			field( c_status_position, stretch );
+			field( c_status_position, positionWidth );
 			// the counts with their pictures
 			ImGui::SetCursorScreenPos( ImVec2( x, y ) );
 			const char* icons[3] = { "status_brush", "status_patch", "status_entity" };

@@ -99,6 +99,7 @@ public:
 	}
 
 	SelectionSystemWindowObserver* m_window_observer;
+	SignalHandlerId m_sceneChangedId;
 	XORRectangle m_XORRectangle;
 	rect_t m_XORRect;
 

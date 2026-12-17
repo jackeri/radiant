@@ -104,7 +104,9 @@ public:
 	virtual void sceneChanged() = 0;
 	/// \brief Add a \p callback to be invoked when the scene changes.
 	/// \todo Move to a separate class.
-	virtual void addSceneChangedCallback( const SignalHandler& handler ) = 0;
+	virtual SignalHandlerId addSceneChangedCallback( const SignalHandler& handler ) = 0;
+	/// \brief Remove a \p callback to be invoked when the scene changes.
+	virtual void removeSceneChangedCallback( SignalHandlerId id ) = 0;
 
 	/// \brief Invokes all bounds-changed callbacks. Called when the bounds of any instance in the scene change.
 	/// \todo Move to a separate class.
@@ -205,8 +207,8 @@ inline scene::Graph& GlobalSceneGraph(){
 	return GlobalSceneGraphModule::getTable();
 }
 
-inline void AddSceneChangeCallback( const SignalHandler& handler ){
-	GlobalSceneGraph().addSceneChangedCallback( handler );
+inline SignalHandlerId AddSceneChangeCallback( const SignalHandler& handler ){
+	return GlobalSceneGraph().addSceneChangedCallback( handler );
 }
 inline void SceneChangeNotify(){
 	GlobalSceneGraph().sceneChanged();

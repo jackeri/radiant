@@ -945,6 +945,7 @@ public:
 	typedef MemberCaller<CamWnd, void(), &CamWnd::queueWindowDraw> QueueWindowDrawCaller;
 
 	SelectionSystemWindowObserver* m_window_observer;
+	SignalHandlerId m_sceneChangedId;
 	XORRectangle m_XORRectangle;
 	rect_t m_XORRect;
 
@@ -1655,10 +1656,12 @@ CamWnd::CamWnd() :
 
 	CamWnd_Add_Handlers_Move( *this );
 
-	AddSceneChangeCallback( ReferenceCaller<CamWnd, void(), CamWnd_Update>( *this ) );
+	m_sceneChangedId = AddSceneChangeCallback( ReferenceCaller<CamWnd, void(), CamWnd_Update>( *this ) );
 }
 
 CamWnd::~CamWnd(){
+	GlobalSceneGraph().removeSceneChangedCallback( m_sceneChangedId ); // plugins notify while shutting down
+
 	if ( m_bFreeMove ) {
 		DisableFreeMove();
 	}

@@ -9,7 +9,7 @@ go once everything you use works in the ImGui editor. Go through this at your ow
 - Work on a copy of a map (File > Save As).
 
 **Tested so far** says what was tried. On 2026-12-16 all dialogs and panels that nobody had opened were opened and used
-once in hidden windows, and the mistakes found were fixed:
+once in hidden windows, and the mistakes found were fixed. On 2026-12-17 the rest followed, with the real compiler:
 
 | | Meaning |
 |---|---|
@@ -31,8 +31,8 @@ A normal hour of mapping covers most of this.
 - [ ] **3D view:** fly mode (right click in and out), moving, selecting, dragging, extruding, middle click painting.
   *Tested:* yes; a real mouse wheel and trackpad no.
 - [ ] **2D views:** drawing, selecting, moving, resizing, zoom, Ctrl+Tab, the right click entity menu, the background
-  image (Misc menu). *Tested:* drawing, dragging and the entity menu yes; the background
-  image only that its dialog opens.
+  image (Misc menu). *Tested:* drawing, dragging, the entity menu and the
+  background image yes.
 - [ ] **Layouts and panels** (View > Layout): try each layout, dock and undock panels, drag one out of the main window,
   restart and see that it is kept. *Tested:* switching layouts yes; detached windows partly.
   *Different on purpose:* a layout applies at once and everything can be moved afterwards.
@@ -52,38 +52,40 @@ A normal hour of mapping covers most of this.
 - [ ] **Texture browser** (T): folders, filter, applying, the right click menu, the View menu, favourites.
   *Tested:* partly. *Different on purpose:* a folder opens with a single click.
 - [ ] **Texture tags** (the Tags tab): add, rename, delete, assign, search by several. *Tested:* yes; deleting up to its question.
-- [ ] **Find / Replace textures** ("Find" in the texture browser). *Tested:* yes; docking it and the right click menu of
-  its list no. *Different on purpose:* it shows pictures, and "Select" replaces an empty replacement.
+- [ ] **Find / Replace textures** ("Find" in the texture browser). *Tested:* yes; docking it no.
+  *Different on purpose:* it shows pictures, and "Select" replaces an empty replacement.
 - [ ] **Entity inspector** (N): change the class, spawnflags, add, change and delete keys, angles, colours, choose a model
-  and a sound, several entities at once. *Tested:* yes; "Browse the disk..." no.
+  and a sound, several entities at once. *Tested:* yes.
 - [ ] **Entity list** (Shift+L): filter, click, Cmd+click, Shift+click, AutoFocus. *Tested:* yes.
 - [ ] **Surface inspector** (S): shift, scale, rotate, fit, the steps, several faces, patches, surface flags if the game
   has them. *Tested:* partly (pictures).
 - [ ] **Layers** (L): new, rename, colour, delete, hide, drag to reorder and nest, move the selection (Shift+Q), save and
   reload. *Tested:* yes.
-- [ ] **Model browser** (/): folders, turning a model, inserting one. *Tested:* yes; turning no.
+- [ ] **Model browser** (/): folders, turning a model, inserting one. *Tested:* yes; turning no
+  (simulated clicks cannot do it).
   *Different on purpose:* the folders are read when it is first opened.
 
 ## 3. Compiling
 
 - [ ] **Running a build** (Build menu): start, the progress in the status bar, Stop, the result. Compile a map that
-  leaks and follow the trail (next / previous leak spot). *Tested:* partly, with a stand-in for the compiler, never with
-  a real one.
-- [ ] **Build messages** with errors: a click shows the brush. *Tested:* yes, with a stand-in for the compiler.
+  leaks and follow the trail (next / previous leak spot). *Tested:* yes, with q3map2 on small maps.
+  *Different on purpose:* the leak spots begin at the outer end of the trail and reach the entity; before, the first and
+  the last point were left out (changed in both editors).
+- [ ] **Build messages** with errors: a click shows the brush. *Tested:* yes.
 - [ ] **Build > Customize...:** add, rename, reorder, copy and delete builds and commands; change a variable.
-  *Tested:* yes; changing a variable no. *Different on purpose:* empty the name to delete, drag to move, Cmd+drag to copy; Qt uses keys.
+  *Tested:* yes. *Different on purpose:* empty the name to delete, drag to move, Cmd+drag to copy; Qt uses keys.
 
 ## 4. Settings
 
 - [ ] **Preferences** (P): change something on each page you use, press OK, restart, see that it is kept.
-  *Tested:* partly: seven pages opened, one value kept after a restart.
+  *Tested:* all pages opened; only a few values changed and kept after a restart.
   *Different on purpose:* no Layout page, as View > Layout replaces it.
 - [ ] **First start:** game selection and engine path. It shows with a new settings folder:
   `HOME=$(mktemp -d) build/install/Radiant.app/Contents/MacOS/Radiant`. Your own settings are not touched.
   *Tested:* yes.
 - [ ] **Shortcuts...** (Edit menu): change one, cause a conflict, reset it. *Tested:* yes.
 - [ ] **Themes and colours** (Misc > Theming): the GUI themes, the viewport themes, single colours, the OpenGL font.
-  *Tested:* switching to Light, a viewport theme and the font yes; single colours no.
+  *Tested:* switching to Light, a viewport theme, the font and one single colour yes.
   *Different on purpose:* four themes of its own. Qt's seven are lost with Qt.
 
 ## 5. Tool dialogs
@@ -92,14 +94,14 @@ A normal hour of mapping covers most of this.
 
 - [ ] Map Info (M) and Find Entity/Brush (Misc menu)
 - [ ] Arbitrary rotation (Shift+R) and Arbitrary scale (Cmd+Shift+S)
-- [ ] CSG Tool (Brush > CSG). *Not tested:* extrude and pull
+- [ ] CSG Tool (Brush > CSG)
 - [ ] Prism, Cone, Sphere, Rock, Icosahedron (Brush menu): the question for the number of sides
 - [ ] Simple Patch Mesh (Shift+P), Cap Selection (Shift+C), Deform, Thicken (Cmd+T)
 - [ ] Creating a light: the intensity question; entity colour (K)
 - [ ] Shader editor (right click a texture, shader view): colours, completion, find, save
-- [ ] Install Map Developer's Files, if your game pack has any. *Tested:* **no**
+- [ ] Install Map Developer's Files, if your game pack has any. *Tested:* with a made-up set of files
 - [ ] Help menu: About, the game's links. *Not tested:* the links (they open the browser)
-- [ ] The small window during long operations, such as loading a large map. *Tested:* **no**
+- [ ] The small window during long operations, such as loading a large map
 
 ## 6. Plugins
 
@@ -107,8 +109,7 @@ The plugins keep two versions of each dialog until Qt goes. All of the new ones 
 used once except where it says otherwise. Commands without a dialog use the same code in both editors.
 
 - [ ] **bobToolz:** Stair Builder, Aperture Door, Door Builder, Intersect, Make Chain, Path Plotter, Reset Textures, Vis
-  Viewer, Polygon Builder, and Tree Planter's settings if you use it. *Not tested:* a result from Intersect, Make Chain
-  or Path Plotter, Vis Viewer with a compiled map, Tree Planter
+  Viewer, Polygon Builder, and Tree Planter's settings if you use it.
 - [ ] **brushexport:** Export selected as Wavefront Object
 - [ ] **meshtex:** Set S/T Scale, Get Info, General Function
 - [ ] **Portal Viewer:** load a `.prt`, show the portals in 2D and 3D, Configure

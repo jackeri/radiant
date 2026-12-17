@@ -66,8 +66,12 @@ public:
 	ModelGraph( scene::Instantiable::Observer& observer ) : m_observer( observer ){
 	}
 
-	void addSceneChangedCallback( const SignalHandler& handler ) override {
+	SignalHandlerId addSceneChangedCallback( const SignalHandler& handler ) override {
 		ASSERT_MESSAGE( 0, "Reached unreachable: addSceneChangedCallback()" );
+		return {};
+	}
+	void removeSceneChangedCallback( SignalHandlerId id ) override {
+		ASSERT_MESSAGE( 0, "Reached unreachable: removeSceneChangedCallback()" );
 	}
 	void sceneChanged() override {
 		ASSERT_MESSAGE( 0, "Reached unreachable: sceneChanged()" );
