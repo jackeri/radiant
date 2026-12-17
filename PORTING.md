@@ -699,7 +699,7 @@ http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.si
 ## Current task: terrain tool
 
 Agreed on 2026-12-17: ground that is not flat is made and painted in the editor, outside and inside buildings. Work is on
-the branch `imgui-terrain`. Steps 1 to 5 are done (2026-12-17).
+the branch `imgui-terrain`. Steps 1 to 6 are done (2026-12-17).
 
 What was looked at: the terrain of Fueldump, Goldrush and Oasis is a grid of triangles, mostly 256 units (Fueldump) or 128
 units wide. A picture (`_indexmap`) gives each point a texture, and the compiler makes the shader names from it: `name_0` where
@@ -758,7 +758,10 @@ Steps, each usable by itself:
    of a stroke: about 2 ms on 64 x 64 squares. Flat ground of that size has 128 brushes instead of 8192. The setting is in
    the file (version 4; older terrain has it off), the heights that were sculpted are kept as they are. Squares divided the
    other way than usual are never joined. Not done: joining where two textures fade evenly.
-6. Pictures of heights: import and export (EasyGen, Gaea, World Machine, real elevation data).
+6. Pictures of heights (done): `terrainpicture.cpp`, Brush > Terrain > Import and Export Height Picture. Reads PNG, TGA, BMP,
+   JPEG, PGM (stb_image, 8 or 16 bits) and square 16 bit RAW; writes PNG with 16 bits, with the heights of black and white
+   in a text chunk, so that the same ground comes back exactly. North is at the top. Larger pictures are averaged. Not done:
+   TIFF, EXR and GeoTIFF (they need a library), a preview, turning the picture, pictures of paint.
 7. Existing terrain: a menu item, such as "Make Terrain from Selection", finds the grid and the heights in the selected
    brushes, and the paint in the picture and the shaders that the `func_group` names. What does not fit is listed and
    left as it is, and nothing is replaced before the user has seen that. Goldrush's terrain is the test: of its 2005 brushes

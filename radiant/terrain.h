@@ -3,8 +3,8 @@
 /// Terrain: ground of heights on a grid, that stays editable. ImGui editor only (Terrain_construct); both editors keep it.
 ///
 /// A terrain is a group (groups.h) with the key "_terrain". Its brushes are made from a TerrainData, one for each triangle
-/// (terrainmesh.cpp joins them where the ground is flat); the key has a hash of that, "_terrain_origin" the place. The data is not changed: an edit makes a new one and changes
-/// the key. So undo, copies and linked copies need nothing else.
+/// (terrainmesh.cpp joins them where the ground is flat); the key has a hash of that, "_terrain_origin" the place. The data
+/// is not changed: an edit makes a new one and changes the key. So undo, copies and linked copies need nothing else.
 /// The data is kept beside each map file, in "<name>.map.terrain".
 ///
 /// With more than one texture the brushes have the shader c_paintedShader, which makes the compiler take the textures from a
@@ -53,6 +53,21 @@ struct TerrainTriangle
 {
 	std::array<int, 3> points;
 	std::size_t slot; ///< its number: that of the first of the smallest triangles in it, see TerrainData::triangle()
+};
+
+/// \brief A picture of heights: the lighter, the higher.
+struct TerrainPicture
+{
+	int width = 0, height = 0;
+	bool deep = false; ///< 16 bits in the file, not 8
+	std::vector<std::uint16_t> values; ///< along X first, from the top, which is north
+	int darkest = 0, lightest = 0;     ///< of the values
+	std::optional<std::pair<int, int>> heights; ///< in the map, of black and white: only in those that save() wrote
+
+	/// \brief The reason if it fails, else empty.
+	std::string load( const char* filename );
+	/// \brief As PNG.
+	bool save( const char* filename ) const;
 };
 
 struct TerrainData
@@ -115,6 +130,13 @@ struct TerrainData
 	static int squaresFor( float size, int grid );
 	/// \brief The same ground with other squares; it can get up to one of them larger.
 	void setGrid( int grid );
+	/// \brief The heights as a picture, a value for each point; \p base is the height of the terrain in the map.
+	TerrainPicture picture( int base ) const;
+	/// \brief Whether the picture has the proportions of the ground.
+	bool fits( const TerrainPicture& picture ) const;
+	/// \brief Takes the heights from the picture: \p low for its darkest value, \p high for its lightest. It is stretched over
+	/// the ground or, with \p cut, loses what is too much at two sides.
+	void setHeights( const TerrainPicture& picture, int low, int high, bool cut );
 };
 
 /// \brief A road to be made: only for that, the terrain does not remember it. Places are from the terrain's lowest corner.

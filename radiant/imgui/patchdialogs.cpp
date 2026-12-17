@@ -12,17 +12,22 @@
 #include "uidialogs.h"
 #include "brushmanip.h"
 #include "grid.h"
+#include "map.h"
 #include "patch.h"
 #include "patchmanip.h"
 #include "terrain.h"
 #include "texwindow.h"
 #include "xywindow.h"
 
+#include "os/path.h"
+#include "stream/stringstream.h"
+
 #include "imgui.h"
 
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace
@@ -241,6 +246,21 @@ bool terrainDialog( const char* title, TerrainData& data, float width, float hei
 		}
 	} );
 }
+
+/// the selected terrain with its data, or null after a message
+scene::Node* terrainWithData( TerrainData& data, Vector3& origin, ETerrainState& state ){
+	scene::Node* terrain = Terrain_selected();
+	if ( terrain == nullptr ) {
+		ui_messageBox( "Select one terrain.", c_terrainMessage );
+		return nullptr;
+	}
+	state = Terrain_read( *terrain, data, origin );
+	if ( state == ETerrainState::Missing ) {
+		Terrain_askRemake( state );
+		return nullptr;
+	}
+	return terrain;
+}
 } // namespace
 
 void DoNewTerrainDlg(){
@@ -264,18 +284,12 @@ void DoNewTerrainDlg(){
 }
 
 void DoTerrainSettingsDlg(){
-	scene::Node* terrain = Terrain_selected();
-	if ( terrain == nullptr ) {
-		ui_messageBox( "Select one terrain.", c_terrainMessage );
-		return;
-	}
 	TerrainData data;
 	Vector3 origin;
-	const ETerrainState state = Terrain_read( *terrain, data, origin );
-	if ( state == ETerrainState::Missing ) {
-		Terrain_askRemake( state );
+	ETerrainState state;
+	scene::Node* terrain = terrainWithData( data, origin, state );
+	if ( terrain == nullptr )
 		return;
-	}
 	TerrainData changed = data;
 	if ( !terrainDialog( "Terrain Settings", changed, data.columns * data.grid, data.rows * data.grid, false ) )
 		return;
@@ -285,6 +299,118 @@ void DoTerrainSettingsDlg(){
 	if ( state == ETerrainState::Good ? changed == data : !Terrain_askRemake( state ) )
 		return;
 	Terrain_write( *terrain, changed, origin );
+}
+
+namespace
+{
+std::string g_heightPicture; ///< the last one that was chosen
+
+/// beside the map at first; without a name to \p open
+std::string heightPicturePath( bool open ){
+	if ( !g_heightPicture.empty() )
+		return g_heightPicture;
+	const std::string map = Map_Unnamed( g_map ) ? getMapsPath() : Map_Name( g_map );
+	const std::string folder( map.c_str(), path_get_filename_start( map.c_str() ) );
+	if ( open )
+		return folder;
+	return Map_Unnamed( g_map ) ? folder + "heights.png" : std::string( StringStream( PathExtensionless( map.c_str() ), "_heights.png" ) );
+}
+} // namespace
+
+void DoTerrainImportDlg(){
+	TerrainData data;
+	Vector3 origin;
+	ETerrainState state;
+	scene::Node* terrain = terrainWithData( data, origin, state );
+	if ( terrain == nullptr )
+		return;
+	const char* filename = ui_fileDialog( true, "Import Height Picture", heightPicturePath( true ).c_str(),
+	                                      "Pictures (*.png *.tga *.bmp *.jpg *.jpeg *.pgm *.raw *.r16)" );
+	if ( filename == nullptr )
+		return;
+	g_heightPicture = filename;
+	TerrainPicture picture;
+	if ( const std::string error = picture.load( filename ); !error.empty() ) {
+		ui_messageBox( error.c_str(), c_terrainMessage, EMessageBoxType::Error );
+		return;
+	}
+
+	const int base = std::lround( origin[2] );
+	const auto [lowest, highest] = std::ranges::minmax( data.heights );
+	int low = base + lowest, high = base + highest;
+	if ( picture.heights ) { // of black and white
+		const auto [black, white] = *picture.heights;
+		const auto at = [&]( int value ){ return int( std::lround( black + double( white - black ) * value / 65535 ) ); };
+		low = at( picture.darkest );
+		high = at( picture.lightest );
+	}
+	else if ( high == low ) {
+		high += std::max( data.columns, data.rows ) * data.grid / 64 * 8; // hills of an eighth of the length
+	}
+	const bool fits = data.fits( picture );
+	int cut = true;
+	std::tuple<int, int, int> shown{ 0, 0, -1 };
+	TerrainData changed = data;
+	std::size_t brushes = 0;
+	const auto label = []( const char* text ){
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted( text );
+		ImGui::SameLine( ImGui::GetFontSize() * 8 );
+	};
+	const auto entry = [&]( const char* text, const char* id, int& value, const char* tip ){
+		label( text );
+		ImGui::SetNextItemWidth( ImGui::GetFontSize() * 8 );
+		ImGui::InputInt( id, &value, 8, 64 );
+		value = std::clamp( value, base - TerrainData::c_maxHeight, base + TerrainData::c_maxHeight );
+		ImGui::SetItemTooltip( "%s", tip );
+	};
+	if ( !runDialog( "Import Height Picture##settings", 0, 0, [&](){
+		ImGui::TextUnformatted( StringStream<128>( picture.width, " x ", picture.height, " points, ", picture.deep ? 16 : 8, " bits" ) );
+		ImGui::TextUnformatted( StringStream<128>( "The terrain has ", data.columns + 1, " x ", data.rows + 1 ) );
+		entry( "Darkest at:", "##low", low, "The height in the map where the picture is darkest" );
+		entry( "Lightest at:", "##high", high, "The height in the map where the picture is lightest" );
+		if ( !fits ) {
+			label( "Proportions:" );
+			ImGui::RadioButton( "Cut off the rest", &cut, 1 );
+			ImGui::SameLine();
+			ImGui::RadioButton( "Stretch", &cut, 0 );
+		}
+		if ( const std::tuple now( low, high, cut ); now != shown ) {
+			shown = now;
+			changed.setHeights( picture, low - base, high - base, cut );
+			brushes = changed.triangles().size();
+		}
+		ImGui::Separator();
+		ImGui::TextUnformatted( StringStream<64>( brushes, " brushes" ) );
+		if ( !picture.deep && picture.lightest > picture.darkest ) // a value of 8 bits is 257 of 16
+			if ( const int step = std::abs( high - low ) * 257 / ( picture.lightest - picture.darkest ); step > 2 )
+				ImGui::TextUnformatted( StringStream<128>( "With 8 bits the ground can get steps of ", step, " units. 16 bits are better." ) );
+	} ) )
+		return;
+	if ( state == ETerrainState::Good ? changed == data : !Terrain_askRemake( state ) )
+		return;
+	Terrain_write( *terrain, changed, origin );
+}
+
+void DoTerrainExportDlg(){
+	TerrainData data;
+	Vector3 origin;
+	ETerrainState state;
+	if ( terrainWithData( data, origin, state ) == nullptr )
+		return;
+	const char* filename = ui_fileDialog( false, "Export Height Picture", heightPicturePath( false ).c_str(), "PNG (*.png)" );
+	if ( filename == nullptr )
+		return;
+	const std::string name = filename;
+	const TerrainPicture picture = data.picture( std::lround( origin[2] ) );
+	if ( !picture.save( name.c_str() ) ) {
+		ui_messageBox( StringStream( "Cannot write ", name.c_str() ), c_terrainMessage, EMessageBoxType::Error );
+		return;
+	}
+	g_heightPicture = name;
+	ui_messageBox( StringStream( picture.width, " x ", picture.height, " points, 16 bits.\n\nBlack is at height ", picture.heights->first,
+	                             ", white at ", picture.heights->second, ".\n\n",
+	                             "Note these two: if another program saves the picture, they have to be entered again on import." ), c_terrainMessage );
 }
 
 void DoSides( EBrushPrefab type ){

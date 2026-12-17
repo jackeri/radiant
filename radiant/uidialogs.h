@@ -42,6 +42,8 @@ void DoPatchThickenDlg();
 /// Asks for the settings of a new terrain in place of the selected brushes, or of the selected terrain. ImGui editor only.
 void DoNewTerrainDlg();
 void DoTerrainSettingsDlg();
+void DoTerrainImportDlg();
+void DoTerrainExportDlg();
 void DoSides( EBrushPrefab type );
 void DoAbout();
 void DoMapInfo();

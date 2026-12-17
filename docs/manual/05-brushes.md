@@ -158,6 +158,26 @@ Choose **Road** in the same window. It brings the ground along a curve to one he
   roads, not points.
 - A road needs squares smaller than itself: with squares of 128 units the narrowest one is 192 units wide.
 
+### Height pictures
+
+A height picture shows the ground from above, dark where it is low and light where it is high, with north at the top.
+Programs such as Gaea and World Machine make them, and there are such pictures of real places.
+
+1. Make a terrain of the size you want and select it.
+2. **Brush > Terrain > Import Height Picture** asks for the picture: `.png`, `.tga`, `.bmp`, `.jpg`, `.pgm`, or a square
+   `.raw` or `.r16` with 16 bits.
+3. **Darkest at** and **Lightest at** are the heights in the map for the darkest and the lightest place of the picture.
+4. If the picture has other proportions than the terrain, choose whether to cut off the rest or to stretch it.
+
+- Only the heights change: holes and paint stay. **Undo** brings the old ground back.
+- Use pictures with 16 bits if you can. With 8 bits there are only 256 heights, and gentle slopes get steps. **Smooth**
+  in the **Sculpt** window helps.
+- A picture with more points than the terrain is averaged, so narrow peaks get lower. Smaller squares keep more of them.
+
+**Export Height Picture** writes the ground as a `.png` with 16 bits, one point for each corner of the squares. It tells
+which heights black and white stand for. The picture remembers them, but other programs mostly drop that when they save:
+then enter them again on import. If you made the ground higher or lower than it was, they are different.
+
 ### Good to know
 
 - The brushes are detail, so terrain does not close the map. Put a structural floor under it, such as one of caulk.

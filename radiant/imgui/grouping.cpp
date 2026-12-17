@@ -171,6 +171,8 @@ void Grouping_construct(){
 	GlobalCommands_insert( "GroupRename", makeCallbackF( renameDialog ) );
 	GlobalCommands_insert( "TerrainCreate", makeCallbackF( DoNewTerrainDlg ) );
 	GlobalCommands_insert( "TerrainSettings", makeCallbackF( DoTerrainSettingsDlg ) );
+	GlobalCommands_insert( "TerrainImport", makeCallbackF( DoTerrainImportDlg ) );
+	GlobalCommands_insert( "TerrainExport", makeCallbackF( DoTerrainExportDlg ) );
 	GlobalSelectionSystem().addSelectionChangeCallback( FreeCaller<void( const Selectable& ), selectionChanged>() );
 	AddSceneChangeCallback( FreeCaller<void(), mapChanged>() );
 }

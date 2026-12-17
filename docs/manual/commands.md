@@ -260,6 +260,8 @@ This page is made from the source by `docs/tools/command_reference.py`: do not e
 | Terrain > Make Terrain... |  | `TerrainCreate` |
 | Terrain > Terrain Settings... |  | `TerrainSettings` |
 | Terrain > Sculpt and Paint Terrain... |  | `ToggleSculpt` |
+| Terrain > Import Height Picture... |  | `TerrainImport` |
+| Terrain > Export Height Picture... |  | `TerrainExport` |
 
 ## Curve menu
 
