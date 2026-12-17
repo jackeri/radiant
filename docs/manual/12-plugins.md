@@ -48,6 +48,42 @@ Shows the *portals* that the compiler makes between the parts of a map. Compile 
 `mapcoordsmaxs`). **Get optimal mapcoords** takes it from the size of the map. What it is
 for: [Release a map](../game/08-release.md#2-the-area-of-the-command-map).
 
+## ETScript
+
+Only for Enemy Territory. Many things do not start where they are in the map: the [map script](../guide/05-scripting.md)
+puts a tank on its way, or a turret on the tank. The editor reads the script and shows these things a second time, in
+turquoise, at the place where the game starts with them.
+
+![The tank as it is in the map, and turquoise where it starts](../images/m-start-top.png)
+
+![The same tank in the 3D view](../images/m-start-3d.png)
+
+| Command | What it does |
+|---|---|
+| **Show Start Positions** | Shows or hides the turquoise copies. The editor remembers it |
+| **Read Script Again** | Reads the script and lists all start positions in the console |
+
+- The copies cannot be selected. Change the thing itself, its way or the script, and the copy follows.
+- The script is the file `.script` with the name of the map, in the same folder. If there is none, the editor takes the
+  one from the files of the game.
+- Change the script in a text editor and save it. When you come back to this editor, it is read again.
+- Brushes without a `model2`, such as triggers, are shown as outlines.
+- What the script makes invisible at the start has no copy.
+
+Only the `spawn` events are used, and in them `followspline`, `gotomarker`, `attachtotag`, `faceangles`, `setposition`,
+`setstate` and `trigger`. Conditions and times are ignored. A thing that drives for more than two seconds is shown where
+its drive begins. `followpath`, `changemodel` and `create` are not shown, but the console names them.
+
+The console also tells about mistakes, with the line of the script:
+
+| Message | What to do |
+|---|---|
+| *... The game stops here with an error* | A brace or a word is missing, there or just before |
+| *there is no info_train_spline_main ... with a next point* | The point is missing, or it is the last one of the way |
+| *there is no entity ...* | No entity has this name. Look at the spelling |
+| *... has no tag_...* | The model does not have this tag, or the name is spelt otherwise |
+| *faceangles with the duration 0 does nothing in the game* | Give it a short time, such as 50 |
+
 ## Others
 
 - **brushexport2** saves the selection as an `.obj` model.

@@ -139,6 +139,9 @@ beginning in the middle of the movement.
 | `setstate` does nothing | It wants the `targetname`, not the `scriptname` |
 | Nothing happens at all | Is the file named like the map? Has the entity a `scriptname`? |
 
+The editor reads the script too. It shows where things are when the map starts, and the console names some mistakes
+before you build: see [ETScript](../manual/12-plugins.md#etscript).
+
 To see every step, start the map with `/devmap gate` and type in the console:
 
 ```

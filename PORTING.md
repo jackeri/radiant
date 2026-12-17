@@ -745,7 +745,7 @@ Agreed on 2026-12-17, in three steps:
 
 1. Done: loading extensions by game, and the notifications they need (see "Game extensions" in the deviations).
 2. Done: the ET extension `etscript` (see "Start positions" in the deviations).
-3. Documentation, and tests with goldrush and `docs/game/maps/tank.map`.
+3. Done: documentation (`docs/manual/12-plugins.md`, the tank tutorial), and tests with goldrush and all example maps.
 
 ### MCP server: an AI agent helps build maps
 

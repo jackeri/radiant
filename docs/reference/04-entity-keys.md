@@ -80,8 +80,8 @@ The game itself uses `model` for the brushes, so the model needs a key of its ow
 - It works with doors, `func_rotating`, `func_static` and others, in Quake 3 also with `func_button` and `func_train`.
   In Enemy Territory also with `script_mover`, see [A tank](../game/07-tank.md).
 - `modelscale` and `modelscale_vec` change its size only for `script_mover`.
-- The editor shows it where it is in the map. A script may move it when the game starts, or change it with
-  `changemodel`. The editor does not read scripts.
+- A script may move it when the game starts. The editor shows that place in turquoise, see
+  [ETScript](../manual/12-plugins.md#etscript). Another model from `changemodel` is not shown.
 - You cannot click the model. Click the brushes.
 
 ### Ground from a picture

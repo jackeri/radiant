@@ -121,6 +121,8 @@ parts of the sky, light from several different skies, and many corrections.
 - Entities are drawn as simple models instead of boxes.
 - **Search Entities** by any key and value, also with typing mistakes.
 - The inspector edits several entities at once, and offers the names of targets, models and sounds.
+- The model in `model2` is shown, and in ET also [where the map script puts things](../manual/12-plugins.md#etscript)
+  when the game starts.
 
 **Keeping order**
 

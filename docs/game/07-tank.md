@@ -149,6 +149,19 @@ The heart of it are three events:
 `followspline 0 way2 50 wait length 32` drives from `way2` to the point after it, forward (0), with a speed of 50.
 `length 32` lets it look at the way 32 units ahead, so it turns softly.
 
+### Where it starts
+
+The event `spawn` puts the tank on its first place with a very fast drive:
+
+```
+		followspline 0 way1 50000 wait length 32	// put it on point 2
+```
+
+In this map the tank already stands there. Write `way5` instead of `way1`, save the script and go back to the editor. A
+turquoise tank now shows where it would start, with everything that hangs on it. More about this:
+[ETScript](../manual/12-plugins.md#etscript). If the tank shall really start there, also write
+`accum 0 set 6`: it stands on point 6 then.
+
 ### Change the way
 
 1. Add your points in the map.
@@ -204,6 +217,7 @@ script uses `alertentity gate`. The `death` event of the gate ends the round.
 | It jumps | The points are not connected in the order of their numbers |
 | It drives beside the way, or in the ground | Put the `common/origin` brush of the tank in its middle, on the ground |
 | Engineers cannot repair it | `tank_toi` needs the spawnflags 2, 4 and 8, and `target` `tank_construct` |
+| It starts at the wrong place | Look at the turquoise tank in the editor: [Where it starts](#where-it-starts) |
 | It is not where the trigger is | The `common/origin` brush of the trigger is in the wrong place |
 
 `/set g_scriptDebug 1` writes every event into the console. Walk beside the tank and read which one comes last.
