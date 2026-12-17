@@ -178,6 +178,26 @@ Programs such as Gaea and World Machine make them, and there are such pictures o
 which heights black and white stand for. The picture remembers them, but other programs mostly drop that when they save:
 then enter them again on import. If you made the ground higher or lower than it was, they are different.
 
+### Ground that is there already
+
+**Brush > Terrain > Make Terrain from Ground** makes terrain of brushes that form ground already, such as those of the
+game's own maps or of EasyGen, so that you can sculpt and paint them.
+
+1. Select the brushes. If they are a `func_group`, one of them is enough.
+2. The dialog shows the squares it found, the textures, and how many brushes fit. Nothing is changed yet.
+3. Press **OK**. Brushes that do not fit stay where they are.
+
+- A brush fits if it has one side that looks up (or down, for a ceiling) with its corners on the grid that most of them
+  share, and if the whole square is covered. Terrain has one height at each place, so brushes at a step in the ground do
+  not fit.
+- **Ground may move by** lets brushes fit that do not quite meet. A large number closes small steps.
+- **Select those that stay** shows you the others, without changing anything.
+- Ground painted by a picture (the key `alphamap` or `_indexmap`) keeps its paint. The editor needs the shaders, and the
+  picture, a `.tga` or `.pcx`, in the game's files or beside the map. Pictures that its shaders lay on top, such as fine
+  detail, are left out. Brushes of it that do not fit get one texture each, without fading.
+- Ground with ordinary textures gets them as paint, so they fade into each other instead of ending at an edge.
+- The new brushes are thin and detail. If the old ones closed the map, put caulk under the terrain.
+
 ### Good to know
 
 - The brushes are detail, so terrain does not close the map. Put a structural floor under it, such as one of caulk.

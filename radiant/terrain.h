@@ -17,6 +17,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -66,6 +67,8 @@ struct TerrainPicture
 
 	/// \brief The reason if it fails, else empty.
 	std::string load( const char* filename );
+	/// \brief The same with what is in the file.
+	std::string read( const std::string& bytes, const char* filename );
 	/// \brief As PNG.
 	bool save( const char* filename ) const;
 };
@@ -230,6 +233,72 @@ bool Terrain_canCreate( Vector3& mins, Vector3& maxs );
 std::string Terrain_replacedShader( bool ceiling );
 /// \brief Replaces the selected brushes.
 void Terrain_create( const TerrainData& data, const Vector3& origin );
+
+/// \brief Makes terrain of brushes that are ground already: the selected ones, or all of the func_group that is painted by a picture.
+class TerrainImport
+{
+public:
+	enum EReason
+	{
+		eFits,
+		eNoSurface,
+		eOffGrid,
+		eHeight,
+		eHalf,
+		eReasons
+	};
+	struct Found
+	{
+		TerrainData data;
+		Vector3 origin{ 0, 0, 0 };
+		int columns = 0, rows = 0;         ///< it cannot be made if they are more than TerrainData::c_maxSquares
+		std::vector<scene::Node*> fitting; ///< the brushes it replaces
+		std::vector<scene::Node*> others;
+		std::array<int, eReasons> counts{}; ///< of brushes
+		double moved = 0;                  ///< how far the ground moves at most
+		int structural = 0, sides = 0;     ///< fitting brushes that close the map, that have textures at other sides
+		int lostTextures = 0;
+		bool fades = false;                ///< it had edges between textures
+	};
+	/// \brief Valid until the scene changes.
+	TerrainImport();
+	~TerrainImport();
+	/// \brief Why there is nothing to make; empty if there is.
+	const std::string& error() const {
+		return m_error;
+	}
+	int grid() const {
+		return m_grid;
+	}
+	std::size_t brushes() const;
+	const std::vector<std::string>& notes() const {
+		return m_notes;
+	}
+	/// \brief Whether the shaders have pictures that are left out.
+	bool moreStages() const {
+		return m_moreStages;
+	}
+	/// \brief Brushes fit if their corners are within \p tolerance units of the ground.
+	Found find( int tolerance ) const;
+	void make( const Found& found ) const;
+	void select( const std::vector<scene::Node*>& brushes ) const;
+	static const char* reasonText( EReason reason );
+private:
+	struct Source;
+	struct Picture;
+	void findGrid();
+	void readPicture( scene::Node& entity );
+
+	std::string m_error;
+	std::vector<std::string> m_notes;
+	std::vector<Source> m_sources;
+	scene::Node* m_entity = nullptr; ///< the painted func_group
+	std::vector<TerrainTexture> m_textures;
+	std::unique_ptr<Picture> m_picture;
+	bool m_ceiling = false;
+	bool m_moreStages = false;
+	int m_grid = 0, m_x = 0, m_y = 0; ///< the squares and where they start
+};
 
 /// \brief Leaves ordinary brushes with one texture each, if \p node is a terrain; inside an undoable command.
 void Terrain_forget( scene::Node& node );

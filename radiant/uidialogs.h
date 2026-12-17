@@ -41,6 +41,7 @@ void DoPatchDeformDlg();
 void DoPatchThickenDlg();
 /// Asks for the settings of a new terrain in place of the selected brushes, or of the selected terrain. ImGui editor only.
 void DoNewTerrainDlg();
+void DoTerrainFromGroundDlg();
 void DoTerrainSettingsDlg();
 void DoTerrainImportDlg();
 void DoTerrainExportDlg();

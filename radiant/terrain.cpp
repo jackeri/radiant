@@ -700,17 +700,22 @@ std::string Terrain_replacedShader( bool ceiling ){
 	return shader_equal( shader.c_str(), GetCaulkShader() ) || shader == "textures/" ? std::string() : shader;
 }
 
+scene::Node& Terrain_insert( const TerrainData& data, const Vector3& origin, Layer* layer ){
+	scene::Node& terrain = Groups_insert( "terrain" );
+	insertBrushes( terrain, data, origin, layer );
+	setKeys( terrain, data, origin );
+	return terrain;
+}
+
 void Terrain_create( const TerrainData& data, const Vector3& origin ){
 	const auto replaced = replaceable();
 	if ( replaced.empty() )
 		return;
 	UndoableCommand undo( "makeTerrain" );
 	Layer* layer = replaced.front().first->m_layer;
-	scene::Node& terrain = Groups_insert( "terrain" ); // first: an open group may have only these brushes
+	scene::Node& terrain = Terrain_insert( data, origin, layer ); // first: an open group may have only these brushes
 	for ( const auto& [brush, parent] : replaced )
 		Node_getTraversable( *parent )->erase( *brush );
-	insertBrushes( terrain, data, origin, layer );
-	setKeys( terrain, data, origin );
 	GlobalSelectionSystem().setSelectedAll( false );
 	Groups_select( terrain );
 	SceneChangeNotify();

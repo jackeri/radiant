@@ -283,6 +283,73 @@ void DoNewTerrainDlg(){
 	}
 }
 
+void DoTerrainFromGroundDlg(){
+	const TerrainImport ground;
+	if ( !ground.error().empty() ) {
+		ui_messageBox( ground.error().c_str(), c_terrainMessage );
+		return;
+	}
+	int tolerance = 1, shown = -1;
+	TerrainImport::Found found;
+	std::size_t triangles = 0;
+	const auto text = []( const std::string& line ){
+		ImGui::PushTextWrapPos( ImGui::GetFontSize() * 32 );
+		ImGui::TextUnformatted( line.c_str() );
+		ImGui::PopTextWrapPos();
+	};
+	const auto possible = [&](){ return !found.fitting.empty() && std::max( found.columns, found.rows ) <= TerrainData::c_maxSquares; };
+	const int result = UI_dialog( "Make Terrain from Ground", 0, 0, [&](){
+		if ( tolerance != shown ) {
+			shown = tolerance;
+			found = ground.find( tolerance );
+			triangles = possible() ? found.data.triangles().size() : 0;
+		}
+		text( StringStream<128>( found.columns, " x ", found.rows, " squares of ", ground.grid(), " units, ", found.data.ceiling ? "ceiling" : "floor" ).c_str() );
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted( "Ground may move by:" );
+		ImGui::SameLine();
+		ImGui::SetNextItemWidth( ImGui::GetFontSize() * 10 );
+		ImGui::SliderInt( "##tolerance", &tolerance, 0, 64, tolerance == 1 ? "%d unit" : "%d units", ImGuiSliderFlags_AlwaysClamp );
+		ImGui::SetItemTooltip( "Terrain has one height at each place, in whole units.\nMore makes brushes fit that do not quite meet, but closes small steps." );
+		ImGui::Separator();
+		text( StringStream<128>( found.fitting.size(), " of ", ground.brushes(), " brushes become terrain of ", triangles, " brushes" ).c_str() );
+		if ( !found.others.empty() ) {
+			text( StringStream<64>( found.others.size(), found.others.size() == 1 ? " brush stays as it is:" : " brushes stay as they are:" ).c_str() );
+			for ( int i = TerrainImport::eFits + 1; i < TerrainImport::eReasons; ++i )
+				if ( found.counts[i] != 0 )
+					text( StringStream<128>( "    ", found.counts[i], ": ", TerrainImport::reasonText( TerrainImport::EReason( i ) ) ).c_str() );
+		}
+		if ( possible() )
+			for ( std::size_t i = 0; i < found.data.textures.size(); ++i )
+				text( StringStream<128>( i == 0 ? "Textures: " : "    ", found.data.textures[i].shader.c_str() ).c_str() );
+		ImGui::Separator();
+		for ( const std::string& note : ground.notes() )
+			text( note );
+		if ( std::max( found.columns, found.rows ) > TerrainData::c_maxSquares )
+			text( StringStream<128>( "This is too large: terrain has at most ", TerrainData::c_maxSquares, " squares to a side. Select a part of it." ).c_str() );
+		if ( found.moved > .5 )
+			text( StringStream<64>( "The ground moves by up to ", int( std::ceil( found.moved ) ), found.moved <= 1 ? " unit." : " units." ).c_str() );
+		if ( found.fades )
+			text( "The textures fade into each other over a square, instead of ending at an edge." );
+		if ( found.lostTextures != 0 )
+			text( StringStream<64>( found.lostTextures, " more textures are left out." ).c_str() );
+		if ( ground.moreStages() )
+			text( "Its shaders have more pictures on top, such as fine detail: these are left out." );
+		if ( found.structural != 0 )
+			text( StringStream<128>( found.structural, " of the brushes are structural. Terrain is detail: if they close the map, put caulk under it." ).c_str() );
+		if ( found.sides != 0 )
+			text( StringStream<128>( found.sides, " of the brushes have textures at other sides, which get caulk." ).c_str() );
+		if ( !found.others.empty() && ImGui::Button( "Select those that stay" ) )
+			return int( eIDNO );
+		const int pressed = okCancel();
+		return pressed == eIDOK && !possible() ? 0 : pressed;
+	}, eIDCANCEL );
+	if ( result == eIDNO )
+		ground.select( found.others );
+	else if ( result == eIDOK )
+		ground.make( found );
+}
+
 void DoTerrainSettingsDlg(){
 	TerrainData data;
 	Vector3 origin;
@@ -410,7 +477,7 @@ void DoTerrainExportDlg(){
 	g_heightPicture = name;
 	ui_messageBox( StringStream( picture.width, " x ", picture.height, " points, 16 bits.\n\nBlack is at height ", picture.heights->first,
 	                             ", white at ", picture.heights->second, ".\n\n",
-	                             "Note these two: if another program saves the picture, they have to be entered again on import." ), c_terrainMessage );
+	                             "Note these two: if another program saves the picture, they have to be entered again on ground." ), c_terrainMessage );
 }
 
 void DoSides( EBrushPrefab type ){

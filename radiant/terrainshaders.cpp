@@ -28,6 +28,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <cstdlib>
 #include <map>
 #include <set>
 #include <string>
@@ -86,40 +88,84 @@ struct Texture
 	TerrainGround ground;
 };
 
-/// takes the picture and the ground from the shader's text, as far as it has them: the picture of the editor can be another
-void readShader( const IShader& shader, const std::string& name, Texture& texture ){
-	std::string first; // picture of the stages
+/// the parts of a shader that count here
+struct ShaderText
+{
+	struct Stage
+	{
+		std::string map;
+		double scale = 1; ///< tcMod
+		bool blended = false; ///< by the alpha of the corners
+	};
+	bool found = false;
+	std::string implicit; ///< picture; "-" for the shader's name
+	std::vector<Stage> stages; ///< those with a picture
+	std::string base;     ///< q3map_baseshader
+	double units = 0;     ///< of a repetition, by q3map_tcGen
+	TerrainGround ground;
+};
+
+ShaderText readShaderText( const IShader& shader, const std::string& name ){
+	ShaderText text;
 	std::vector<std::string> flags = Terrain_gameWords( "terrain_flags" );
 	flags.insert( flags.end(), { "nomarks", "slick" } ); // every game has these
-	bool found = false, implicit = false;
+	ShaderText::Stage stage;
 	int depth = 0;
 	for ( const std::vector<std::string>& line : readLines( readText( shader.getShaderFileName() ) ) ) {
-		const auto is = [&]( const char* word ){ return line.size() > 1 && string_equal_nocase( line[0].c_str(), word ); };
+		const auto is = [&]( const char* word, std::size_t arguments = 1 ){ return line.size() > arguments && string_equal_nocase( line[0].c_str(), word ); };
 		if ( line.empty() )
 			continue;
 		if ( depth == 0 && line[0] != "{" )
-			found = string_equal_nocase( line[0].c_str(), name.c_str() );
-		if ( found && depth == 1 && ( is( "implicitMap" ) || is( "implicitBlend" ) || is( "implicitMask" ) ) ) {
-			implicit = true;
-			texture.picture = line[1] == "-" ? name : line[1];
+			text.found = string_equal_nocase( line[0].c_str(), name.c_str() );
+		if ( text.found && depth == 1 ) {
+			if ( is( "implicitMap" ) || is( "implicitBlend" ) || is( "implicitMask" ) )
+				text.implicit = line[1];
+			if ( is( "q3map_baseshader" ) )
+				text.base = line[1];
+			if ( is( "q3map_tcGen", 5 ) ) { // ivector ( x y z ) ( x y z ): units of a repetition; vector: repetitions of a unit
+				const double length = std::hypot( std::atof( line[3].c_str() ), std::atof( line[4].c_str() ), std::atof( line[5].c_str() ) );
+				if ( length > 0 )
+					text.units = string_equal_nocase( line[1].c_str(), "ivector" ) ? length : 1 / length;
+			}
+			if ( is( "surfaceparm" ) ) {
+				std::string word = line[1];
+				std::ranges::transform( word, word.begin(), []( unsigned char c ){ return std::tolower( c ); } );
+				if ( word.ends_with( "steps" ) )
+					text.ground.steps = word;
+				else if ( std::ranges::find( flags, word ) != flags.end() )
+					text.ground.flags.insert( word );
+			}
 		}
-		if ( found && depth == 1 && is( "surfaceparm" ) ) {
-			std::string word = line[1];
-			std::ranges::transform( word, word.begin(), []( unsigned char c ){ return std::tolower( c ); } );
-			if ( word.ends_with( "steps" ) )
-				texture.ground.steps = word;
-			else if ( std::ranges::find( flags, word ) != flags.end() )
-				texture.ground.flags.insert( word );
+		if ( text.found && depth == 2 ) {
+			if ( stage.map.empty() && ( is( "map" ) || is( "clampMap" ) ) && line[1][0] != '$' )
+				stage.map = line[1];
+			if ( is( "tcMod", 2 ) && string_equal_nocase( line[1].c_str(), "scale" ) && std::atof( line[2].c_str() ) != 0 )
+				stage.scale = std::fabs( std::atof( line[2].c_str() ) );
+			if ( is( "alphaGen" ) && string_equal_nocase( line[1].c_str(), "vertex" ) )
+				stage.blended = true;
 		}
-		if ( found && depth == 2 && first.empty() && ( is( "map" ) || is( "clampMap" ) ) && line[1][0] != '$' )
-			first = line[1];
+		const int before = depth;
 		for ( const std::string& word : line )
 			depth += ( word == "{" ) - ( word == "}" );
-		if ( found && depth == 0 && line.back() == "}" )
+		if ( before == 2 && depth < 2 ) {
+			if ( text.found && !stage.map.empty() )
+				text.stages.push_back( stage );
+			stage = {};
+		}
+		if ( text.found && depth == 0 && line.back() == "}" )
 			break;
 	}
-	if ( found && !implicit && !first.empty() )
-		texture.picture = first;
+	return text;
+}
+
+/// takes the picture and the ground from the shader's text, as far as it has them: the picture of the editor can be another
+void readShader( const IShader& shader, const std::string& name, Texture& texture ){
+	const ShaderText text = readShaderText( shader, name );
+	texture.ground = text.ground;
+	if ( !text.implicit.empty() )
+		texture.picture = text.implicit == "-" ? name : text.implicit;
+	else if ( !text.stages.empty() )
+		texture.picture = text.stages.front().map;
 }
 
 Texture readTexture( const TerrainTexture& wanted ){
@@ -260,6 +306,50 @@ std::vector<std::string> Terrain_gameWords( const char* key ){
 
 TerrainGround Terrain_shaderGround( const char* shader ){
 	return readTexture( { .shader = shader } ).ground;
+}
+
+std::optional<TerrainTexture> Terrain_readLayer( const std::string& name, int index, int count, bool& more ){
+	const auto read = []( const std::string& shaderName ){
+		IShader* shader = QERApp_Shader_ForName( shaderName.c_str() );
+		const ShaderText text = shader->IsDefault() ? ShaderText() : readShaderText( *shader, shaderName );
+		shader->DecRef();
+		return text;
+	};
+	const std::string start = "textures/" + name + '_', number = std::to_string( index );
+	ShaderText text = read( start + number );
+	const bool own = text.found && !text.stages.empty();
+	const ShaderText::Stage* stage = own ? &text.stages.front() : nullptr;
+	for ( int other = 0; other < count && stage == nullptr; ++other ) { // it can be used only beside others
+		if ( other == index )
+			continue;
+		const std::string number2 = std::to_string( other );
+		text = read( start + ( index < other ? number + "to" + number2 : number2 + "to" + number ) );
+		const auto found = std::ranges::find( text.stages, index > other, &ShaderText::Stage::blended );
+		if ( found != text.stages.end() )
+			stage = &*found;
+	}
+	if ( stage == nullptr )
+		return {};
+	more = own && text.stages.size() > 1;
+
+	TerrainTexture texture;
+	texture.shader = stage->map.substr( 0, path_get_filename_base_end( stage->map.c_str() ) - stage->map.c_str() );
+	double units = text.units;
+	if ( units == 0 && !text.base.empty() )
+		units = read( text.base ).units;
+	IShader* shader = QERApp_Shader_ForName( texture.shader.c_str() );
+	if ( const double width = shader->getTexture()->width; units != 0 && width > 0 )
+		texture.scale = std::clamp<int>( std::lround( units / stage->scale / width * 100 ), TerrainData::c_minScale, TerrainData::c_maxScale );
+	shader->DecRef();
+	if ( own ) {
+		const TerrainGround usual = Terrain_shaderGround( texture.shader.c_str() );
+		if ( text.ground.steps != usual.steps )
+			texture.steps = text.ground.steps;
+		for ( const std::string& word : Terrain_gameWords( "terrain_flags" ) )
+			if ( text.ground.flags.contains( word ) != usual.flags.contains( word ) )
+				texture.flags[word] = text.ground.flags.contains( word );
+	}
+	return texture;
 }
 
 void Terrain_writeShaders( const char* filename ){

@@ -258,6 +258,7 @@ This page is made from the source by `docs/tools/command_reference.py`: do not e
 | Draw Shape > Hollow Cylinder |  | `DrawShapeHollowCylinder` |
 | Sweep Faces... |  | `ToggleSweep` |
 | Terrain > Make Terrain... |  | `TerrainCreate` |
+| Terrain > Make Terrain from Ground... |  | `TerrainFromGround` |
 | Terrain > Terrain Settings... |  | `TerrainSettings` |
 | Terrain > Sculpt and Paint Terrain... |  | `ToggleSculpt` |
 | Terrain > Import Height Picture... |  | `TerrainImport` |

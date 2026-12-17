@@ -124,6 +124,10 @@ std::string TerrainPicture::load( const char* filename ){
 		while ( const std::size_t length = file.read( buffer.data(), buffer.size() ) )
 			bytes.append( reinterpret_cast<const char*>( buffer.data() ), length );
 	}
+	return read( bytes, filename );
+}
+
+std::string TerrainPicture::read( const std::string& bytes, const char* filename ){
 	const auto* data = reinterpret_cast<const stbi_uc*>( bytes.data() );
 	heights.reset();
 	const char* extension = path_get_extension( filename );
