@@ -700,6 +700,14 @@ http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.si
 
 Ideas with a plan, not started. Each needs the user's go-ahead first.
 
+### Windows and Linux
+
+Decided on 2026-12-17: the editor supports macOS, Windows and Linux. Needed before Qt is removed. The user builds and
+tests on Windows and Linux; what they find is fixed here. Open besides that:
+
+- The GitHub workflow (`.github/workflows/build.yml`) still calls `make`, which was removed. It should use CMake.
+- Packages to give away: a zip for Windows with its libraries, an AppImage for Linux; macOS has `package-macos`.
+
 ### Ideas from TrenchBroom
 
 Reimplement the behaviour, copy no code (TrenchBroom is GPL version 3 or later). The agreed order; each is its own

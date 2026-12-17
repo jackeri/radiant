@@ -120,8 +120,9 @@ shaderplug and the UFO:AI plugin have no dialogs, so nothing changes for them.
 
 ## 7. Decisions before the end
 
-- [ ] **Windows and Linux.** The ImGui editor has only been run on macOS. Its Windows parts have not even been built.
-  If someone needs those systems, build and try it there first. If it is only for your Mac, write that here.
+- [ ] **Windows and Linux.** Decided on 2026-12-17: the editor supports macOS, Windows and Linux. So Qt stays until the
+  ImGui editor has been built and tried on all three. Until now it has only been run on macOS, and its Windows parts
+  have not even been built. The user tests both.
 - [ ] **What replaces the old editor's name.** On Windows and Linux the program is called `radiant-imgui`, as `radiant`
   is the Qt one. It can take the name `radiant` afterwards.
 - [ ] **A way back.** Tag the last commit with both editors, for example `last-qt`.
