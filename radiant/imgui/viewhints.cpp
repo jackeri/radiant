@@ -84,7 +84,7 @@ void sculptHints( Hints& hints ){
 		hints.push_back( { ctrl + "+drag", text.control } );
 	if ( text.shift != nullptr )
 		hints.push_back( { "Shift+drag", text.shift } );
-	hints.push_back( { ctrl + "+scroll", "radius" } );
+	hints.push_back( { ctrl + "+scroll", text.scroll } );
 	hints.push_back( { "Right-click", "fly" } );
 }
 

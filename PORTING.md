@@ -699,7 +699,7 @@ http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.si
 ## Current task: terrain tool
 
 Agreed on 2026-12-17: ground that is not flat is made and painted in the editor, outside and inside buildings. Work is on
-the branch `imgui-terrain`. Steps 1 to 3 are done (2026-12-17).
+the branch `imgui-terrain`. Steps 1 to 4 are done (2026-12-17).
 
 What was looked at: the terrain of Fueldump, Goldrush and Oasis is a grid of triangles, mostly 256 units (Fueldump) or 128
 units wide. A picture (`_indexmap`) gives each point a texture, and the compiler makes the shader names from it: `name_0` where
@@ -748,7 +748,10 @@ Steps, each usable by itself:
    `terrain_flags="landmine"`, and the window shows a box for what is listed. `install-gamepack.sh` adds them to
    `et.game`. Not done: a region that cuts a painted terrain
    compiles with the paint at the wrong place (the picture is stretched over the brushes that are left).
-4. Roads: a curve that flattens the ground along it and paints the road.
+4. Roads (done): the tool Road in the Sculpt window. `terrainroad.cpp` has the curve (centripetal Catmull-Rom; the heights
+   apart, monotone, so that the road has no humps between its points) and brings the ground to it. The points are only in
+   the window, not in the file: the terrain keeps no more than heights and paint. The ground before the road is kept until
+   something else changes it, so that a road can be made again otherwise.
 5. Fewer brushes: large triangles where it is flat, small ones at slopes and roads, without cracks between the sizes.
 6. Pictures of heights: import and export (EasyGen, Gaea, World Machine, real elevation data).
 7. Existing terrain: a menu item, such as "Make Terrain from Selection", finds the grid and the heights in the selected
@@ -773,6 +776,15 @@ Decided:
 ## Future tasks
 
 Ideas with a plan, not started. Each needs the user's go-ahead first.
+
+### Roads that stay editable
+
+Wished by the user on 2026-12-17, after trying roads ("feels right"). Now the points of a road are only in the Sculpt
+window, and gone when the map is closed. To keep them, the `.map.terrain` file would hold for each road its points,
+raises, width, sides and texture. The hard part is the ground: to make a road again, the ground without it is needed.
+Either the file keeps the heights and the paint from before the roads too, and sculpting changes those, with the roads
+made on top each time; or it keeps for each road what it replaced, which is wrong once the ground there was sculpted. The
+first is cleaner. Roads would then be listed in the window, to choose, change and delete.
 
 ### Check for spawns in ET maps
 

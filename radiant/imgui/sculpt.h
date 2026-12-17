@@ -31,6 +31,7 @@ struct SculptHints
 	const char* drag;
 	const char* shift;   ///< null: nothing else
 	const char* control; ///< null: nothing else
+	const char* scroll;  ///< with Control
 };
 SculptHints Sculpt_hints();
 

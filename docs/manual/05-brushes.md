@@ -132,6 +132,26 @@ Saving the map writes two more kinds of files for the compiler: `scripts/<map>_t
 `maps/<map>_terrain1.tga` for each painted terrain. Put the `.shader` file in the `.pk3` of your map: the game needs it.
 The picture is only for compiling.
 
+### Roads
+
+Choose **Road** in the same window. It brings the ground along a curve to one height from side to side, and paints it.
+
+1. Click points on the ground. The white line is the middle of the road, the yellow lines are its edges and the ends of
+   its sides.
+2. Drag a point to move it. Click the line to put a point between two others. **Ctrl+click** (Mac: **Cmd+click**) on a
+   point removes it.
+3. Set the **Width**, and the **Sides**: the ground beside the road that goes back to what it was. Wider sides make
+   gentler banks.
+4. Choose the texture, or untick **Paint it with**.
+5. Press **Make Road**. Not right yet? Change something and press it again: the road is made anew from the ground that
+   was there before.
+
+- **Raise point** puts the chosen point above the ground, for a dam, or with a number below 0 into it, for a cutting.
+- **Steepest** is the steepest slope along the road.
+- **New Road** takes the points away and leaves the road. The points are not saved with the map, and Undo takes back
+  roads, not points.
+- A road needs squares smaller than itself: with squares of 128 units the narrowest one is 192 units wide.
+
 ### Good to know
 
 - The brushes are detail, so terrain does not close the map. Put a structural floor under it, such as one of caulk.

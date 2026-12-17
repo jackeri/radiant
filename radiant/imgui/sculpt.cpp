@@ -34,6 +34,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -49,8 +50,10 @@ enum ETool
 	eNoise,
 	eHoles,
 	ePaint,
+	eRoad,
 	eFill, ///< not in the window: Holes with Control
 	ePick, ///< Paint with Shift
+	eRemovePoint, ///< Road with Control
 	c_toolCount = eFill
 };
 
@@ -359,8 +362,8 @@ void refuse( TerrainEdit& terrain ){
 // ---- textures -------------------------------------------------------------------------------------------
 
 /// one undo step, after the frame
-void changePaint( const TerrainEdit& terrain, std::function<void( TerrainData& )> change, bool fewerTriples = true ){
-	UI_postCall( [node = &terrain.terrain(), change = std::move( change ), fewerTriples](){
+void changePaint( const TerrainEdit& terrain, std::function<void( TerrainData& )> change, bool fewerTriples = true, const char* command = "paintTerrain" ){
+	UI_postCall( [node = &terrain.terrain(), change = std::move( change ), fewerTriples, command](){
 		if ( g_stroke )
 			return;
 		findTerrains();
@@ -378,7 +381,7 @@ void changePaint( const TerrainEdit& terrain, std::function<void( TerrainData& )
 			if ( !( data == edit.data() ) ) {
 				edit.start();
 				edit.update( data );
-				edit.finish( "paintTerrain" );
+				edit.finish( command );
 				g_dirty = true;
 			}
 			return;
@@ -504,11 +507,9 @@ void drawGround( const TerrainEdit& terrain, const TerrainTexture& texture ){
 	}
 }
 
-void drawTextures(){
-	const TerrainEdit* terrain = paintedTerrain();
-	if ( terrain == nullptr )
-		return;
-	const TerrainData& data = g_stroke && &g_stroke->edit == terrain ? g_stroke->data : terrain->data();
+/// the list of them, with its buttons
+void drawTextureList( const TerrainEdit& edit, const TerrainData& data ){
+	const TerrainEdit* terrain = &edit;
 	const int count = data.textures.size();
 	g_texture = std::clamp( g_texture, 0, count - 1 );
 	const float font = ImGui::GetFontSize(), size = font * 2.4f;
@@ -564,13 +565,21 @@ void drawTextures(){
 		changePaint( *terrain, [i = g_texture]( TerrainData& data ){ std::ranges::fill( data.paint, std::uint8_t( i ) ); } );
 	ImGui::SetItemTooltip( "Paints the whole terrain with this texture" );
 	ImGui::EndDisabled();
-
-	if ( count == 1 ) {
+	ImGui::EndDisabled();
+	if ( count == 1 )
 		ImGui::TextDisabled( "Select a texture in the texture browser and add it here to paint with it." );
-		ImGui::EndDisabled();
-		return;
-	}
+}
 
+void drawTextures(){
+	const TerrainEdit* terrain = paintedTerrain();
+	if ( terrain == nullptr )
+		return;
+	const TerrainData& data = g_stroke && &g_stroke->edit == terrain ? g_stroke->data : terrain->data();
+	drawTextureList( *terrain, data );
+	if ( data.textures.size() == 1 )
+		return;
+
+	ImGui::BeginDisabled( g_stroke.has_value() );
 	static int s_scale;
 	static bool s_dragging = false;
 	if ( !s_dragging )
@@ -607,6 +616,151 @@ void drawTextures(){
 	}
 }
 
+// ---- roads ---------------------------------------------------------------------------------------------
+
+struct Road
+{
+	const scene::Node* terrain = nullptr; ///< may be gone, only to compare
+	TerrainRoad road;
+	int selected = -1;
+	bool dragging = false;
+	TerrainData before, after; ///< of the last time it was made, so that it can be made otherwise
+	// where the pointer is, since the camera was drawn
+	int near = -1;   ///< point
+	int insert = -1; ///< the point before which a new one belongs; -1: at the end
+};
+Road g_road;
+int g_roadWidth = 256, g_roadShoulder = 256;
+bool g_roadPaint = true;
+constexpr int c_minRoad = 16, c_maxRoad = 2048;
+
+TerrainEdit* roadTerrain(){
+	findTerrains();
+	for ( TerrainEdit& terrain : g_terrains )
+		if ( &terrain.terrain() == g_road.terrain && terrain.state() != ETerrainState::Missing )
+			return &terrain;
+	return nullptr;
+}
+
+/// the ground is as the road left it
+bool isRoadMade( const TerrainData& data ){
+	return !g_road.after.heights.empty() && data.columns == g_road.after.columns && data.grid == g_road.after.grid && data.heights == g_road.after.heights;
+}
+
+/// the ground without the road
+const TerrainData& roadGround( const TerrainData& data ){
+	return isRoadMade( data ) ? g_road.before : data;
+}
+
+TerrainRoad currentRoad( bool paint ){
+	TerrainRoad road = g_road.road;
+	road.width = g_roadWidth;
+	road.shoulder = g_roadShoulder;
+	road.texture = paint ? g_texture : -1;
+	return road;
+}
+
+void makeRoad( const TerrainEdit& terrain ){
+	changePaint( terrain, []( TerrainData& data ){
+		if ( isRoadMade( data ) ) {
+			data.heights = g_road.before.heights;
+			// and its paint, if only new textures came since
+			const auto& old = g_road.before.textures;
+			if ( data.paint == g_road.after.paint && data.textures.size() >= old.size()
+			     && std::ranges::equal( old, std::span( data.textures ).first( old.size() ), {}, &TerrainTexture::shader, &TerrainTexture::shader ) )
+				data.paint = g_road.before.paint;
+		}
+		g_road.before = data;
+		g_texture = std::clamp( g_texture, 0, int( data.textures.size() ) - 1 );
+		currentRoad( g_roadPaint && data.painted() ).make( data );
+		data.removeTriples( g_texture, false );
+		g_road.after = data;
+	}, false, "makeRoad" );
+}
+
+void removeRoadPoint( int point ){
+	std::vector<TerrainRoad::Point>& points = g_road.road.points;
+	points.erase( points.begin() + point );
+	g_road.near = -1;
+	g_road.selected = std::min( point, int( points.size() ) - 1 );
+	UI_requestFrame();
+}
+
+/// the left button, where the camera was last drawn with the pointer; \p at on \p terrain, or null
+void pressRoad( const TerrainEdit* terrain, const DoubleVector3& at, bool remove ){
+	std::vector<TerrainRoad::Point>& points = g_road.road.points;
+	if ( g_road.near >= 0 && g_road.near < int( points.size() ) ) {
+		g_road.selected = g_road.near;
+		if ( remove )
+			removeRoadPoint( g_road.near );
+		else
+			g_road.dragging = true;
+	}
+	else if ( terrain != nullptr && !remove ) {
+		if ( &terrain->terrain() != g_road.terrain || roadTerrain() == nullptr ) // a road is on one terrain
+			g_road = { .terrain = &terrain->terrain() };
+		g_painted = g_road.terrain;
+		const int place = g_road.insert >= 0 ? std::min( g_road.insert, int( points.size() ) ) : points.size();
+		points.insert( points.begin() + place, { at[0], at[1] } );
+		g_road.selected = place;
+		g_road.dragging = true;
+	}
+	UI_requestFrame();
+}
+
+void drawRoadSettings(){
+	ImGui::SliderInt( "Width", &g_roadWidth, c_minRoad, c_maxRoad, "%d units", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp );
+	ImGui::SliderInt( "Sides", &g_roadShoulder, 0, c_maxRoad, "%d units", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp );
+	ImGui::SetItemTooltip( "On each side of the road, where the ground goes back to what it was.\nWider makes gentler banks." );
+
+	TerrainEdit* terrain = roadTerrain();
+	std::vector<TerrainRoad::Point>& points = g_road.road.points;
+	const int count = terrain != nullptr ? points.size() : 0;
+	g_road.selected = std::min( g_road.selected, count - 1 );
+	ImGui::BeginDisabled( g_road.selected < 0 );
+	int none = 0;
+	ImGui::DragInt( "Raise point", g_road.selected >= 0 ? &points[g_road.selected].raise : &none, 1, -4096, 4096, "%d units", ImGuiSliderFlags_AlwaysClamp );
+	ImGui::SetItemTooltip( "The height of the chosen point above the ground that was there.\nBelow 0 cuts into it." );
+	ImGui::EndDisabled();
+
+	if ( count >= 2 ) {
+		const std::vector<DoubleVector3> line = currentRoad( false ).curve( roadGround( terrain->data() ) );
+		double steepest = 0;
+		for ( std::size_t i = 1; i < line.size(); ++i ) {
+			const double length = std::hypot( line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1] );
+			if ( length > 0 )
+				steepest = std::max( steepest, std::fabs( line[i][2] - line[i - 1][2] ) / length );
+		}
+		ImGui::Text( "Steepest: %d\xc2\xb0", int( std::lround( radians_to_degrees( std::atan( steepest ) ) ) ) );
+		const int grid = terrain->data().grid, least = std::lround( currentRoad( false ).halfWidth( grid ) * 2 );
+		if ( least > g_roadWidth )
+			ImGui::TextDisabled( "With squares of %d units it gets %d wide.", grid, least );
+	}
+
+	ImGui::BeginDisabled( count < 2 || g_road.dragging );
+	if ( ImGui::Button( "Make Road" ) )
+		makeRoad( *terrain );
+	ImGui::EndDisabled();
+	ImGui::SetItemTooltip( "Changes the ground. Move points or change the width and press it again\nto have this road otherwise." );
+	ImGui::SameLine();
+	ImGui::BeginDisabled( g_road.selected < 0 || g_road.dragging );
+	if ( ImGui::Button( "Remove Point" ) )
+		removeRoadPoint( g_road.selected );
+	ImGui::EndDisabled();
+	ImGui::SameLine();
+	ImGui::BeginDisabled( count == 0 || g_road.dragging );
+	if ( ImGui::Button( "New Road" ) )
+		g_road = {};
+	ImGui::EndDisabled();
+	ImGui::SetItemTooltip( "Takes the points away. A road that was made stays." );
+
+	ImGui::Checkbox( "Paint it with", &g_roadPaint );
+	if ( const TerrainEdit* painted = terrain != nullptr ? terrain : paintedTerrain(); painted != nullptr && g_roadPaint ) {
+		g_painted = &painted->terrain();
+		drawTextureList( *painted, painted->data() );
+	}
+}
+
 // ---- the window ----------------------------------------------------------------------------------------
 
 void toggleShown(){
@@ -640,16 +794,89 @@ constexpr ToolText c_tools[] = {
 	{ "Noise", "roughen", "Random bumps, others with each stroke" },
 	{ "Holes", "cut holes", "Takes squares out, for cellars, stairs and rooms that are not rectangles" },
 	{ "Paint", "paint", "Paints with one of the textures below" },
+	{ "Road", "place or move points", "A road along a curve: click points on the ground, then make it" },
 	{ "Fill", "fill holes", "" },
 	{ "Pick", "choose the texture there", "" },
+	{ "Remove", "remove a point", "" },
 };
 
 int toolFor( ModifierFlags modifiers ){
+	if ( g_tool == eRoad )
+		return modifiers == c_modifierControl ? eRemovePoint : eRoad;
 	if ( modifiers == c_modifierShift && g_tool != eHoles )
 		return g_tool == ePaint ? ePick : eSmooth;
 	if ( modifiers == c_modifierControl )
 		return g_tool == eRaise ? eLower : g_tool == eLower ? eRaise : g_tool == eHoles ? eFill : g_tool;
 	return g_tool;
+}
+
+/// its curve and sides, and what of it the pointer is over
+template<typename ToPixel>
+void drawRoad( ImDrawList& drawList, const ToPixel& toPixel, bool pointing ){
+	if ( !g_road.dragging )
+		g_road.near = g_road.insert = -1;
+	const TerrainEdit* terrain = roadTerrain();
+	if ( terrain == nullptr || g_road.road.points.empty() )
+		return;
+	const TerrainRoad road = currentRoad( false );
+	std::vector<std::size_t> starts;
+	const std::vector<DoubleVector3> line = road.curve( roadGround( terrain->data() ), &starts );
+	const float size = ImGui::GetFontSize();
+	const ImVec2 mouse = ImGui::GetMousePos();
+	const auto pixelOf = [&]( const DoubleVector3& point, ImVec2& pixel ){ return toPixel( Vector3( point ) + terrain->origin(), pixel ); };
+
+	const double half = road.halfWidth( terrain->data().grid );
+	float nearest = size * .6f;
+	for ( const double side : { -half - road.shoulder, half + road.shoulder, -half, half, 0. } ) {
+		const bool outer = std::fabs( side ) > half;
+		ImVec2 last{};
+		bool lastSeen = false;
+		for ( std::size_t i = 0; i < line.size() && line.size() > 1; ++i ) {
+			const DoubleVector3 along = line[std::min( i + 1, line.size() - 1 )] - line[i != 0 ? i - 1 : 0];
+			const double length = std::max( std::hypot( along[0], along[1] ), 1e-6 );
+			DoubleVector3 point = line[i] + DoubleVector3( along[1], -along[0], 0 ) * ( side / length );
+			if ( outer )
+				point[2] = terrain->data().surfaceAt( point[0], point[1] );
+			ImVec2 pixel;
+			const bool seen = pixelOf( point, pixel );
+			if ( i != 0 && seen && lastSeen ) {
+				if ( !outer )
+					drawList.AddLine( last, pixel, IM_COL32( 0, 0, 0, 160 ), size * .22f );
+				drawList.AddLine( last, pixel, outer ? IM_COL32( 255, 200, 80, 110 ) : side == 0 ? IM_COL32( 255, 255, 255, 255 ) : IM_COL32( 255, 200, 80, 255 ), size * .11f );
+				if ( side == 0 && pointing && !g_road.dragging ) {
+					const ImVec2 d( pixel.x - last.x, pixel.y - last.y );
+					const float square = d.x * d.x + d.y * d.y;
+					const float t = square > 0 ? std::clamp( ( ( mouse.x - last.x ) * d.x + ( mouse.y - last.y ) * d.y ) / square, 0.f, 1.f ) : 0;
+					const float distance = std::hypot( mouse.x - last.x - d.x * t, mouse.y - last.y - d.y * t );
+					if ( distance < nearest ) {
+						nearest = distance;
+						g_road.insert = std::ranges::upper_bound( starts, i - 1 ) - starts.begin();
+					}
+				}
+			}
+			last = pixel;
+			lastSeen = seen;
+		}
+	}
+
+	nearest = size * .8f;
+	std::vector<ImVec2> pixels( road.points.size() );
+	std::vector<bool> seen( road.points.size() );
+	for ( std::size_t i = 0; i < road.points.size(); ++i ) {
+		const TerrainRoad::Point& point = road.points[i];
+		seen[i] = pixelOf( DoubleVector3( point.x, point.y, roadGround( terrain->data() ).surfaceAt( point.x, point.y ) + point.raise ), pixels[i] );
+		const float distance = std::hypot( mouse.x - pixels[i].x, mouse.y - pixels[i].y );
+		if ( seen[i] && pointing && !g_road.dragging && distance < nearest ) {
+			nearest = distance;
+			g_road.near = i;
+		}
+	}
+	for ( std::size_t i = 0; i < pixels.size(); ++i )
+		if ( seen[i] ) {
+			const float radius = size * ( int( i ) == g_road.near ? .5f : .38f );
+			drawList.AddCircleFilled( pixels[i], radius, int( i ) == g_road.selected ? IM_COL32( 255, 170, 40, 255 ) : IM_COL32( 255, 255, 255, 255 ) );
+			drawList.AddCircle( pixels[i], radius, IM_COL32( 0, 0, 0, 200 ), 0, size * .1f );
+		}
 }
 } // namespace
 
@@ -677,7 +904,8 @@ bool Sculpt_busy(){
 
 SculptHints Sculpt_hints(){
 	const int control = toolFor( c_modifierControl ), shift = toolFor( c_modifierShift );
-	return { c_tools[g_tool].hint, shift != g_tool ? c_tools[shift].hint : nullptr, control != g_tool ? c_tools[control].hint : nullptr };
+	return { c_tools[g_tool].hint, shift != g_tool ? c_tools[shift].hint : nullptr, control != g_tool ? c_tools[control].hint : nullptr,
+	         g_tool == eRoad ? "width" : "radius" };
 }
 
 bool Sculpt_mousePress( CamWnd& cam, const ViewMouseEvent& event ){
@@ -686,6 +914,10 @@ bool Sculpt_mousePress( CamWnd& cam, const ViewMouseEvent& event ){
 	if ( !g_visible || !g_hovering || event.button != c_buttonLeft || event.modifier( c_modifierAlt ) )
 		return false;
 	const Hover hover = hoverAt( CamWnd_getView( cam ), devicePoint( cam, event ) );
+	if ( g_tool == eRoad ) {
+		pressRoad( hover.terrain, hover.at, toolFor( event.modifiers ) == eRemovePoint );
+		return true;
+	}
 	if ( hover.terrain == nullptr )
 		return false;
 	TerrainEdit& terrain = *hover.terrain;
@@ -712,6 +944,16 @@ bool Sculpt_mousePress( CamWnd& cam, const ViewMouseEvent& event ){
 }
 
 bool Sculpt_mouseMotion( CamWnd& cam, const ViewMouseEvent& event ){
+	if ( g_road.dragging ) {
+		std::vector<TerrainRoad::Point>& points = g_road.road.points;
+		if ( const TerrainEdit* terrain = roadTerrain(); terrain != nullptr && g_road.selected >= 0 && g_road.selected < int( points.size() ) )
+			if ( const auto at = pointOn( terrain->data(), terrain->origin(), viewRay( CamWnd_getView( cam ), devicePoint( cam, event ) ), true ) ) {
+				points[g_road.selected].x = ( *at )[0];
+				points[g_road.selected].y = ( *at )[1];
+			}
+		UI_requestFrame();
+		return true;
+	}
 	if ( !g_stroke )
 		return false;
 	Stroke& stroke = *g_stroke;
@@ -726,6 +968,11 @@ bool Sculpt_mouseMotion( CamWnd& cam, const ViewMouseEvent& event ){
 }
 
 bool Sculpt_mouseRelease( const ViewMouseEvent& event ){
+	if ( g_road.dragging ) {
+		if ( event.button == c_buttonLeft )
+			g_road.dragging = false;
+		return true;
+	}
 	if ( !g_stroke )
 		return false;
 	if ( event.button == c_buttonLeft )
@@ -737,8 +984,13 @@ bool Sculpt_wheel( const ViewWheelEvent& event ){
 	if ( !Sculpt_active() )
 		return false;
 	const int delta = event.angleDeltaY != 0 ? event.angleDeltaY : event.angleDeltaX; // the system can turn it with Shift
-	if ( event.modifiers == c_modifierControl )
-		g_radius = std::clamp( int( std::lround( g_radius * std::pow( 1.15, delta / 120. ) ) ) + ( delta > 0 ? 1 : 0 ), c_minRadius, c_maxRadius );
+	const auto scaled = [&]( int value, int min, int max ){ return std::clamp( int( std::lround( value * std::pow( 1.15, delta / 120. ) ) ) + ( delta > 0 ? 1 : 0 ), min, max ); };
+	if ( g_tool == eRoad && event.modifiers == c_modifierControl )
+		g_roadWidth = scaled( g_roadWidth, c_minRoad, c_maxRoad );
+	else if ( g_tool == eRoad && event.modifiers == c_modifierShift )
+		g_roadShoulder = scaled( g_roadShoulder, 0, c_maxRoad );
+	else if ( event.modifiers == c_modifierControl )
+		g_radius = scaled( g_radius, c_minRadius, c_maxRadius );
 	else if ( event.modifiers == c_modifierShift )
 		g_strength = std::clamp( g_strength + ( delta > 0 ? 5 : -5 ), 1, 100 );
 	else
@@ -773,6 +1025,15 @@ void Sculpt_drawCursor( ImDrawList& drawList, const ImGuiViewWindow& window, boo
 					drawList.AddTriangle( corners[0], corners[1], corners[2], IM_COL32( 255, 60, 50, 200 ), ImGui::GetFontSize() * .08f );
 			} );
 		drawList.PopClipRect();
+	}
+	if ( g_tool == eRoad && !g_stroke ) {
+		drawList.PushClipRect( ImVec2( window.m_screenX, window.m_screenY ), ImVec2( window.m_screenX + width, window.m_screenY + height ), true );
+		drawRoad( drawList, toPixel, hovered || g_road.dragging );
+		drawList.PopClipRect();
+		if ( g_road.near >= 0 || g_road.dragging ) {
+			g_hovering = true;
+			return;
+		}
 	}
 	if ( !hovered && !g_stroke )
 		return;
@@ -814,8 +1075,9 @@ void Sculpt_drawCursor( ImDrawList& drawList, const ImGuiViewWindow& window, boo
 	};
 	drawList.PushClipRect( ImVec2( window.m_screenX, window.m_screenY ), ImVec2( window.m_screenX + width, window.m_screenY + height ), true );
 	const ImU32 colour = terrain->state() == ETerrainState::Good ? IM_COL32( 255, 255, 255, 255 ) : IM_COL32( 255, 90, 70, 255 );
-	circle( at, g_radius, colour );
-	circle( at, g_radius * .04f, colour );
+	const float radius = g_tool == eRoad && !g_stroke ? g_roadWidth / 2.f : g_radius;
+	circle( at, radius, colour );
+	circle( at, radius * .04f, colour );
 	if ( g_stroke && g_stroke->tool == eRamp )
 		circle( g_stroke->from, g_radius, colour );
 	drawList.PopClipRect();
@@ -826,10 +1088,14 @@ void Sculpt_construct(){
 	registerNumber<0, c_toolCount - 1>( "SculptTool", g_tool );
 	registerNumber<c_minRadius, c_maxRadius>( "SculptRadius", g_radius );
 	registerNumber<1, 100>( "SculptStrength", g_strength );
+	registerNumber<c_minRoad, c_maxRoad>( "RoadWidth", g_roadWidth );
+	registerNumber<0, c_maxRoad>( "RoadSides", g_roadShoulder );
 	AddSceneChangeCallback( FreeCaller<void(), sceneChanged>() );
 }
 
 void Sculpt_draw(){
+	if ( g_road.dragging && !ImGui::IsMouseDown( ImGuiMouseButton_Left ) ) // the release can go elsewhere; if not, it comes first
+		UI_postCall( [](){ g_road.dragging = false; } );
 	if ( g_stroke ) {
 		if ( ImGui::IsMouseDown( ImGuiMouseButton_Left ) )
 			UI_postCall( [time = std::min( ImGui::GetIO().DeltaTime, .1f )](){ tick( time ); } );
@@ -850,11 +1116,16 @@ void Sculpt_draw(){
 				ImGui::SetItemTooltip( "%s", c_tools[i].help );
 			}
 			ImGui::PushItemWidth( font * 12 );
-			ImGui::SliderInt( "Radius", &g_radius, c_minRadius, c_maxRadius, "%d units", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp );
-			ImGui::BeginDisabled( g_tool == eRamp || g_tool == eHoles || g_tool == ePaint );
-			ImGui::SliderInt( "Strength", &g_strength, 1, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp );
-			ImGui::EndDisabled();
 			ImGui::PushTextWrapPos( font * 22 );
+			if ( g_tool == eRoad ) {
+				drawRoadSettings();
+			}
+			else {
+				ImGui::SliderInt( "Radius", &g_radius, c_minRadius, c_maxRadius, "%d units", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp );
+				ImGui::BeginDisabled( g_tool == eRamp || g_tool == eHoles || g_tool == ePaint );
+				ImGui::SliderInt( "Strength", &g_strength, 1, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp );
+				ImGui::EndDisabled();
+			}
 			if ( g_tool == ePaint )
 				drawTextures();
 			ImGui::PopItemWidth();
@@ -862,6 +1133,8 @@ void Sculpt_draw(){
 			findTerrains();
 			if ( g_terrains.empty() )
 				ImGui::TextDisabled( "There is no terrain yet: select a brush and use Brush > Terrain > Make Terrain." );
+			else if ( g_tool == eRoad )
+				ImGui::TextDisabled( "Click points on the ground in the 3D view, or on the line to put one between. Drag points to move them." );
 			else
 #if defined( __APPLE__ )
 				ImGui::TextDisabled( "Drag over terrain in the 3D view. Cmd+scroll changes the radius, Shift+scroll the strength." );

@@ -106,6 +106,27 @@ struct TerrainData
 	void setGrid( int grid );
 };
 
+/// \brief A road to be made: only for that, the terrain does not remember it. Places are from the terrain's lowest corner.
+struct TerrainRoad
+{
+	struct Point
+	{
+		double x, y;
+		int raise = 0; ///< above the ground that was there
+		bool operator==( const Point& ) const = default;
+	};
+	std::vector<Point> points;
+	int width = 256;
+	int shoulder = 256; ///< on each side, where the ground goes back to what it was
+	int texture = -1;   ///< to paint with; -1 for none
+
+	/// \brief The middle of it; \p starts gets the place of each point in it.
+	std::vector<DoubleVector3> curve( const TerrainData& ground, std::vector<std::size_t>* starts = nullptr ) const;
+	/// \brief Half of the width, as the squares allow.
+	double halfWidth( int grid ) const;
+	void make( TerrainData& data ) const;
+};
+
 inline constexpr char c_paintedShader[] = "textures/common/terrain";
 
 enum class ETerrainState
