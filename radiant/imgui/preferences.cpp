@@ -442,8 +442,8 @@ void PreferencesDialog_showDialog(){
 		}
 		break;
 	case c_clean:
-		if ( ui_messageBox( "This will close Radiant and clean the corresponding registry entries.\n"
-		                    "Next time you start Radiant it will be good as new. Do you wish to continue?",
+		if ( ui_messageBox( "This will close " RADIANT_APP_NAME " and clean the corresponding registry entries.\n"
+		                    "Next time you start " RADIANT_APP_NAME " it will be good as new. Do you wish to continue?",
 		                    "Reset Registry", EMessageBoxType::Warning, eIDYES | eIDNO ) == eIDYES ) {
 			g_preferences_globals.disable_ini = true;
 			Preferences_Reset();

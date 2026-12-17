@@ -74,7 +74,7 @@ void MainMenu_draw();
 std::string Shortcut_displayText( const class Shortcut& shortcut );
 
 /// the editor's name: the window title, the taskbar (Windows, Linux); on macOS the bundle's name (Info.plist)
-constexpr const char* UI_appName = "Radiant";
+constexpr const char* UI_appName = RADIANT_APP_NAME;
 /// the interface font's size, pixels
 constexpr float UI_fontSize = 16;
 /// The GL font (texture names, 2D view coordinates...) is sized in points as in the Qt editor, where it was

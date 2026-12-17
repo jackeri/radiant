@@ -193,11 +193,11 @@ bool Recovery_offer(){
 		std::strftime( when, sizeof( when ), "%Y-%m-%d %H:%M", std::localtime( &time ) );
 		const bool unnamed = string_equal( map.c_str(), "unnamed.map" );
 		const auto message = StringStream(
-			"Radiant did not close properly. This map had unsaved changes, kept at ", when, ":\n\n",
+			RADIANT_APP_NAME " did not close properly. This map had unsaved changes, kept at ", when, ":\n\n",
 			unnamed ? "A new map, not saved yet" : map.c_str(), "\n\n"
 			"Do you want to open it with these changes?",
 			unnamed ? "" : " The saved map stays as it is until you save.", "\n\n"
-			"No gives the changes up. Cancel asks again the next time Radiant starts." );
+			"No gives the changes up. Cancel asks again the next time " RADIANT_APP_NAME " starts." );
 		const EMessageBoxReturn answer = ui_messageBox( message, "Recover unsaved changes", EMessageBoxType::Question, eIDYES | eIDNO | eIDCANCEL );
 		if ( answer == eIDCANCEL )
 			continue;

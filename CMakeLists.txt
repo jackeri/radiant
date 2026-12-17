@@ -8,6 +8,14 @@ project(radiant-imgui LANGUAGES C CXX)
 #   cmake --build build
 # The runnable tree is build/install/ (editor, modules/, plugins/, data files).
 
+# The name of the editor, only here: windows, menus and messages, the macOS application, the folder of the settings.
+set(RADIANT_APP_NAME "Radiant")
+# After a change of the name: the names before it, the newest first, with commas between. The settings are copied from
+# the folder of the first one found.
+set(RADIANT_FORMER_APP_NAMES "")
+if(NOT RADIANT_APP_NAME MATCHES "^[A-Za-z0-9][A-Za-z0-9 _-]*$")
+	message(FATAL_ERROR "RADIANT_APP_NAME is also the name of files: only letters, digits, spaces, _ and -")
+endif()
 set(RADIANT_VERSION_NUMBER 1.6.0)
 set(RADIANT_VERSION ${RADIANT_VERSION_NUMBER}n)
 set(RADIANT_MAJOR_VERSION 6)
@@ -97,6 +105,8 @@ target_compile_definitions(radiant_common INTERFACE
 	$<$<NOT:$<CONFIG:Debug>>:NDEBUG>
 	$<$<BOOL:${RADIANT_QT}>:RADIANT_QT>
 	$<$<BOOL:${RADIANT_QT}>:QT_NO_KEYWORDS>
+	"RADIANT_APP_NAME=\"${RADIANT_APP_NAME}\""
+	"RADIANT_FORMER_APP_NAMES=\"${RADIANT_FORMER_APP_NAMES}\""
 	"RADIANT_VERSION=\"${RADIANT_VERSION}\""
 	"RADIANT_MAJOR_VERSION=\"${RADIANT_MAJOR_VERSION}\""
 	"RADIANT_MINOR_VERSION=\"${RADIANT_MINOR_VERSION}\""
@@ -215,10 +225,9 @@ if(glfw3_FOUND)
 	target_link_libraries(radiant-imgui PRIVATE radiantcore imgui)
 	set(RADIANT_ICO ${CMAKE_SOURCE_DIR}/setup/data/tools/bitmaps/radiant.ico)
 	if(APPLE)
-		# build/install/Radiant.app: the executable, Info.plist and the icon; the data files stay next to
+		# build/install/${RADIANT_APP_NAME}.app: the executable, Info.plist and the icon; the data files stay next to
 		# the bundle (the editor's app path is the bundle's folder, see environment.cpp). The bundle's name
 		# is the one macOS shows (menu bar, Dock, Finder).
-		set(RADIANT_BUNDLE_EXECUTABLE Radiant)
 		set(RADIANT_ICNS ${CMAKE_BINARY_DIR}/radiant.icns)
 		add_custom_command(OUTPUT ${RADIANT_ICNS}
 			COMMAND ${CMAKE_COMMAND} -DICO=${RADIANT_ICO} -DICNS=${RADIANT_ICNS} -DWORK=${CMAKE_BINARY_DIR}/icns
@@ -235,11 +244,11 @@ if(glfw3_FOUND)
 		configure_file(${CMAKE_SOURCE_DIR}/setup/macos/Info.plist.in ${CMAKE_BINARY_DIR}/radiant-imgui.Info.plist @ONLY)
 		target_link_libraries(radiant-imgui PRIVATE objc) # openfiles.cpp: AppKit through the Objective-C runtime
 		set_target_properties(radiant-imgui PROPERTIES
-			OUTPUT_NAME ${RADIANT_BUNDLE_EXECUTABLE}
+			OUTPUT_NAME ${RADIANT_APP_NAME}
 			MACOSX_BUNDLE TRUE
 			MACOSX_BUNDLE_INFO_PLIST ${CMAKE_BINARY_DIR}/radiant-imgui.Info.plist)
 	elseif(WIN32)
-		# a Windows (GUI subsystem) program, without a console window, with the icon and the name "Radiant"
+		# a Windows (GUI subsystem) program, without a console window, with the icon and the name
 		# (radiant-imgui.exe: Radiant.exe would be the Qt editor's radiant.exe on a case-insensitive disk)
 		string(REPLACE "." "," RADIANT_VERSION_COMMAS "${RADIANT_VERSION_NUMBER},0")
 		configure_file(${CMAKE_SOURCE_DIR}/setup/windows/radiant-imgui.rc.in ${CMAKE_BINARY_DIR}/radiant-imgui.rc @ONLY)
@@ -354,13 +363,13 @@ add_custom_target(radiant_data ALL
 	${q3map2_copy}
 	WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
 	VERBATIM)
-# macOS: a self-contained Radiant.app (data files, modules, plugins and Homebrew libraries inside) in
+# macOS: a self-contained application (data files, modules, plugins and Homebrew libraries inside) in
 # build/package/, made from build/install/ by setup/macos/package.cmake: cmake --build build --target package-macos
 if(APPLE AND TARGET radiant-imgui)
 	get_property(radiant_modules GLOBAL PROPERTY RADIANT_MODULES)
 	add_custom_target(package-macos
-		COMMAND ${CMAKE_COMMAND} -DINSTALL=${RADIANT_OUT} -DOUT=${CMAKE_BINARY_DIR}/package -P ${CMAKE_SOURCE_DIR}/setup/macos/package.cmake
-		COMMENT "Making build/package/Radiant.app"
+		COMMAND ${CMAKE_COMMAND} -DNAME=${RADIANT_APP_NAME} -DINSTALL=${RADIANT_OUT} -DOUT=${CMAKE_BINARY_DIR}/package -P ${CMAKE_SOURCE_DIR}/setup/macos/package.cmake
+		COMMENT "Making build/package/${RADIANT_APP_NAME}.app"
 		VERBATIM)
 	add_dependencies(package-macos radiant-imgui radiant_data ${radiant_modules})
 endif()

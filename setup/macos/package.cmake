@@ -1,4 +1,4 @@
-# Makes a self-contained Radiant.app from build/install/ (the target package-macos runs it):
+# Makes a self-contained application from build/install/ (the target package-macos runs it):
 #   Contents/MacOS/Radiant         the ImGui editor
 #   Contents/Resources/            the data files, modules/, plugins/, gamepacks/ (the editor's app path)
 #   Contents/Frameworks/           the libraries they use that are not part of macOS (Homebrew's)
@@ -6,13 +6,13 @@
 # binary is signed again, ad hoc (codesign -s -: changing a binary breaks its signature, and Apple
 # silicon runs only signed code). The Qt editor and its files are left out.
 #
-# cmake -DINSTALL=<build/install> -DOUT=<folder for Radiant.app> -P package.cmake
+# cmake -DNAME=<of the application> -DINSTALL=<build/install> -DOUT=<folder for it> -P package.cmake
 
 cmake_minimum_required(VERSION 3.20)
 
-set(SOURCE_APP ${INSTALL}/Radiant.app)
-set(APP ${OUT}/Radiant.app)
-if(NOT EXISTS ${SOURCE_APP}/Contents/MacOS/Radiant)
+set(SOURCE_APP ${INSTALL}/${NAME}.app)
+set(APP ${OUT}/${NAME}.app)
+if(NOT EXISTS ${SOURCE_APP}/Contents/MacOS/${NAME})
 	message(FATAL_ERROR "${SOURCE_APP} is missing: build radiant-imgui first")
 endif()
 
@@ -22,7 +22,7 @@ file(COPY ${SOURCE_APP}/Contents DESTINATION ${APP})
 
 # the data files, modules and plugins: build/install without the Qt editor and the app bundle
 file(GLOB items RELATIVE ${INSTALL} ${INSTALL}/*)
-list(REMOVE_ITEM items Radiant.app radiant qt.conf themes settings)
+list(REMOVE_ITEM items "${NAME}.app" radiant qt.conf themes settings)
 foreach(item ${items})
 	file(COPY ${INSTALL}/${item} DESTINATION ${APP}/Contents/Resources)
 endforeach()
@@ -45,7 +45,7 @@ function(macho_dependencies file result) # the libraries \p file loads that are 
 endfunction()
 
 file(GLOB_RECURSE binaries ${APP}/Contents/Resources/*.dylib)
-list(APPEND binaries ${APP}/Contents/MacOS/Radiant)
+list(APPEND binaries ${APP}/Contents/MacOS/${NAME})
 file(GLOB compilers ${APP}/Contents/Resources/q3map2.*) # the map compiler, if RADIANT_Q3MAP2 gave one
 list(APPEND binaries ${compilers})
 

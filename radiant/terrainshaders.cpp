@@ -41,6 +41,7 @@ using namespace groups;
 
 namespace
 {
+/// also how such a file is recognised: do not change it, not with the name of the editor either
 constexpr char c_mark[] = "// Made by Radiant for the painted terrain of this map, and again each time it is saved: changes here are lost.";
 
 std::string readText( const char* name ){

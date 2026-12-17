@@ -13,7 +13,7 @@
 
 // Dialogs the core uses. Each UI implements them, over its main window.
 
-EMessageBoxReturn ui_messageBox( const char* text, const char* title = "NetRadiant", EMessageBoxType type = EMessageBoxType::Info, int buttons = 0 );
+EMessageBoxReturn ui_messageBox( const char* text, const char* title = RADIANT_APP_NAME, EMessageBoxType type = EMessageBoxType::Info, int buttons = 0 );
 
 enum class ESaveChanges { save, discard, cancel };
 /// Asks whether to save changes before continuing (Save / Discard / Cancel).

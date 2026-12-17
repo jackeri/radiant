@@ -934,7 +934,7 @@ Compile results need a compiler with `-connect`; the Rust q3map2 port had none w
 
 Fetch a gamepack (`PACKFILTER=ETPack BATCH=1 sh download-gamepacks.sh`); the build installs packs from
 `games/` into `build/install/gamepacks/`. The game directory is asked on first start, or set
-`EnginePath` in `~/.netradiant/1.6.0/et.game/local.pref`.
+`EnginePath` in `et.game/local.pref` in the settings folder (see `COMPILING`).
 The build installs only the editor's part of a pack. ETPack's textures (caulk, clip...), shaders and models are found
 with `games/ETPack/` as an Extra Resource Path (Preferences > Game > Paths).
 
@@ -947,6 +947,16 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
 
 ## Deviations from upstream
 
+- Settings folder (`radiant/environment.cpp`, both editors): the place the system has for settings, under the editor's
+  own name and without a version number: `~/Library/Application Support/Radiant/`, `%APPDATA%\Radiant\`,
+  `$XDG_CONFIG_HOME/radiant/`. Upstream: `~/.netradiant/1.6.0/` and `%APPDATA%\NetRadiantSettings\1.6.0\`, where the two
+  programs overwrote each other's settings and a new version number started without any. The first start (no `radiant.log`
+  in the new folder) copies the former settings and leaves them as they are. Logs and temporary files stay in the same
+  folder. Portable: `settings/`, which had a `1.6.0/` in it. Still open: a path with letters outside ASCII is refused.
+- The name is in one place, `RADIANT_APP_NAME` in `CMakeLists.txt` (see `COMPILING`). The first line of the generated
+  terrain shaders and the text key in height pictures stay as they are: files are recognised by them.
+- First start with ET: the engine path is the folder of ET:Legacy on every platform, if it is found where its packages
+  put it.
 - Crash recovery (`radiant/recovery.cpp`, both editors): each running editor has a locked record in
   `<settings>/<game>/recovery/`, removed when it closes, which names its map and the newest copy of its unsaved
   changes: the last autosave or snapshot, or the copy the crash handler writes next to the record. The next

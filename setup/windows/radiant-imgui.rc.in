@@ -15,8 +15,8 @@ BEGIN
 	BEGIN
 		BLOCK "040904B0"
 		BEGIN
-			VALUE "FileDescription", "Radiant"
-			VALUE "ProductName", "Radiant"
+			VALUE "FileDescription", "@RADIANT_APP_NAME@"
+			VALUE "ProductName", "@RADIANT_APP_NAME@"
 			VALUE "FileVersion", "@RADIANT_VERSION@"
 			VALUE "ProductVersion", "@RADIANT_VERSION@"
 			VALUE "InternalName", "radiant-imgui"

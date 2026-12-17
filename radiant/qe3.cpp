@@ -228,7 +228,11 @@ void RunBatch( const std::vector<CopiedString>& commands ){
 		globalOutputStream() << "Writing the compile script to " << SingleQuoted( batpath ) << '\n';
 		if( g_WatchBSP0_DumpLog )
 			globalOutputStream() << "The build output will be saved in " << SingleQuoted( junkpath ) << '\n';
+#if defined( POSIX ) // a command for the shell: the path can have spaces
+		Q_Exec( StringStream( Quoted( batpath ) ), nullptr, nullptr, true, false );
+#else
 		Q_Exec( batpath, nullptr, nullptr, true, false );
+#endif
 	}
 }
 

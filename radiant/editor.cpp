@@ -603,7 +603,7 @@ void Radiant_Shutdown(){
 }
 
 void Exit(){
-	if ( ConfirmModified( "Exit Radiant" ) ) {
+	if ( ConfirmModified( "Exit " RADIANT_APP_NAME ) ) {
 		MainFrame_quit();
 	}
 }
@@ -620,7 +620,7 @@ void Exit(){
 extern char **environ;
 #endif
 void Radiant_Restart(){
-	if( ConfirmModified( "Restart Radiant" ) ){
+	if( ConfirmModified( "Restart " RADIANT_APP_NAME ) ){
 		const auto mapname = StringStream( Quoted( Map_Name( g_map ) ) );
 
 		char *argv[] = { string_clone( environment_get_app_filepath() ),
@@ -1116,11 +1116,21 @@ void MainFrame_Construct(){
 #endif
 		    ;
 		g_strEnginePath = StringStream( DirectoryCleaned( g_pGameDescription->getRequiredKeyValue( ENGINEPATH_ATTRIBUTE ) ) );
-#if defined( __APPLE__ )
-		if ( HomePaths_isET() && file_is_directory( "/Applications/ETLegacy/" ) ) {
-			g_strEnginePath = "/Applications/ETLegacy/";
-		}
+		if ( HomePaths_isET() ) { // where the packages of ET:Legacy put it
+			for ( const char* path : {
+#if defined( WIN32 )
+				"C:/Program Files/ETLegacy/", "C:/Program Files (x86)/ETLegacy/"
+#elif defined( __APPLE__ )
+				"/Applications/ETLegacy/"
+#else
+				"/usr/lib/etlegacy/", "/usr/local/lib/etlegacy/"
 #endif
+			} )
+				if ( file_is_directory( path ) ) {
+					g_strEnginePath = path;
+					break;
+				}
+		}
 	}
 
 

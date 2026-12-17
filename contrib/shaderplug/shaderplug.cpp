@@ -154,7 +154,7 @@ void CreateTagFile(){
 
 		// Get the tag file
 		const auto tagFile = StringStream( GlobalRadiant().getLocalRcPath(), SHADERTAG_FILE );
-		const auto message = StringStream( "Tag file saved to\n", tagFile, "\nPlease restart Radiant now.\n" );
+		const auto message = StringStream( "Tag file saved to\n", tagFile, "\nPlease restart " RADIANT_APP_NAME " now.\n" );
 
 		if ( file_exists( tagFile ) ) {
 			EMessageBoxReturn result = GlobalRadiant().m_pfnMessageBox( g_window,

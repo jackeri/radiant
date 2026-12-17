@@ -29,8 +29,12 @@
 #include "os/file.h"
 #include "commandlib.h"
 
+#include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <string>
+#include <string_view>
+#include <vector>
 
 int g_argc;
 const char** g_argv;
@@ -187,13 +191,92 @@ const char* environment_get_app_filepath(){
 	return app_filepath.c_str();
 }
 
-bool portable_app_setup(){
-	const auto confdir = StringStream( app_path, "settings/" );
-	if ( file_exists( confdir ) ) {
-		home_path = confdir;
-		return true;
+namespace
+{
+CopiedString settings_copied_from; ///< empty: not copied in this run
+bool settings_copied_all = true;
+
+namespace fs = std::filesystem;
+
+/// what another run makes again, or what only its own run needs
+bool isLeftover( const fs::path& name ){
+	for ( const char* other : { "radiant.log", "junk.txt", "qe3bsp.sh", "qe3bsp.bat", "manual-link.html", "bitmaps_light", "plugins" } )
+		if ( name == other )
+			return true;
+	return name.extension() == ".pid";
+}
+
+/// \returns false if something could not be copied
+bool copySettings( const fs::path& from, const fs::path& to ){
+	std::error_code error;
+	bool copied = true;
+	fs::create_directories( to, error );
+	for ( fs::directory_iterator i( from, error ), end; !error && i != end; i.increment( error ) ) {
+		const fs::path name = i->path().filename();
+		if ( isLeftover( name ) )
+			continue;
+		std::error_code fileError;
+		if ( i->is_directory( fileError ) )
+			copied &= copySettings( i->path(), to / name );
+		else if ( !fs::exists( to / name, fileError ) )
+			fs::copy_file( i->path(), to / name, fileError );
+		copied &= !fileError;
 	}
-	return false;
+	return copied && !error;
+}
+
+/// Sets the folder for the settings. At its first use (there is no log yet) the settings are copied from the first folder
+/// of \p former that exists.
+void settings_setup( const std::string& folder, const std::vector<std::string>& former ){
+	home_path = folder.c_str();
+	std::error_code error;
+	if ( fs::exists( fs::path( folder ) / "radiant.log", error ) )
+		return;
+	for ( const std::string& other : former )
+		if ( fs::is_directory( other, error ) ) {
+			settings_copied_all = copySettings( other, folder );
+			settings_copied_from = other.c_str();
+			return;
+		}
+	fs::create_directories( folder, error );
+}
+
+/// The folder in the place of the system for settings. \p systemFolder and the results end with '/'.
+void settings_setup( const std::string& systemFolder, const std::string& netRadiantFolder ){
+	const auto folderFor = [&systemFolder]( std::string_view appName ){
+		std::string name( appName );
+#if defined( POSIX ) && !defined( __APPLE__ ) // the custom there
+		for ( char& c : name )
+			c = c == ' ' ? '-' : std::tolower( static_cast<unsigned char>( c ) );
+#endif
+		return systemFolder + name + '/';
+	};
+	std::vector<std::string> former;
+	for ( std::string_view names = RADIANT_FORMER_APP_NAMES; !names.empty(); ) {
+		const std::size_t length = std::min( names.find( ',' ), names.size() );
+		former.push_back( folderFor( names.substr( 0, length ) ) );
+		names.remove_prefix( std::min( length + 1, names.size() ) );
+	}
+	former.push_back( netRadiantFolder );
+	settings_setup( folderFor( RADIANT_APP_NAME ), former );
+}
+
+/// "settings/" beside the editor, if it exists
+bool portable_app_setup(){
+	const std::string folder = StringStream( app_path, "settings/" ).c_str();
+	if ( !file_exists( folder.c_str() ) )
+		return false;
+	settings_setup( folder, std::vector<std::string>{ folder + "1.6.0/" } );
+	return true;
+}
+}
+
+void environment_log_settings_copy(){
+	if ( settings_copied_from.empty() )
+		return;
+	globalOutputStream() << "The settings were copied from " << settings_copied_from << " to " << home_path << '\n';
+	if ( !settings_copied_all )
+		globalWarningStream() << "Some of them could not be copied\n";
 }
 
 
@@ -291,8 +374,13 @@ void environment_init( int argc, char* argv[] ){
 	}
 
 	if ( !portable_app_setup() ) {
-		home_path = StringStream( DirectoryCleaned( g_get_home_dir() ), ".netradiant/" );
-		Q_mkdir( home_path.c_str() );
+		const std::string home = StringStream( DirectoryCleaned( g_get_home_dir() ) ).c_str();
+#if defined( __APPLE__ )
+		const std::string folder = home + "Library/Application Support/";
+#else
+		const std::string folder = StringStream( DirectoryCleaned( g_get_user_config_dir() ) ).c_str(); // XDG_CONFIG_HOME
+#endif
+		settings_setup( folder, home + ".netradiant/1.6.0/" );
 	}
 	gamedetect();
 	cmdMap();
@@ -315,20 +403,14 @@ void environment_init( int argc, char* argv[] ){
 	}
 
 	if ( !portable_app_setup() ) {
-		char *appdata = getenv( "APPDATA" );
-		StringOutputStream home( 256 );
+		const char *appdata = getenv( "APPDATA" );
 		if ( !appdata || string_empty( appdata ) ) {
 			ERROR_MESSAGE( "Application Data folder not available.\n"
-			               "Radiant will use C:\\ for user preferences.\n" );
-			home << "C:";
+			               RADIANT_APP_NAME " will use C:\\ for user preferences.\n" );
+			appdata = "C:";
 		}
-		else
-		{
-			home << PathCleaned( appdata );
-		}
-		home << "/NetRadiantSettings/";
-		Q_mkdir( home );
-		home_path = home;
+		const std::string folder = std::string( StringStream( PathCleaned( appdata ) ).c_str() ) + '/';
+		settings_setup( folder, folder + "NetRadiantSettings/1.6.0/" );
 	}
 	gamedetect();
 	cmdMap();

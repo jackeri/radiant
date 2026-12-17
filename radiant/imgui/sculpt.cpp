@@ -936,7 +936,7 @@ bool Terrain_askRemake( ETerrainState state ){
 	constexpr char title[] = "Terrain"; // not that of a dialog: windows of one title share their size
 	if ( state == ETerrainState::Missing )
 		ui_messageBox( "The heights of this terrain were not found: the file \".terrain\" that belongs beside the map is missing, "
-		               "or the terrain was copied from another Radiant.\n\nIts brushes are all there, but they cannot be made again.",
+		               "or the terrain was copied from another " RADIANT_APP_NAME ".\n\nIts brushes are all there, but they cannot be made again.",
 		               title, EMessageBoxType::Warning );
 	else
 		return state == ETerrainState::Good

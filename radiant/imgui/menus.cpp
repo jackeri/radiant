@@ -127,7 +127,7 @@ void MainMenu_draw(){
 // ---- about ---------------------------------------------------------------------------------------------
 
 void DoAbout(){
-	ui_messageBox( "NetRadiant " RADIANT_VERSION "\n" __DATE__ "\n\n" RADIANT_ABOUTMSG "\n\n"
+	ui_messageBox( RADIANT_APP_NAME " " RADIANT_VERSION "\n" __DATE__ "\n\n" RADIANT_ABOUTMSG "\n\n"
 	               "ImGui editor (radiant-imgui), Dear ImGui " IMGUI_VERSION,
-	               "About NetRadiant" );
+	               "About " RADIANT_APP_NAME );
 }

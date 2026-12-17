@@ -102,7 +102,7 @@ bool createWindow(){
 	// no version hints: a legacy (compatibility) context, the renderer uses fixed-function OpenGL
 	glfwWindowHint( GLFW_DEPTH_BITS, 24 );
 #ifdef GLFW_X11_CLASS_NAME // Linux taskbars name and group windows by these
-	glfwWindowHintString( GLFW_X11_CLASS_NAME, "Radiant" ); // WM_CLASS: the class, then the instance
+	glfwWindowHintString( GLFW_X11_CLASS_NAME, UI_appName ); // WM_CLASS: the class, then the instance
 	glfwWindowHintString( GLFW_X11_INSTANCE_NAME, "radiant" );
 #endif
 #ifdef GLFW_WAYLAND_APP_ID

@@ -36,7 +36,7 @@ jobs:
         cmake --build build --target package-macos
 
     - name: Package
-      run: ditto -c -k --keepParent build/package/Radiant.app radiant-macos-arm64.zip
+      run: ditto -c -k --keepParent build/package/*.app radiant-macos-arm64.zip
 
     - uses: actions/upload-artifact@v7
       with:
