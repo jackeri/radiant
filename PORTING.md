@@ -699,7 +699,7 @@ http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.si
 ## Current task: terrain tool
 
 Agreed on 2026-12-17: ground that is not flat is made and painted in the editor, outside and inside buildings. Work is on
-the branch `imgui-terrain`. Steps 1 and 2 are done (2026-12-17).
+the branch `imgui-terrain`. Steps 1 to 3 are done (2026-12-17).
 
 What was looked at: the terrain of Fueldump, Goldrush and Oasis is a grid of triangles, mostly 256 units (Fueldump) or 128
 units wide. A picture (`_indexmap`) gives each point a texture, and the compiler makes the shader names from it: `name_0` where
@@ -734,8 +734,13 @@ Steps, each usable by itself:
    19 ms a frame with a radius of 1400 units on 8192 brushes. Not done: sculpting in the 2D views.
    For this, requests for a frame now post one event instead of one for each changed object (`wakeUp` in `main.cpp`): macOS
    took seconds for thousands of them.
-3. Painting: a set of textures, the shaders and the picture written for the compiler, rules for a first pass (slope, height),
-   then by hand. Shown blended in the 3D view.
+3. Painting (done): the tool Paint in the Sculpt window; up to 16 textures, each with a scale; by hand or by slope and height.
+   `terrainshaders.cpp` writes the picture and the shaders when the map is saved, named after the map, so that two
+   versions of a map do not share them. `terrainview.cpp` draws the paint in the camera by the rule of the compiler, over
+   brushes with `common/terrain`. Checked against a compiled `.bsp`: shaders, alpha and texture coordinates of all corners.
+   Not done: sounds of steps and landmines go by the shader of the brushes, so all painted ground is grass without landmines
+   and bullet marks. It needs a shader for each kind of ground on the brushes. A region that cuts a painted terrain
+   compiles with the paint at the wrong place (the picture is stretched over the brushes that are left).
 4. Roads: a curve that flattens the ground along it and paints the road.
 5. Fewer brushes: large triangles where it is flat, small ones at slopes and roads, without cracks between the sizes.
 6. Pictures of heights: import and export (EasyGen, Gaea, World Machine, real elevation data).

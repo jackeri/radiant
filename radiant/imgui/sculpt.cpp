@@ -1,5 +1,5 @@
 /*
-   Sculpt tool: shapes terrain in the 3D view with a round brush. It works on the terrain under the pointer, selected or
+   Sculpt tool: shapes and paints terrain in the 3D view with a round brush. It works on the terrain under the pointer, selected or
    not; where something else is in front of it, the mouse does what it always does. A stroke, from press to release, is
    one undo step.
 
@@ -7,6 +7,7 @@
  */
 
 #include "sculpt.h"
+#include "texturepictures.h"
 #include "ui.h"
 #include "viewwindow.h"
 
@@ -18,7 +19,9 @@
 #include "preferencesystem.h"
 #include "selection.h"
 #include "signal/isignal.h"
+#include "stream/stringstream.h"
 #include "stringio.h"
+#include "texwindow.h"
 #include "uidialogs.h"
 #include "view.h"
 
@@ -27,8 +30,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace
@@ -42,7 +47,9 @@ enum ETool
 	eRamp,
 	eNoise,
 	eHoles,
+	ePaint,
 	eFill, ///< not in the window: Holes with Control
+	ePick, ///< Paint with Shift
 	c_toolCount = eFill
 };
 
@@ -59,6 +66,9 @@ bool g_visible = false; ///< shown, and not behind another tab
 std::vector<TerrainEdit> g_terrains;
 bool g_dirty = true; ///< they have to be found again
 
+const scene::Node* g_painted = nullptr; ///< the terrain whose textures are shown; may be gone, only to compare
+int g_texture = 0;                      ///< the one to paint with
+
 struct Stroke
 {
 	TerrainEdit& edit;
@@ -68,6 +78,7 @@ struct Stroke
 	TerrainData first;           ///< as it was
 	DoubleVector3 from, at;      ///< where it started and is, on the terrain
 	std::uint32_t seed;
+	int texture; ///< to paint with
 };
 std::optional<Stroke> g_stroke;
 
@@ -100,6 +111,25 @@ void findTerrains(){
 	if ( Map_Valid( g_map ) )
 		for ( scene::Node* terrain : Terrains_reachable() )
 			g_terrains.emplace_back( *terrain );
+}
+
+/// the terrain whose textures are shown, or null
+TerrainEdit* paintedTerrain(){
+	findTerrains();
+	const auto find = []( const scene::Node* node ) -> TerrainEdit* {
+		for ( TerrainEdit& terrain : g_terrains )
+			if ( &terrain.terrain() == node && terrain.state() != ETerrainState::Missing )
+				return &terrain;
+		return nullptr;
+	};
+	if ( TerrainEdit* terrain = find( Terrain_selected() ) )
+		return terrain;
+	if ( TerrainEdit* terrain = find( g_painted ) )
+		return terrain;
+	for ( TerrainEdit& terrain : g_terrains )
+		if ( terrain.state() != ETerrainState::Missing )
+			return &terrain;
+	return nullptr;
 }
 
 // ---- pointing ------------------------------------------------------------------------------------------
@@ -209,6 +239,21 @@ void cutHoles( Stroke& stroke ){
 		data.squares = stroke.edit.data().squares;
 }
 
+int nearestPoint( const TerrainData& data, const DoubleVector3& at ){
+	const int x = std::clamp( int( std::lround( at[0] / data.grid ) ), 0, data.columns );
+	const int y = std::clamp( int( std::lround( at[1] / data.grid ) ), 0, data.rows );
+	return y * ( data.columns + 1 ) + x;
+}
+
+void paintPoints( Stroke& stroke ){
+	TerrainData& data = stroke.data;
+	data.paint[nearestPoint( data, stroke.at )] = stroke.texture; // with a small brush too
+	for ( int y = 0; y <= data.rows; ++y )
+		for ( int x = 0; x <= data.columns; ++x )
+			if ( std::hypot( x * data.grid - stroke.at[0], y * data.grid - stroke.at[1] ) <= g_radius )
+				data.paint[y * ( data.columns + 1 ) + x] = stroke.texture;
+}
+
 void shape( Stroke& stroke, double time ){
 	TerrainData& data = stroke.data;
 	const auto height = [&]( int x, int y ) -> double& { return stroke.heights[y * ( data.columns + 1 ) + x]; };
@@ -270,6 +315,9 @@ void apply( double time ){
 	if ( stroke.tool == eHoles || stroke.tool == eFill ) {
 		cutHoles( stroke );
 	}
+	else if ( stroke.tool == ePaint ) {
+		paintPoints( stroke );
+	}
 	else {
 		shape( stroke, time );
 		for ( std::size_t i = 0; i < stroke.heights.size(); ++i ) {
@@ -284,7 +332,7 @@ void apply( double time ){
 void endStroke(){
 	if ( !g_stroke )
 		return;
-	g_stroke->edit.finish( "sculptTerrain" );
+	g_stroke->edit.finish( g_stroke->tool == ePaint ? "paintTerrain" : "sculptTerrain" );
 	g_stroke.reset();
 	g_dirty = true;
 }
@@ -300,6 +348,187 @@ void refuse( TerrainEdit& terrain ){
 	const Vector3 origin = terrain.origin();
 	if ( Terrain_askRemake( terrain.state() ) )
 		Terrain_write( *node, data, origin );
+}
+
+// ---- textures -------------------------------------------------------------------------------------------
+
+/// one undo step, after the frame
+void changePaint( const TerrainEdit& terrain, std::function<void( TerrainData& )> change ){
+	UI_postCall( [node = &terrain.terrain(), change = std::move( change )](){
+		if ( g_stroke )
+			return;
+		findTerrains();
+		for ( TerrainEdit& edit : g_terrains ) {
+			if ( &edit.terrain() != node )
+				continue;
+			if ( edit.state() != ETerrainState::Good ) {
+				refuse( edit );
+				return;
+			}
+			TerrainData data = edit.data();
+			change( data );
+			if ( !( data == edit.data() ) ) {
+				edit.start();
+				edit.update( data );
+				edit.finish( "paintTerrain" );
+				g_dirty = true;
+			}
+			return;
+		}
+	} );
+	UI_requestFrame();
+}
+
+/// The texture to paint \p data with: the one chosen in the window, which another terrain may not have yet.
+int chosenTexture( TerrainEdit& terrain, TerrainData& data ){
+	const TerrainEdit* shown = paintedTerrain();
+	if ( shown != nullptr && shown != &terrain && g_texture < int( shown->data().textures.size() ) ) {
+		const TerrainTexture& wanted = shown->data().textures[g_texture];
+		const auto found = std::ranges::find( data.textures, wanted.shader, &TerrainTexture::shader );
+		g_texture = found - data.textures.begin();
+		if ( found == data.textures.end() ) {
+			if ( g_texture == TerrainData::c_maxTextures )
+				g_texture = 0;
+			else
+				data.textures.push_back( wanted );
+		}
+	}
+	g_painted = &terrain.terrain();
+	return g_texture = std::clamp( g_texture, 0, int( data.textures.size() ) - 1 );
+}
+
+void removeTexture( TerrainData& data, int texture ){
+	data.textures.erase( data.textures.begin() + texture );
+	for ( std::uint8_t& point : data.paint )
+		point = point == texture ? 0 : point > texture ? point - 1 : point;
+}
+
+struct Rule
+{
+	int slope[2]{ 35, 90 }; ///< degrees
+	bool byHeight = false;
+	int heights[2]{ 0, 256 }; ///< of the map
+};
+Rule g_rule;
+
+void paintByRule( TerrainData& data, const Rule& rule, int bottom, int texture ){
+	for ( int y = 0; y <= data.rows; ++y )
+		for ( int x = 0; x <= data.columns; ++x ) {
+			const int left = std::max( x - 1, 0 ), right = std::min( x + 1, data.columns ), low = std::max( y - 1, 0 ), high = std::min( y + 1, data.rows );
+			const double dx = double( data.height( right, y ) - data.height( left, y ) ) / ( ( right - left ) * data.grid );
+			const double dy = double( data.height( x, high ) - data.height( x, low ) ) / ( ( high - low ) * data.grid );
+			const double slope = radians_to_degrees( std::atan( std::hypot( dx, dy ) ) );
+			const int height = data.height( x, y ) + bottom;
+			if ( slope >= rule.slope[0] && slope <= rule.slope[1] && ( !rule.byHeight || ( height >= rule.heights[0] && height <= rule.heights[1] ) ) )
+				data.paint[y * ( data.columns + 1 ) + x] = texture;
+		}
+}
+
+/// \p visit gets the points of the triangles with three textures: the compiler leaves the middle one out
+template<typename Functor>
+void forEachTriple( const TerrainData& data, const Functor& visit ){
+	if ( data.textures.size() < 3 )
+		return;
+	for ( std::size_t slot = 0; slot < data.squares.size() * 2; ++slot ) {
+		const auto points = data.triangle( slot );
+		const int a = data.paint[points[0]], b = data.paint[points[1]], c = data.paint[points[2]];
+		if ( a != b && b != c && a != c && !( data.squares[slot / 2] & TerrainData::eOff ) )
+			visit( points );
+	}
+}
+
+const char* shownName( const std::string& shader ){
+	constexpr std::string_view prefix = "textures/";
+	return shader.c_str() + ( shader.starts_with( prefix ) ? prefix.size() : 0 );
+}
+
+void drawTextures(){
+	const TerrainEdit* terrain = paintedTerrain();
+	if ( terrain == nullptr )
+		return;
+	const TerrainData& data = g_stroke && &g_stroke->edit == terrain ? g_stroke->data : terrain->data();
+	const int count = data.textures.size();
+	g_texture = std::clamp( g_texture, 0, count - 1 );
+	const float font = ImGui::GetFontSize(), size = font * 2.4f;
+
+	ImGui::SeparatorText( "Textures" );
+	for ( int i = 0; i < count; ++i ) {
+		const std::string& shader = data.textures[i].shader;
+		const ImVec2 pos = ImGui::GetCursorScreenPos();
+		ImGui::PushID( i );
+		if ( ImGui::Selectable( "##texture", i == g_texture, ImGuiSelectableFlags_None, ImVec2( font * 21, size ) ) )
+			g_texture = i;
+		ImGui::PopID();
+		TexturePictures_draw( *ImGui::GetWindowDrawList(), TexturePictures_get( shader.c_str() ), pos, size );
+		ImGui::GetWindowDrawList()->AddText( ImVec2( pos.x + size + font * .5f, pos.y + ( size - font ) / 2 ), ImGui::GetColorU32( ImGuiCol_Text ), shownName( shader ) );
+	}
+
+	const std::string browser = TextureBrowser_GetSelectedShader();
+	const bool known = std::ranges::find( data.textures, browser, &TerrainTexture::shader ) != data.textures.end();
+	const bool usable = !known && browser.size() > std::string_view( "textures/" ).size();
+	const auto tooltip = [&]( const char* text ){
+		ImGui::SetItemTooltip( "%s%s", text, usable ? ( std::string( ":\n" ) + shownName( browser ) ).c_str() : known ? ".\nIt is in the list already." : ".\nSelect one there." );
+	};
+	ImGui::BeginDisabled( g_stroke.has_value() );
+	ImGui::BeginDisabled( !usable || count == TerrainData::c_maxTextures );
+	if ( ImGui::Button( "Add" ) ) {
+		g_texture = count;
+		changePaint( *terrain, [browser]( TerrainData& data ){ data.textures.push_back( { browser } ); } );
+	}
+	ImGui::EndDisabled();
+	tooltip( "Adds the texture selected in the texture browser" );
+	ImGui::SameLine();
+	ImGui::BeginDisabled( !usable );
+	if ( ImGui::Button( "Replace" ) )
+		changePaint( *terrain, [browser, i = g_texture]( TerrainData& data ){ data.textures[i].shader = browser; } );
+	ImGui::EndDisabled();
+	tooltip( "Takes the texture selected in the texture browser instead of this one" );
+	ImGui::SameLine();
+	ImGui::BeginDisabled( count == 1 );
+	if ( ImGui::Button( "Remove" ) )
+		changePaint( *terrain, [i = g_texture]( TerrainData& data ){ removeTexture( data, i ); } );
+	ImGui::SetItemTooltip( "The first texture takes its place" );
+	ImGui::SameLine();
+	if ( ImGui::Button( "Fill" ) )
+		changePaint( *terrain, [i = g_texture]( TerrainData& data ){ std::ranges::fill( data.paint, std::uint8_t( i ) ); } );
+	ImGui::SetItemTooltip( "Paints the whole terrain with this texture" );
+	ImGui::EndDisabled();
+
+	if ( count == 1 ) {
+		ImGui::TextDisabled( "Select a texture in the texture browser and add it here to paint with it." );
+		ImGui::EndDisabled();
+		return;
+	}
+
+	static int s_scale;
+	static bool s_dragging = false;
+	if ( !s_dragging )
+		s_scale = data.textures[g_texture].scale;
+	ImGui::SliderInt( "Scale", &s_scale, TerrainData::c_minScale, TerrainData::c_maxScale, "%d%%", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp );
+	s_dragging = ImGui::IsItemActive();
+	if ( ImGui::IsItemDeactivatedAfterEdit() )
+		changePaint( *terrain, [i = g_texture, scale = s_scale]( TerrainData& data ){ data.textures[i].scale = scale; } );
+	ImGui::SetItemTooltip( "Of this texture on the ground; 50%% is usual for brushes" );
+
+	if ( ImGui::TreeNode( "By slope and height" ) ) {
+		ImGui::DragIntRange2( "Slope", &g_rule.slope[0], &g_rule.slope[1], .5f, 0, 90, "from %d\xc2\xb0", "to %d\xc2\xb0", ImGuiSliderFlags_AlwaysClamp );
+		ImGui::SetItemTooltip( "0 is flat, 90 is a wall" );
+		ImGui::Checkbox( "Only between these heights", &g_rule.byHeight );
+		ImGui::BeginDisabled( !g_rule.byHeight );
+		ImGui::DragIntRange2( "Height", &g_rule.heights[0], &g_rule.heights[1], 4, 0, 0, "from %d", "to %d" );
+		ImGui::EndDisabled();
+		if ( ImGui::Button( "Paint what fits" ) )
+			changePaint( *terrain, [rule = g_rule, bottom = int( std::lround( terrain->origin()[2] ) ), i = g_texture]( TerrainData& data ){ paintByRule( data, rule, bottom, i ); } );
+		ImGui::SetItemTooltip( "With the texture chosen above, on the whole terrain" );
+		ImGui::TreePop();
+	}
+	ImGui::EndDisabled();
+
+	int triples = 0;
+	forEachTriple( data, [&]( const std::array<int, 3>& ){ ++triples; } );
+	if ( triples != 0 ) {
+		ImGui::TextDisabled( "Red: %d triangle%s where three textures meet. Only two of them can be shown there.", triples, triples == 1 ? "" : "s" );
+	}
 }
 
 // ---- the window ----------------------------------------------------------------------------------------
@@ -334,12 +563,14 @@ constexpr ToolText c_tools[] = {
 	{ "Ramp", "make a ramp", "Drag from one place to another: an even slope between their heights" },
 	{ "Noise", "roughen", "Random bumps, others with each stroke" },
 	{ "Holes", "cut holes", "Takes squares out, for cellars, stairs and rooms that are not rectangles" },
+	{ "Paint", "paint", "Paints with one of the textures below" },
 	{ "Fill", "fill holes", "" },
+	{ "Pick", "choose the texture there", "" },
 };
 
 int toolFor( ModifierFlags modifiers ){
 	if ( modifiers == c_modifierShift && g_tool != eHoles )
-		return eSmooth;
+		return g_tool == ePaint ? ePick : eSmooth;
 	if ( modifiers == c_modifierControl )
 		return g_tool == eRaise ? eLower : g_tool == eLower ? eRaise : g_tool == eHoles ? eFill : g_tool;
 	return g_tool;
@@ -387,9 +618,17 @@ bool Sculpt_mousePress( CamWnd& cam, const ViewMouseEvent& event ){
 		return true;
 	}
 	static std::uint32_t s_strokes = 0;
-	const TerrainData& data = terrain.data();
-	g_stroke.emplace( Stroke{ terrain, toolFor( event.modifiers ), data, std::vector<double>( data.heights.begin(), data.heights.end() ), data,
-	                          hover.at, hover.at, ++s_strokes * 2654435769u } );
+	TerrainData data = terrain.data();
+	const int tool = toolFor( event.modifiers );
+	if ( tool == ePick ) {
+		g_painted = &terrain.terrain();
+		g_texture = data.paint[nearestPoint( data, hover.at )];
+		UI_requestFrame();
+		return true;
+	}
+	const int texture = tool == ePaint ? chosenTexture( terrain, data ) : 0;
+	g_stroke.emplace( Stroke{ terrain, tool, data, std::vector<double>( data.heights.begin(), data.heights.end() ), data,
+	                          hover.at, hover.at, ++s_strokes * 2654435769u, texture } );
 	terrain.start();
 	tick( .05 ); // a click does something too
 	UI_requestFrame();
@@ -434,10 +673,33 @@ bool Sculpt_wheel( const ViewWheelEvent& event ){
 
 void Sculpt_drawCursor( ImDrawList& drawList, const ImGuiViewWindow& window, bool hovered ){
 	g_hovering = false;
-	if ( !g_visible || ( !hovered && !g_stroke ) )
+	if ( !g_visible )
 		return;
 	const View& view = window.m_view.view();
 	const float width = window.m_width / window.m_scale, height = window.m_height / window.m_scale;
+	const auto toPixel = [&]( const Vector3& point, ImVec2& pixel ){
+		const Vector4 device = matrix4_transformed_vector4( view.GetViewMatrix(), Vector4( point, 1 ) );
+		pixel = ImVec2( window.m_screenX + ( device[0] / device[3] + 1 ) / 2 * width, window.m_screenY + ( 1 - device[1] / device[3] ) / 2 * height );
+		return device[3] > .001f;
+	};
+	if ( g_tool == ePaint ) {
+		drawList.PushClipRect( ImVec2( window.m_screenX, window.m_screenY ), ImVec2( window.m_screenX + width, window.m_screenY + height ), true );
+		findTerrains();
+		for ( const TerrainEdit& edit : g_terrains )
+			forEachTriple( edit.data(), [&]( const std::array<int, 3>& points ){
+				ImVec2 corners[3];
+				bool seen = true;
+				for ( int i = 0; i < 3; ++i ) {
+					const auto [x, y, z] = edit.data().position( points[i] );
+					seen &= toPixel( Vector3( x, y, z ) + edit.origin(), corners[i] );
+				}
+				if ( seen )
+					drawList.AddTriangle( corners[0], corners[1], corners[2], IM_COL32( 255, 60, 50, 200 ), ImGui::GetFontSize() * .08f );
+			} );
+		drawList.PopClipRect();
+	}
+	if ( !hovered && !g_stroke )
+		return;
 	const TerrainEdit* terrain;
 	DoubleVector3 at;
 	if ( g_stroke ) {
@@ -455,7 +717,6 @@ void Sculpt_drawCursor( ImDrawList& drawList, const ImGuiViewWindow& window, boo
 	g_hovering = true;
 
 	const TerrainData& data = terrain->data();
-	const Matrix4& world2device = view.GetViewMatrix();
 	const float size = ImGui::GetFontSize();
 	const auto circle = [&]( const DoubleVector3& center, float radius, ImU32 colour ){
 		constexpr int count = 64;
@@ -465,9 +726,8 @@ void Sculpt_drawCursor( ImDrawList& drawList, const ImGuiViewWindow& window, boo
 			const double angle = c_2pi * i / count;
 			const double x = center[0] + std::cos( angle ) * radius, y = center[1] + std::sin( angle ) * radius;
 			const Vector3 point = Vector3( x, y, data.surfaceAt( x, y ) ) + terrain->origin();
-			const Vector4 device = matrix4_transformed_vector4( world2device, Vector4( point, 1 ) );
-			const bool seen = device[3] > .001f;
-			const ImVec2 pixel = seen ? ImVec2( window.m_screenX + ( device[0] / device[3] + 1 ) / 2 * width, window.m_screenY + ( 1 - device[1] / device[3] ) / 2 * height ) : ImVec2();
+			ImVec2 pixel;
+			const bool seen = toPixel( point, pixel );
 			if ( i != 0 && seen && lastSeen ) {
 				drawList.AddLine( last, pixel, IM_COL32( 0, 0, 0, 160 ), size * .22f );
 				drawList.AddLine( last, pixel, colour, size * .11f );
@@ -505,8 +765,7 @@ void Sculpt_draw(){
 	g_visible = false;
 	if ( g_shown ) {
 		const float font = ImGui::GetFontSize();
-		ImGui::SetNextWindowSize( ImVec2( font * 23, font * 14 ), ImGuiCond_FirstUseEver );
-		g_visible = ImGui::Begin( "Sculpt", &g_shown );
+		g_visible = ImGui::Begin( "Sculpt", &g_shown, ImGuiWindowFlags_AlwaysAutoResize ); // its tools need different heights
 		if ( g_visible ) {
 			for ( int i = 0; i < c_toolCount; ++i ) {
 				if ( i % 4 != 0 )
@@ -516,12 +775,14 @@ void Sculpt_draw(){
 			}
 			ImGui::PushItemWidth( font * 12 );
 			ImGui::SliderInt( "Radius", &g_radius, c_minRadius, c_maxRadius, "%d units", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp );
-			ImGui::BeginDisabled( g_tool == eRamp || g_tool == eHoles );
+			ImGui::BeginDisabled( g_tool == eRamp || g_tool == eHoles || g_tool == ePaint );
 			ImGui::SliderInt( "Strength", &g_strength, 1, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp );
 			ImGui::EndDisabled();
+			ImGui::PushTextWrapPos( font * 22 );
+			if ( g_tool == ePaint )
+				drawTextures();
 			ImGui::PopItemWidth();
 			ImGui::Separator();
-			ImGui::PushTextWrapPos();
 			findTerrains();
 			if ( g_terrains.empty() )
 				ImGui::TextDisabled( "There is no terrain yet: select a brush and use Brush > Terrain > Make Terrain." );

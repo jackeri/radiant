@@ -1,0 +1,292 @@
+/*
+   What the compiler needs of painted terrain: a picture with the texture of each point, and a shader for each texture and
+   each pair of them that meet. q3map2 makes the names of the shaders from the key "_shader": "name_0" where a triangle has
+   one texture, "name_0to1" where it has two, blended by the alpha of the corners. They are only for drawing: steps and
+   landmines go by the shader of the brushes, c_paintedShader.
+
+   This file is part of radiant-imgui (GPL, see LICENSE).
+ */
+
+#include "terrain_.h"
+
+#include "groups_.h"
+#include "qe3.h"
+
+#include "iarchive.h"
+#include "ifilesystem.h"
+#include "iscriplib.h"
+#include "ishaders.h"
+#include "commandlib.h"
+#include "os/file.h"
+#include "os/path.h"
+#include "stream/filestream.h"
+#include "stream/stringstream.h"
+#include "stream/textfilestream.h"
+#include "string/string.h"
+#include "texturelib.h"
+
+#include <algorithm>
+#include <map>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace groups;
+
+namespace
+{
+constexpr char c_mark[] = "// Made by Radiant for the painted terrain of this map, and again each time it is saved: changes here are lost.";
+
+std::string readText( const char* name ){
+	std::string text;
+	if ( ArchiveTextFile* file = GlobalFileSystem().openTextFile( name ) ) {
+		char buffer[4096];
+		while ( const std::size_t length = file->getInputStream().read( buffer, sizeof( buffer ) ) )
+			text.append( buffer, length );
+		file->release();
+	}
+	return text;
+}
+
+/// the words of each line, without comments
+std::vector<std::vector<std::string>> readLines( const std::string& text ){
+	std::vector<std::vector<std::string>> lines( 1 );
+	for ( std::size_t i = 0; i < text.size(); ) {
+		if ( text[i] == '\n' ) {
+			lines.emplace_back();
+			++i;
+		}
+		else if ( text.compare( i, 2, "//" ) == 0 ) {
+			i = std::min( text.find( '\n', i ), text.size() );
+		}
+		else if ( text.compare( i, 2, "/*" ) == 0 ) {
+			const std::size_t end = text.find( "*/", i + 2 );
+			i = end == std::string::npos ? text.size() : end + 2;
+		}
+		else if ( static_cast<unsigned char>( text[i] ) <= ' ' ) {
+			++i;
+		}
+		else {
+			const std::size_t start = i;
+			while ( i < text.size() && static_cast<unsigned char>( text[i] ) > ' ' )
+				++i;
+			lines.back().push_back( text.substr( start, i - start ) );
+		}
+	}
+	return lines;
+}
+
+struct Texture
+{
+	std::string picture;
+	double width, height; ///< units of a repetition
+};
+
+/// takes the picture from the shader's text, as far as it has one: that of the editor can be another
+void readShader( const IShader& shader, const std::string& name, Texture& texture ){
+	std::string first; // picture of the stages
+	bool found = false, implicit = false;
+	int depth = 0;
+	for ( const std::vector<std::string>& line : readLines( readText( shader.getShaderFileName() ) ) ) {
+		const auto is = [&]( const char* word ){ return line.size() > 1 && string_equal_nocase( line[0].c_str(), word ); };
+		if ( line.empty() )
+			continue;
+		if ( depth == 0 && line[0] != "{" )
+			found = string_equal_nocase( line[0].c_str(), name.c_str() );
+		if ( found && depth == 1 && ( is( "implicitMap" ) || is( "implicitBlend" ) || is( "implicitMask" ) ) ) {
+			implicit = true;
+			texture.picture = line[1] == "-" ? name : line[1];
+		}
+		if ( found && depth == 2 && first.empty() && ( is( "map" ) || is( "clampMap" ) ) && line[1][0] != '$' )
+			first = line[1];
+		for ( const std::string& word : line )
+			depth += ( word == "{" ) - ( word == "}" );
+		if ( found && depth == 0 && line.back() == "}" )
+			break;
+	}
+	if ( found && !implicit && !first.empty() )
+		texture.picture = first;
+}
+
+Texture readTexture( const TerrainTexture& wanted ){
+	IShader* shader = QERApp_Shader_ForName( wanted.shader.c_str() );
+	const qtexture_t& image = *shader->getTexture();
+	Texture texture{ shader->IsDefault() ? wanted.shader : std::string( image.name ),
+	                 std::max<std::size_t>( image.width, 1 ) * wanted.scale / 100., std::max<std::size_t>( image.height, 1 ) * wanted.scale / 100. };
+	if ( !shader->IsDefault() )
+		readShader( *shader, wanted.shader, texture );
+	shader->DecRef();
+	if ( string_empty( path_get_extension( texture.picture.c_str() ) ) )
+		texture.picture += ".tga"; // the game finds a .jpg too
+	return texture;
+}
+
+constexpr int c_unit = 256; ///< a repetition before tcMod: the shaders of a terrain have to have the same for the lightmap
+
+void writeStage( std::string& out, const Texture& texture, bool blended ){
+	char scale[64];
+	snprintf( scale, sizeof( scale ), "%.6g %.6g", c_unit / texture.width, c_unit / texture.height );
+	out += "\t{\n\t\tmap " + texture.picture + '\n';
+	if ( blended )
+		out += "\t\tblendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA\n\t\talphaGen vertex\n";
+	out += std::string( "\t\ttcMod scale " ) + scale + "\n\t}\n";
+}
+
+void writeShader( std::string& out, const std::string& name, const std::string& suffix, const Texture& low, const Texture* high ){
+	out += "\ntextures/" + name + '_' + suffix + "\n{\n\tq3map_baseshader textures/" + name + "_base\n";
+	writeStage( out, low, false );
+	if ( high != nullptr )
+		writeStage( out, *high, true );
+	out += "\t{\n\t\tmap $lightmap\n\t\tblendFunc GL_DST_COLOR GL_ZERO\n\t\trgbGen identity\n\t}\n}\n";
+}
+
+void writeShaders( std::string& out, const TerrainData& data, const std::string& name ){
+	std::set<std::pair<int, int>> used;
+	for ( std::size_t slot = 0; slot < data.squares.size() * 2; ++slot )
+		if ( !( data.squares[slot / 2] & TerrainData::eOff ) ) {
+			const auto [a, b, c] = data.triangle( slot );
+			const auto [low, high] = std::minmax( { data.paint[a], data.paint[b], data.paint[c] } );
+			used.insert( { low, high } );
+		}
+	std::vector<Texture> textures;
+	for ( const TerrainTexture& texture : data.textures )
+		textures.push_back( readTexture( texture ) );
+	// the parts of the base shader are what the compiler reads; T is down, as on brushes
+	out += "\ntextures/" + name + "_base\n{\n\tq3map_lightmapAxis z\n\tq3map_lightmapMergable\n\tq3map_tcGen ivector ( "
+	     + std::to_string( c_unit ) + " 0 0 ) ( 0 -" + std::to_string( c_unit ) + " 0 )\n}\n";
+	for ( const auto& [low, high] : used )
+		writeShader( out, name, low == high ? std::to_string( low ) : std::to_string( low ) + "to" + std::to_string( high ),
+		             textures[low], low == high ? nullptr : &textures[high] );
+}
+
+/// The compiler stretches it over the bounds of the brushes, so it leaves out squares at the sides where all are holes.
+bool writePicture( const TerrainData& data, const char* filename ){
+	int left = data.columns, right = -1, bottom = data.rows, top = -1;
+	for ( int y = 0; y < data.rows; ++y )
+		for ( int x = 0; x < data.columns; ++x )
+			if ( !( data.squares[y * data.columns + x] & TerrainData::eOff ) ) {
+				left = std::min( left, x );
+				right = std::max( right, x );
+				bottom = std::min( bottom, y );
+				top = std::max( top, y );
+			}
+	if ( right < 0 )
+		return true;
+	const int width = right - left + 2, height = top - bottom + 2; // points
+	std::vector<unsigned char> bytes{ 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, // .tga, true colour, from the bottom up
+		(unsigned char)( width & 255 ), (unsigned char)( width >> 8 ), (unsigned char)( height & 255 ), (unsigned char)( height >> 8 ), 24, 0 };
+	const int count = data.textures.size();
+	for ( int y = bottom; y <= top + 1; ++y )
+		for ( int x = left; x <= right + 1; ++x )
+			bytes.insert( bytes.end(), 3, (unsigned char)( ( data.paint[y * ( data.columns + 1 ) + x] * 256 + 128 ) / count ) ); // the compiler: value * count / 256
+	FileOutputStream file( filename );
+	return !file.failed() && file.write( bytes.data(), bytes.size() ) == bytes.size();
+}
+
+/// The compiler reads only the shader files in this list, if there is one.
+void addToList( const std::string& folder, const std::string& name ){
+	constexpr char list[] = "scripts/shaderlist.txt";
+	const std::string path = folder + list; // others, in archives too, are read besides this
+	std::string text;
+	if ( file_exists( path.c_str() ) ) {
+		TextFileInputStream file( path.c_str() );
+		char buffer[4096];
+		while ( const std::size_t length = file.read( buffer, sizeof( buffer ) ) )
+			text.append( buffer, length );
+		if ( !text.empty() && text.back() != '\n' )
+			text += '\n';
+	}
+	const std::string known = readText( list );
+	if ( known.empty() && text.empty() )
+		return;
+	for ( const std::vector<std::string>& line : readLines( known + '\n' + text ) )
+		if ( !line.empty() && ( string_equal_nocase( line[0].c_str(), name.c_str() ) || string_equal_nocase( line[0].c_str(), ( name + ".shader" ).c_str() ) ) )
+			return;
+	text += name + '\n';
+	TextFileOutputStream file( path.c_str() );
+	if ( file.failed() || file.write( text.data(), text.size() ) != text.size() )
+		globalErrorStream() << "Terrain: cannot write " << path.c_str() << ", add " << name.c_str() << " to it for the compiler\n";
+	else
+		globalOutputStream() << "Terrain: added " << name.c_str() << " to " << path.c_str() << '\n';
+}
+
+bool isOurs( const char* filename ){
+	TextFileInputStream file( filename );
+	char buffer[sizeof( c_mark ) - 1];
+	return !file.failed() && file.read( buffer, sizeof( buffer ) ) == sizeof( buffer ) && std::equal( buffer, buffer + sizeof( buffer ), c_mark );
+}
+
+void setKey( scene::Node& node, const char* key, const std::string& value ){
+	if ( value != keyValue( node, key ) )
+		Node_getEntity( node )->setKeyValue( key, value.c_str() );
+}
+} // namespace
+
+void Terrain_writeShaders( const char* filename ){
+	std::vector<scene::Node*> painted;
+	forEachEntity( [&]( scene::Node& node ){
+		const TerrainData* data = Terrain_data( node );
+		if ( data == nullptr )
+			return;
+		if ( data->painted() )
+			painted.push_back( &node );
+		else
+			for ( const char* key : { c_shaderKey, c_pictureKey, c_layersKey } )
+				setKey( node, key, "" );
+	} );
+	if ( painted.empty() )
+		return;
+
+	// in the folder of the game's files that the map is in
+	std::string folder = GlobalFileSystem().findRoot( filename ), maps;
+	std::string map( path_get_filename_start( filename ), path_get_filename_base_end( filename ) );
+	for ( char& c : map )
+		if ( !( ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) || ( c >= '0' && c <= '9' ) || c == '-' ) )
+			c = '_';
+	if ( folder.empty() ) {
+		folder = g_qeglobals.m_userGamePath.c_str();
+		maps = "maps/";
+		globalWarningStream() << "Terrain: the map is not in a folder of the game, the files for its painted terrain are in " << folder.c_str() << '\n';
+	}
+	else {
+		maps = std::string( filename + folder.size(), path_get_filename_start( filename ) );
+	}
+
+	std::string shaders = std::string( c_mark ) + '\n';
+	std::map<std::string, std::string> names; // by key of the data: copies share them
+	for ( scene::Node* node : painted ) {
+		const TerrainData& data = *Terrain_data( *node );
+		const auto [i, isNew] = names.emplace( keyValue( *node, c_terrainKey ), "terrain" + std::to_string( names.size() + 1 ) );
+		const std::string picture = maps + map + '_' + i->second + ".tga";
+		if ( isNew ) {
+			writeShaders( shaders, data, map + '/' + i->second );
+			Q_mkdir( ( folder + maps ).c_str() );
+			if ( !writePicture( data, ( folder + picture ).c_str() ) )
+				globalErrorStream() << "Terrain: cannot write " << ( folder + picture ).c_str() << '\n';
+		}
+		setKey( *node, c_shaderKey, map + '/' + i->second );
+		setKey( *node, c_pictureKey, picture );
+		setKey( *node, c_layersKey, std::to_string( data.textures.size() ) );
+	}
+
+	const std::string name = map + "_terrain", file = folder + "scripts/" + name + ".shader";
+	if ( file_exists( file.c_str() ) && !isOurs( file.c_str() ) ) {
+		globalErrorStream() << "Terrain: " << file.c_str() << " was not made by Radiant, so it is not replaced: rename it\n";
+		return;
+	}
+	Q_mkdir( ( folder + "scripts" ).c_str() );
+	{
+		TextFileOutputStream out( file.c_str() );
+		if ( out.failed() || out.write( shaders.data(), shaders.size() ) != shaders.size() ) {
+			globalErrorStream() << "Terrain: cannot write " << file.c_str() << '\n';
+			return;
+		}
+	}
+	addToList( folder, name );
+
+	IShader* shader = QERApp_Shader_ForName( c_paintedShader );
+	if ( shader->IsDefault() )
+		globalWarningStream() << "Terrain: this game has no shader " << c_paintedShader << ", the compiler needs it for painted terrain\n";
+	shader->DecRef();
+}

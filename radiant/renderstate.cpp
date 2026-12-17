@@ -2001,6 +2001,11 @@ void OpenGLShader::construct( const char* name ){
 			state.m_state = RENDER_FILL | RENDER_LIGHTING | RENDER_DEPTHTEST | RENDER_CULLFACE | RENDER_COLOURWRITE | RENDER_DEPTHWRITE | RENDER_COLOURARRAY;
 			state.m_sort = OpenGLState::eSortFullbright;
 		}
+		else if ( string_equal( name + 1, "TERRAIN" ) ) { // it sets its textures itself; no depth: the brushes under it have written that
+			state.m_state = RENDER_FILL | RENDER_TEXTURE | RENDER_LIGHTING | RENDER_SMOOTH | RENDER_DEPTHTEST | RENDER_CULLFACE | RENDER_COLOURWRITE | RENDER_COLOURARRAY | RENDER_BLEND;
+			state.m_sort = OpenGLState::eSortTranslucent; // after the brushes
+			state.m_depthfunc = GL_LEQUAL;
+		}
 		else if ( string_equal( name + 1, "LATTICE" ) ) {
 			state.m_colour = Vector4( 1, 0.5, 0, 1 );
 			state.m_state = RENDER_COLOURWRITE | RENDER_DEPTHWRITE;

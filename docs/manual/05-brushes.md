@@ -84,8 +84,8 @@ texture later; the heights stay as close as the new squares allow.
 
 ### Sculpt
 
-**Brush > Terrain > Sculpt Terrain** opens the **Sculpt** window. While it is open, drag over terrain in the 3D view;
-the terrain need not be selected. The circle shows what the brush reaches.
+**Brush > Terrain > Sculpt and Paint Terrain** opens the **Sculpt** window. While it is open, drag over terrain in the
+3D view; the terrain need not be selected. The circle shows what the brush reaches.
 
 | Tool | What it does |
 |---|---|
@@ -96,13 +96,35 @@ the terrain need not be selected. The circle shows what the brush reaches.
 | Noise | random bumps |
 | Holes | takes squares out, for cellars and stairs; **Ctrl** fills them again |
 
-- **Shift** smooths, with every tool but Holes.
+- **Shift** smooths, with every tool but Holes and Paint.
 - **Ctrl+scroll** changes the radius, **Shift+scroll** the strength.
 - Each stroke is one step of **Undo**.
 - Where something stands in front of the terrain, the mouse works as always. **Right-click** still flies the camera.
 - A red circle: the brushes were changed by hand. A click asks whether to make them again.
 
 Close the window to select and move things on the terrain as usual.
+
+### Paint
+
+Choose **Paint** in the same window. It lists the textures of the terrain; at first there is only one.
+
+1. Select a texture in the texture browser, or middle-click a surface that has it, and press **Add**.
+2. Click the texture in the list and drag over the terrain. Textures fade into each other over one square.
+3. **Shift+click** on the terrain chooses the texture that is there.
+
+- **Scale** is the size of the texture on the ground.
+- **By slope and height** is a good start: it paints the whole terrain at once, for example rock where it is steeper
+  than 35 degrees.
+- **Fill** paints everything with the chosen texture. **Replace** takes another texture for it, **Remove** gives its
+  ground to the first one.
+- Red triangles: three textures meet there, and the game can show only two. Change the paint a little if the edge is
+  ugly.
+- Smaller squares make sharper edges. They are set in **Terrain Settings**.
+- Textures are laid on from above, so they stretch on very steep slopes.
+
+Saving the map writes two more kinds of files for the compiler: `scripts/<map>_terrain.shader` and a picture
+`maps/<map>_terrain1.tga` for each painted terrain. Put the `.shader` file in the `.pk3` of your map: the game needs it.
+The picture is only for compiling.
 
 ### Good to know
 

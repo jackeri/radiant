@@ -6,10 +6,15 @@
 /// the key has a hash of that, "_terrain_origin" the place. The data is not changed: an edit makes a new one and changes
 /// the key. So undo, copies and linked copies need nothing else.
 /// The data is kept beside each map file, in "<name>.map.terrain".
+///
+/// With more than one texture the brushes have the shader c_paintedShader, which makes the compiler take the textures from a
+/// picture. The picture and the shaders it needs are written when the map is saved (terrainshaders.cpp); the camera draws
+/// the paint itself (terrainview.cpp).
 
 #include "generic/vector.h"
 #include "imap.h" // GraphTraversalFunc
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -19,6 +24,15 @@ namespace scene
 class Node;
 }
 class Layer;
+class Renderer;
+class GroupIndex;
+
+struct TerrainTexture
+{
+	std::string shader; ///< "textures/..."
+	int scale = 50;     ///< percent: units of a pixel. Only painted terrain has it.
+	bool operator==( const TerrainTexture& ) const = default;
+};
 
 struct TerrainData
 {
@@ -31,14 +45,17 @@ struct TerrainData
 	int grid = 128;            ///< units of a square
 	int thickness = 16;        ///< of the brushes, at their thinnest
 	bool ceiling = false;      ///< the surface looks down
-	std::string shader;
+	std::vector<TerrainTexture> textures{ 1 }; ///< at least one
 	std::vector<int> heights;          ///< ( columns + 1 ) * ( rows + 1 ), along X first
+	std::vector<std::uint8_t> paint;   ///< the texture of each point, as heights
 	std::vector<std::uint8_t> squares; ///< columns * rows
 
 	bool operator==( const TerrainData& ) const = default;
 
 	static constexpr int c_maxSquares = 256; ///< along a side
 	static constexpr int c_maxHeight = 1 << 16; ///< and lowest, below 0
+	static constexpr int c_maxTextures = 16;
+	static constexpr int c_minScale = 5, c_maxScale = 1000;
 	static constexpr int c_minThickness = 4, c_maxThickness = 4096;
 
 	/// \brief A flat one.
@@ -50,6 +67,16 @@ struct TerrainData
 		return heights[y * ( columns + 1 ) + x];
 	}
 	std::size_t brushCount() const;
+	bool painted() const {
+		return textures.size() > 1;
+	}
+	/// \brief The shader of the surfaces of the brushes.
+	const char* surfaceShader() const;
+	/// \brief The points of the triangle \p slot, square * 2 or + 1: places in heights, counterclockwise from above.
+	std::array<int, 3> triangle( std::size_t slot ) const;
+	std::array<int, 3> position( int point ) const {
+		return { point % ( columns + 1 ) * grid, point / ( columns + 1 ) * grid, heights[point] };
+	}
 	/// \brief The height of the surface at a place; of the nearest edge outside of it.
 	double surfaceAt( double x, double y ) const;
 	/// \brief Where a ray meets the side of the surface that is seen; \p distance is in lengths of \p direction.
@@ -59,6 +86,8 @@ struct TerrainData
 	/// \brief The same ground with other squares; it can get up to one of them larger.
 	void setGrid( int grid );
 };
+
+inline constexpr char c_paintedShader[] = "textures/common/terrain";
 
 enum class ETerrainState
 {
@@ -101,11 +130,19 @@ public:
 	const Vector3& origin() const {
 		return m_origin;
 	}
+	const std::vector<scene::Node*>& brushes() const {
+		return m_brushes;
+	}
 	void start();
-	/// \brief \p data differs only in heights and squares.
+	/// \brief \p data has the same size, grid, thickness and side.
 	void update( const TerrainData& data );
 	void finish( const char* command );
+	/// \brief The one between start() and finish(), or null.
+	static const TerrainEdit* current();
 };
+
+/// \brief The data of \p node; null if it is not a terrain or its data is missing.
+const TerrainData* Terrain_data( scene::Node& node );
 
 /// \brief All terrains that can be seen and changed with the group that is open.
 std::vector<scene::Node*> Terrains_reachable();
@@ -117,7 +154,7 @@ std::string Terrain_replacedShader( bool ceiling );
 /// \brief Replaces the selected brushes.
 void Terrain_create( const TerrainData& data, const Vector3& origin );
 
-/// \brief Leaves ordinary brushes, if \p node is a terrain; inside an undoable command.
+/// \brief Leaves ordinary brushes with one texture each, if \p node is a terrain; inside an undoable command.
 void Terrain_forget( scene::Node& node );
 
 /// \brief For the map file \p filename: reads the data beside it, and moves it with the file.
@@ -125,3 +162,12 @@ void Terrain_loadFile( const char* filename );
 void Terrain_moveFile( const char* from, const char* to );
 /// \brief Writes the data of the terrains in \p root beside the map file \p filename, which \p traverse was used to write.
 void Terrain_saveFile( scene::Node& root, GraphTraversalFunc traverse, const char* filename );
+
+/// \brief Before the map is saved as \p filename: writes the pictures and shaders of the painted terrains for the compiler,
+/// and sets the keys that name them.
+void Terrain_writeShaders( const char* filename );
+
+/// \brief Draws the paint over the brushes of the painted terrains, in the textured modes of the camera.
+/// \param groups if not null, only of the terrains that the open group locks or, with \p locked false, of the others
+void Terrain_render( Renderer& renderer, GroupIndex* groups = nullptr, bool locked = false );
+void Terrain_releaseStates();

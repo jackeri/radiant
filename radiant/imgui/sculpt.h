@@ -8,7 +8,7 @@ struct ViewMouseEvent;
 struct ViewWheelEvent;
 class ImGuiViewWindow;
 
-/// Sculpting of terrain (radiant/terrain.h) with a round brush in the 3D view, while the Sculpt window is shown.
+/// Sculpting and painting of terrain (radiant/terrain.h) with a round brush in the 3D view, while the Sculpt window is shown.
 
 /// registers the command "ToggleSculpt" and the preferences
 void Sculpt_construct();

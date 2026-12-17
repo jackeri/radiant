@@ -408,7 +408,7 @@ static void create_brush_menu( Menu& bar, const MainMenuStyle& style ){
 		Menu* submenu = menu->addMenu( "Terrain" );
 		create_menu_item_with_mnemonic( submenu, "Make Terrain...", "TerrainCreate" );
 		create_menu_item_with_mnemonic( submenu, "Terrain Settings...", "TerrainSettings" );
-		create_menu_item_with_mnemonic( submenu, "Sculpt Terrain...", "ToggleSculpt" );
+		create_menu_item_with_mnemonic( submenu, "Sculpt and Paint Terrain...", "ToggleSculpt" );
 		menu->addSeparator();
 	}
 

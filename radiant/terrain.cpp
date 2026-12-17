@@ -4,7 +4,7 @@
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
 
-#include "terrain.h"
+#include "terrain_.h"
 
 #include "groups_.h"
 #include "brush.h"
@@ -33,10 +33,8 @@ using namespace groups;
 
 namespace
 {
-constexpr char c_terrainKey[] = "_terrain";
-constexpr char c_originKey[] = "_terrain_origin";
 constexpr char c_fileHeader[] = "radiant-terrain";
-constexpr int c_fileVersion = 1;
+constexpr int c_fileVersion = 2; ///< 1 has no paint
 
 std::map<std::string, TerrainData> g_data; ///< by key; kept until the editor closes, for undo and the clipboard
 
@@ -54,7 +52,13 @@ std::string toText( const TerrainData& data ){
 	number( data.thickness );
 	text += "\nceiling";
 	number( data.ceiling );
-	text += "\nshader " + data.shader + "\nheights\n";
+	text += "\ntextures";
+	number( data.textures.size() );
+	for ( const TerrainTexture& texture : data.textures ) {
+		text += '\n' + texture.shader;
+		number( texture.scale );
+	}
+	text += "\nheights\n";
 	for ( int y = 0; y <= data.rows; ++y, text += '\n' )
 		for ( int x = 0; x <= data.columns; ++x )
 			number( data.height( x, y ) );
@@ -62,6 +66,12 @@ std::string toText( const TerrainData& data ){
 	for ( int y = 0; y < data.rows; ++y, text += '\n' )
 		for ( int x = 0; x < data.columns; ++x )
 			number( data.squares[y * data.columns + x] );
+	if ( data.painted() ) {
+		text += "paint\n";
+		for ( int y = 0; y <= data.rows; ++y, text += '\n' )
+			for ( int x = 0; x <= data.columns; ++x )
+				number( data.paint[y * ( data.columns + 1 ) + x] );
+	}
 	return text;
 }
 
@@ -98,7 +108,7 @@ public:
 	}
 };
 
-bool fromText( Reader& in, TerrainData& data ){
+bool fromText( Reader& in, int version, TerrainData& data ){
 	in.expect( "size" );
 	const int columns = in.number( 1, TerrainData::c_maxSquares );
 	const int rows = in.number( 1, TerrainData::c_maxSquares );
@@ -109,14 +119,29 @@ bool fromText( Reader& in, TerrainData& data ){
 	data.thickness = in.number( TerrainData::c_minThickness, TerrainData::c_maxThickness );
 	in.expect( "ceiling" );
 	data.ceiling = in.number( 0, 1 );
-	in.expect( "shader" );
-	data.shader = in.word();
+	if ( version == 1 ) {
+		in.expect( "shader" );
+		data.textures[0].shader = in.word();
+	}
+	else {
+		in.expect( "textures" );
+		data.textures.resize( in.number( 1, TerrainData::c_maxTextures ) );
+		for ( TerrainTexture& texture : data.textures ) {
+			texture.shader = in.word();
+			texture.scale = in.number( TerrainData::c_minScale, TerrainData::c_maxScale );
+		}
+	}
 	in.expect( "heights" );
 	for ( int& height : data.heights )
 		height = in.number( -TerrainData::c_maxHeight, TerrainData::c_maxHeight );
 	in.expect( "squares" );
 	for ( std::uint8_t& square : data.squares )
 		square = in.number( 0, TerrainData::eOff | TerrainData::eOther );
+	if ( data.painted() ) {
+		in.expect( "paint" );
+		for ( std::uint8_t& texture : data.paint )
+			texture = in.number( 0, data.textures.size() - 1 );
+	}
 	return !in.failed;
 }
 
@@ -148,17 +173,13 @@ struct Piece
 /// the two of a square, also of a hole
 std::array<Piece, 2> squarePieces( const TerrainData& data, int x, int y ){
 	const std::size_t square = y * data.columns + x;
-	const auto piece = [&]( const Corner& a, const Corner& b, const Corner& c, int half ) -> Piece {
+	const auto piece = [&]( std::size_t slot ) -> Piece {
+		const auto [i, j, k] = data.triangle( slot );
+		const Corner a = data.position( i ), b = data.position( j ), c = data.position( k );
 		const auto [low, high] = std::minmax( { a[2], b[2], c[2] } );
-		return { { a, b, c }, data.ceiling ? high + data.thickness : low - data.thickness, square * 2 + half };
+		return { { a, b, c }, data.ceiling ? high + data.thickness : low - data.thickness, slot };
 	};
-	const auto corner = [&]( int right, int up ) -> Corner {
-		return { ( x + right ) * data.grid, ( y + up ) * data.grid, data.height( x + right, y + up ) };
-	};
-	const Corner a = corner( 0, 0 ), b = corner( 1, 0 ), c = corner( 1, 1 ), d = corner( 0, 1 );
-	if ( data.squares[square] & TerrainData::eOther )
-		return { piece( a, b, d, 0 ), piece( b, c, d, 1 ) };
-	return { piece( a, b, c, 0 ), piece( a, c, d, 1 ) };
+	return { piece( square * 2 ), piece( square * 2 + 1 ) };
 }
 
 std::vector<Piece> makePieces( const TerrainData& data ){
@@ -172,7 +193,9 @@ std::vector<Piece> makePieces( const TerrainData& data ){
 	return pieces;
 }
 
-void makeBrush( Brush& brush, const Piece& piece, const TerrainData& data, const Vector3& origin ){
+void makeBrush( Brush& brush, const Piece& piece, const TerrainData& data, const Vector3& origin, const char* shader = nullptr ){
+	if ( shader == nullptr )
+		shader = data.surfaceShader();
 	const TextureProjection projection = TextureTransform_getDefault();
 	const char* caulk = GetCaulkShader();
 	const auto surface = [&]( int i ){
@@ -186,11 +209,11 @@ void makeBrush( Brush& brush, const Piece& piece, const TerrainData& data, const
 	brush.clear();
 	brush.reserve( 5 );
 	if ( data.ceiling ) {
-		brush.addPlane( surface( 0 ), surface( 1 ), surface( 2 ), data.shader.c_str(), projection, BRUSH_DETAIL_MASK );
+		brush.addPlane( surface( 0 ), surface( 1 ), surface( 2 ), shader, projection, BRUSH_DETAIL_MASK );
 		brush.addPlane( back( 2 ), back( 1 ), back( 0 ), caulk, projection, BRUSH_DETAIL_MASK );
 	}
 	else{
-		brush.addPlane( surface( 2 ), surface( 1 ), surface( 0 ), data.shader.c_str(), projection, BRUSH_DETAIL_MASK );
+		brush.addPlane( surface( 2 ), surface( 1 ), surface( 0 ), shader, projection, BRUSH_DETAIL_MASK );
 		brush.addPlane( back( 0 ), back( 1 ), back( 2 ), caulk, projection, BRUSH_DETAIL_MASK );
 	}
 	for ( int i = 0; i < 3; ++i ) {
@@ -278,6 +301,7 @@ void TerrainData::create( int columns, int rows ){
 	this->columns = columns;
 	this->rows = rows;
 	heights.assign( ( columns + 1 ) * ( rows + 1 ), 0 );
+	paint.assign( heights.size(), 0 );
 	squares.assign( columns * rows, 0 );
 	for ( int i = 0; i < columns * rows; ++i )
 		squares[i] = ( i % columns + i / columns ) % 2 ? eOther : 0; // else slopes of one direction look better than of the other
@@ -285,6 +309,18 @@ void TerrainData::create( int columns, int rows ){
 
 std::size_t TerrainData::brushCount() const {
 	return std::ranges::count_if( squares, []( std::uint8_t square ){ return !( square & eOff ); } ) * 2;
+}
+
+const char* TerrainData::surfaceShader() const {
+	return painted() ? c_paintedShader : textures[0].shader.c_str();
+}
+
+std::array<int, 3> TerrainData::triangle( std::size_t slot ) const {
+	const int square = slot / 2, width = columns + 1;
+	const int a = square / columns * width + square % columns, b = a + 1, c = b + width, d = a + width;
+	if ( squares[square] & eOther )
+		return slot % 2 == 0 ? std::array{ a, b, d } : std::array{ b, c, d };
+	return slot % 2 == 0 ? std::array{ a, b, c } : std::array{ a, c, d };
 }
 
 double TerrainData::surfaceAt( double x, double y ) const {
@@ -341,6 +377,7 @@ void TerrainData::setGrid( int grid ){
 			const double s = u - i, t = v - j;
 			height( x, y ) = std::lround( ( old.height( i, j ) * ( 1 - s ) + old.height( i + 1, j ) * s ) * ( 1 - t )
 			                            + ( old.height( i, j + 1 ) * ( 1 - s ) + old.height( i + 1, j + 1 ) * s ) * t );
+			paint[y * ( columns + 1 ) + x] = old.paint[( j + ( t >= .5 ) ) * ( old.columns + 1 ) + i + ( s >= .5 )];
 		}
 	for ( int y = 0; y < rows; ++y )
 		for ( int x = 0; x < columns; ++x ) {
@@ -369,10 +406,10 @@ ETerrainState Terrain_read( scene::Node& terrain, TerrainData& data, Vector3& or
 }
 
 TerrainEdit::TerrainEdit( scene::Node& terrain ) : m_terrain( &terrain ), m_state( ETerrainState::Missing ){
-	const auto data = g_data.find( keyValue( terrain, c_terrainKey ) );
-	if ( data == g_data.end() )
+	const TerrainData* data = Terrain_data( terrain );
+	if ( data == nullptr )
 		return;
-	m_data = data->second;
+	m_data = *data;
 	m_brushes.assign( m_data.squares.size() * 2, nullptr );
 
 	std::vector<std::pair<Shape, std::size_t>> wanted; // with their slots
@@ -409,7 +446,7 @@ TerrainEdit::TerrainEdit( scene::Node& terrain ) : m_terrain( &terrain ), m_stat
 		std::size_t count = 0;
 		for ( const FoundBrush& brush : brushes ) {
 			const Shape shape( brush.corners, origin );
-			if ( !shape.valid || brush.shader != m_data.shader )
+			if ( !shape.valid || brush.shader != m_data.surfaceShader() )
 				continue;
 			const auto i = std::ranges::lower_bound( wanted, shape, {}, &std::pair<Shape, std::size_t>::first );
 			if ( i == wanted.end() || i->first != shape )
@@ -432,11 +469,29 @@ TerrainEdit::TerrainEdit( scene::Node& terrain ) : m_terrain( &terrain ), m_stat
 	}
 	m_state = ETerrainState::Changed;
 	Vector3 stored;
-	if ( string_parse_vector3( keyValue( terrain, c_originKey ), stored ) && matches( stored, false ) >= count )
+	if ( string_parse_vector3( keyValue( terrain, c_originKey ), stored ) && matches( stored, false ) >= count ) {
 		m_origin = stored;
+		std::ranges::fill( m_brushes, nullptr );
+		matches( stored, true );
+	}
+}
+
+namespace
+{
+TerrainEdit* g_current = nullptr;
+}
+
+const TerrainEdit* TerrainEdit::current(){
+	return g_current;
+}
+
+const TerrainData* Terrain_data( scene::Node& node ){
+	const auto found = g_data.find( keyValue( node, c_terrainKey ) );
+	return found != g_data.end() ? &found->second : nullptr;
 }
 
 void TerrainEdit::start(){
+	g_current = this;
 	const std::vector<scene::Node*> selected = Groups_selected();
 	m_selected = std::ranges::find( selected, m_terrain ) != selected.end();
 	m_started = m_data;
@@ -445,11 +500,12 @@ void TerrainEdit::start(){
 
 void TerrainEdit::update( const TerrainData& data ){
 	const TerrainData old = std::exchange( m_data, data );
+	const bool all = !string_equal( old.surfaceShader(), data.surfaceShader() );
 	for ( int y = 0; y < data.rows; ++y )
 		for ( int x = 0; x < data.columns; ++x ) {
 			const std::size_t square = y * data.columns + x;
 			const auto same = [&]( int right, int up ){ return old.height( x + right, y + up ) == data.height( x + right, y + up ); };
-			if ( old.squares[square] == data.squares[square] && same( 0, 0 ) && same( 1, 0 ) && same( 0, 1 ) && same( 1, 1 ) )
+			if ( !all && old.squares[square] == data.squares[square] && same( 0, 0 ) && same( 1, 0 ) && same( 0, 1 ) && same( 1, 1 ) )
 				continue;
 			const bool off = data.squares[square] & TerrainData::eOff;
 			for ( const Piece& piece : squarePieces( data, x, y ) ) {
@@ -470,6 +526,7 @@ void TerrainEdit::update( const TerrainData& data ){
 }
 
 void TerrainEdit::finish( const char* command ){
+	g_current = nullptr;
 	if ( !( m_data == m_started ) )
 		setKeys( *m_terrain, m_data, m_origin );
 	if ( m_selected ) // filled holes too
@@ -575,7 +632,17 @@ void Terrain_create( const TerrainData& data, const Vector3& origin ){
 }
 
 void Terrain_forget( scene::Node& node ){
-	for ( const char* key : { c_terrainKey, c_originKey } )
+	if ( const TerrainData* data = Terrain_data( node ); data != nullptr && data->painted() ) {
+		const TerrainEdit edit( node );
+		for ( std::size_t slot = 0; slot < edit.brushes().size(); ++slot )
+			if ( scene::Node* brush = edit.brushes()[slot] ) {
+				const auto [a, b, c] = data->triangle( slot );
+				const int texture = data->paint[b] == data->paint[c] ? data->paint[b] : data->paint[a]; // that of two, if any
+				const Piece piece = squarePieces( *data, slot / 2 % data->columns, slot / 2 / data->columns )[slot % 2];
+				makeBrush( *Node_getBrush( *brush ), piece, *data, edit.origin(), data->textures[texture].shader.c_str() );
+			}
+	}
+	for ( const char* key : { c_terrainKey, c_originKey, c_shaderKey, c_pictureKey, c_layersKey } )
 		if ( !string_empty( keyValue( node, key ) ) )
 			Node_getEntity( node )->setKeyValue( key, "" );
 }
@@ -606,14 +673,14 @@ void Terrain_loadFile( const char* filename ){
 	}
 	Reader in( text );
 	in.expect( c_fileHeader );
-	in.number( 1, c_fileVersion );
+	const int version = in.number( 1, c_fileVersion );
 	while ( !in.failed ) {
 		const std::string_view word = in.word();
 		if ( word.empty() )
 			return;
 		in.failed = word != "terrain";
 		const std::string key( in.word() );
-		if ( TerrainData data; fromText( in, data ) )
+		if ( TerrainData data; fromText( in, version, data ) )
 			g_data.emplace( key, std::move( data ) );
 	}
 	globalErrorStream() << "Terrain: " << name << " is damaged or from a newer Radiant, its terrains cannot be edited\n";

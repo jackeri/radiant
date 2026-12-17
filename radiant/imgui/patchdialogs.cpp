@@ -166,7 +166,7 @@ constexpr char c_terrainMessage[] = "Terrain"; ///< not a title of the dialogs: 
 bool terrainDialog( const char* title, TerrainData& data, float width, float height, bool isNew ){
 	const std::string browserShader = TextureBrowser_GetSelectedShader();
 	bool useBrowserShader = false;
-	const std::string shader = data.shader;
+	const std::string shader = data.textures[0].shader;
 	const auto label = []( const char* text ){
 		ImGui::AlignTextToFramePadding();
 		ImGui::TextUnformatted( text );
@@ -201,14 +201,19 @@ bool terrainDialog( const char* title, TerrainData& data, float width, float hei
 		if ( own.empty() )
 			own = browserShader;
 		label( "Texture:" );
-		ImGui::TextUnformatted( ( useBrowserShader ? browserShader : own ).c_str() );
-		if ( browserShader != own )
-			ImGui::Checkbox( "Use the texture selected in the browser", &useBrowserShader );
+		if ( data.painted() ) {
+			ImGui::TextUnformatted( StringStream<64>( data.textures.size(), " textures, see the Sculpt window" ) );
+		}
+		else {
+			ImGui::TextUnformatted( ( useBrowserShader ? browserShader : own ).c_str() );
+			if ( browserShader != own )
+				ImGui::Checkbox( "Use the texture selected in the browser", &useBrowserShader );
+			data.textures[0].shader = useBrowserShader ? browserShader : own;
+		}
 		ImGui::Separator();
 		const int columns = TerrainData::squaresFor( width, data.grid ), rows = TerrainData::squaresFor( height, data.grid );
 		ImGui::TextUnformatted( StringStream<128>( columns, " x ", rows, " squares, ", columns * data.grid, " x ", rows * data.grid,
 		                                           " units, up to ", columns * rows * 2, " brushes" ) );
-		data.shader = useBrowserShader ? browserShader : own;
 	} );
 }
 } // namespace

@@ -135,6 +135,7 @@ bool MapResource_save( const MapFormat& format, scene::Node& root, const char* p
 		// a symlink. Otherwise we'll break the user's careful symlink setup.
 		// Just overwrite the original file. Assume the user has versioning.
 		if ( file_is_symlink( fullpath ) || file_saveBackup( fullpath ) ) {
+			Terrain_writeShaders( fullpath );
 			return MapResource_saveFile( format, root, Map_Traverse, fullpath );
 		}
 
