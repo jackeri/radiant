@@ -110,7 +110,7 @@ typedef FreeCaller<void(const IntImportCallback&), FSGameExport> FSGameExportCal
 
 
 void GameImport( int value ){
-	const auto dir = s_gameCombo.fsgame_entry->currentText().toLatin1();
+	const auto dir = s_gameCombo.fsgame_entry->currentText().toUtf8();
 
 	Game_setDirectory( dir.constData() );
 }
@@ -232,7 +232,7 @@ void DoSides( EBrushPrefab type ){
 
 void DoAbout(){
 	QDialog dialog( MainFrame_getWindow(), Qt::Dialog | Qt::WindowCloseButtonHint );
-	dialog.setWindowTitle( "About NetRadiant" );
+	dialog.setWindowTitle( "About " RADIANT_APP_NAME );
 
 	{
 		auto *vbox = new QVBoxLayout( &dialog );
@@ -249,7 +249,7 @@ void DoAbout(){
 			}
 
 			{
-				auto *label = new QLabel( "NetRadiant " RADIANT_VERSION "\n"
+				auto *label = new QLabel( RADIANT_APP_NAME " " RADIANT_VERSION "\n"
 				                         __DATE__ "\n\n"
 				                         RADIANT_ABOUTMSG "\n\n"
 				                         "This program is free software\n"

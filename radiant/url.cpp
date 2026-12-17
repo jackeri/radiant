@@ -84,6 +84,8 @@ void OpenURL( const char *url ){
 	CopiedString forwarding;
 	if ( string_equal_prefix( url, "file://" ) && strchr( url, '#' ) != nullptr )
 		forwarding = write_forwarding_page( url );
+	else if ( string_equal_prefix( url, "file://" ) )
+		url += strlen( "file://" ); // as a path: it is not encoded as a URL has to be
 	if ( !open_with_system( forwarding.empty() ? url : forwarding.c_str() ) ) {
 		ui_messageBox( "Failed to launch browser!" );
 	}

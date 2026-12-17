@@ -131,4 +131,5 @@ stays, and caulk keeps it out of the game's work.
 - Move many control points at once
 - Keep players inside with clip brushes
 
+For larger grounds that you shape and paint with the mouse, see [Terrain](09-terrain.md).
 How to blend sand into rock and make rock walls is in [Ground and rocks](../advanced/01-ground.md).

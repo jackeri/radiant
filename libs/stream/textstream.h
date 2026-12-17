@@ -33,6 +33,7 @@
 #include <cstring>
 #include <algorithm>
 
+#include "character.h"
 #include "generic/arrayrange.h"
 
 namespace TextOutputDetail
@@ -334,7 +335,7 @@ template<typename TextOutputStreamType>
 inline TextOutputStreamType& ostream_write( TextOutputStreamType& ostream, const LowerCase& lower ){
 	for ( const char* p = lower.m_string; *p != '\0'; ++p )
 	{
-		ostream << static_cast<char>( std::tolower( *p ) );
+		ostream << char_to_lowercase( *p );
 	}
 	return ostream;
 }

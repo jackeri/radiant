@@ -1,0 +1,60 @@
+// Script of the example map "stages": a wall that Allied engineers build in three steps
+
+game_manager
+{
+	spawn
+	{
+		wm_axis_respawntime 5
+		wm_allied_respawntime 5
+		wm_set_round_timelimit 30
+		wm_number_of_objectives 1
+		wm_set_defending_team 0
+		wm_setwinner 0
+
+		wait 500
+		setautospawn "Axis Spawn" 0
+		setautospawn "Allied Spawn" 1
+	}
+}
+
+wall
+{
+	spawn
+	{
+		wait 400
+		constructible_class 2
+		constructible_duration 3000		// each step takes three seconds
+		constructible_chargebarreq 0.5		// and half of the charge
+	}
+
+	built stage1
+	{
+		setstate wall_materials invisible
+	}
+
+	built final
+	{
+		wm_announce "The Wall has been built."
+	}
+
+	decayed stage1
+	{
+		setstate wall_materials default
+	}
+
+	destroyed final
+	{
+		wm_announce "The Wall has been damaged."
+	}
+
+	destroyed stage2
+	{
+		wm_announce "The Wall is nearly gone."
+	}
+
+	death
+	{
+		setstate wall_materials default
+		wm_announce "The Wall has been destroyed."
+	}
+}

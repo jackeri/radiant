@@ -183,7 +183,12 @@ FileDialog* g_dialog = nullptr;
 void drawPlaces( FileDialog& d ){
 	struct Place { const char* label; std::string path; };
 	std::vector<Place> places;
-	if ( const char* home = getenv( "HOME" ) )
+#ifdef WIN32
+	const char* home = getenv( "USERPROFILE" );
+#else
+	const char* home = getenv( "HOME" );
+#endif
+	if ( home != nullptr )
 		places.push_back( { "Home", home } );
 	places.push_back( { "Engine", EnginePath_get() } );
 	places.push_back( { "Editor", AppPath_get() } );

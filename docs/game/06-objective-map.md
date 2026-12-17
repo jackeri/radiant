@@ -63,7 +63,23 @@ do not: the flag switches them. In the middle is the `team_WOLF_objective` with 
 `alertentity bunker_blob` gives the name in the limbo menu to the other team. It changes sides *each* time, so it must
 run only when the flag really changes hands. That is what `accum 0` is for.
 
-> **Tip:** Is the bunker to stay with the Allies? Give the flag the spawnflag **ALLIED_ONLY**.
+**Is the bunker to stay with the Allies** once they have it? Take the flag away, so nobody can touch it again:
+
+```
+	trigger allied_capture
+	{
+		...
+		wait 50
+		remove
+	}
+```
+
+If something else decides, such as a wall that is blown up, the spawns have to change hands without a touch:
+`alertentity bunker_spawns` switches them all, `alertentity bunker_blob` the name. Do that only if the Axis have the
+flag at that moment, then remove it.
+
+> **Keep in mind:** The spawnflag **ALLIED_ONLY** does not do this. With it no Axis flag goes up, but an Axis player who
+> touches the pole still takes the spawns.
 
 ## 3. The gate
 
@@ -100,6 +116,33 @@ radio
 	}
 }
 ```
+
+**Two things to carry**, such as two crates of gold? Two ways:
+
+- Two `team_CTF_redflag`, each with its own `scriptname`. Each gets its own events, so the script knows which one is
+  gone. Nobody can carry both at once.
+- One `team_CTF_redflag` with `count` `2`: players can take two from the same place.
+
+The round must not end with the first one. The `death` event of the radio comes for each, so let it count:
+
+```
+radio
+{
+	spawn
+	{
+		accum 1 set 0
+	}
+
+	death
+	{
+		accum 1 inc 1
+		accum 1 abort_if_not_equal 2
+		trigger game_manager allies_win
+	}
+}
+```
+
+Show what has arrived: put a copy of the crate there as a `misc_gamemodel` and make it visible with `setstate`.
 
 ## 5. The end
 
@@ -140,6 +183,12 @@ A `*` starts a new line.
 | The map as a whole | `0` | An `info_notnull` at the place to look at |
 | Objective 1 to 4 | `1` to `4` | An `info_notnull` |
 | A spawn | None | The `team_WOLF_objective` of the spawn |
+| Something that moves | Its number | The `script_mover`, such as a tank |
+
+A camera that targets a `script_mover` turns with it. Put several along the way, all with the same `objective` and
+`target`: the game shows the view of the one that is nearest.
+
+> **Keep in mind:** A camera without a `target`, or with a wrong one, stops the map with an error.
 
 ## 7. The voice of the headquarters
 
@@ -149,7 +198,12 @@ wm_addteamvoiceannounce 1 "allies_hq_need_engineer"
 wm_removeteamvoiceannounce 1 "allies_hq_need_engineer"
 ```
 
-The first is said once. The second is repeated from time to time until the third takes it back.
+The first is said once, to everybody in the team. The second says nothing now: it puts the sentence on a list that each
+player hears when they *join* the team. So somebody who comes later learns what is to be done. The third takes it off
+the list.
+
+Use them together: when something has happened, say it, add what comes next and remove what is done. The list holds 16
+sentences for each team.
 
 The sentences are in `sound/scripts/vo_allies.sounds` and `vo_axis.sounds` in `pak0.pk3`. Useful in every map, for the
 Axis with `axis_hq_` in front:
@@ -163,7 +217,49 @@ Axis with `axis_hq_` in front:
 | `allies_hq_objective_destroyed` | The objective is destroyed |
 | `allies_hq_const_completed`, `..._const_destroyed` | Something was built; destroyed |
 
-## 8. Try it
+**The news.** In the limbo menu a button plays a report on the map, as in the old newsreels. It is the sound
+`news_depot`, in the file `sound/scripts/depot.sounds`:
+
+```
+news_depot
+{
+	sound sound/vo/depot/news_depot.wav
+	voice
+	streaming
+}
+```
+
+Without it the button does nothing.
+
+## 8. Signs on the command map
+
+Every `trigger_objective_info` has a sign there, such as a bundle of dynamite. You can choose the picture:
+
+| Key | Sets |
+|---|---|
+| `customimage` | The sign for both teams, for example `gfx/limbo/cm_radarbox` |
+| `customaxisimage`, `customalliesimage` | The sign for one team |
+
+The game brings pictures of doors, gold, trucks and guns: all begin with `gfx/limbo/cm_`. A picture of your own is a
+`.tga` with transparency, 64 × 64 is enough. Leave out the ending in the key.
+
+A map can have at most 18 `trigger_objective_info`. Constructions, gates and command posts all need one, so count them
+early.
+
+**Cabinets** have no trigger of this kind, so they need one to be on the map:
+
+1. Place a `misc_commandmap_marker` at the cabinet, with a `targetname`.
+2. Draw a `trigger_objective_info` there, with this `target`, the first two spawnflags (Axis and Allies) and
+   **IS_HEALTHAMMOCABINET**.
+3. Set `customimage` to `gfx/limbo/cm_healthammo`, and `track` to `the Health and Ammo Cabinets`.
+
+The marker can show anything else too. It has no picture of its own, so `customimage` is needed. `setstate` with
+`invisible` hides it.
+
+The **main objective** of a team has a yellow sign. The script says which one it is: `wm_set_main_objective gate 1`
+makes it the gate, for the Allies. The name is the `target` of its `trigger_objective_info`.
+
+## 9. Try it
 
 1. Compile it and start it with `/devmap depot`.
 2. Join the Allies as an engineer. Capture the bunker, set dynamite at the gate, get the documents, run back.

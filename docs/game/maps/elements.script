@@ -93,6 +93,7 @@ nest
 	death
 	{
 		setstate nest_mg invisible
+		repairmg42 nest_mg
 		setstate nest_materials default
 		wm_announce "The MG Nest has been destroyed."
 	}

@@ -62,10 +62,21 @@ opens under the name of your map and has not replaced it yet.
 
 The settings are kept outside the editor's folder, so a new version keeps them:
 
-- `~/.netradiant/1.6.0/` on a Mac and Linux, with one folder for each game, such as `et.game`
-- `%APPDATA%/NetRadiantSettings/` on Windows
+- Mac: `~/Library/Application Support/Radiant/`
+- Windows: `%APPDATA%\Radiant\`
+- Linux: `~/.config/radiant/`, or `radiant/` in `$XDG_CONFIG_HOME` if that is set
+
+There is one folder in it for each game, such as `et.game`.
+
+**Settings from before:** the first start copies the settings of NetRadiant-custom 1.6.0 and of older versions of this
+editor. They were in `~/.netradiant/1.6.0/`, on Windows in `%APPDATA%\NetRadiantSettings\1.6.0\`. The old folder is not
+changed, and after that first start it is not read any more.
 
 Useful files there: `radiant.log`, the messages of the last start; `shortcuts.ini`, your keys; `imgui.ini`, the
 arrangement of the windows.
+
+The folders of the editor, the game and your maps can have letters such as `ä` in their names. On Windows this needs
+Windows 10 version 1903 or newer. Use plain English letters in the name of a map all the same: the game and the map
+compiler may not find the file otherwise.
 
 > **Portable:** make a folder named `settings` inside the editor's folder, and the settings are kept in that.

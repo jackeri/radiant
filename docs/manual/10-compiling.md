@@ -59,6 +59,11 @@ It finds broken brushes and patches, objects outside the world, doors and trigge
 targets that nobody has, duplicates and missing textures. Click a line to select the object; some have a button to
 mend it. **Checks** switches kinds off.
 
+For ET maps it also checks the [spawns of the teams](../game/04-teams.md#where-the-teams-start): each team needs points
+to start at, some of them with **STARTACTIVE**, and the map a `team_WOLF_objective`. Without them the game stops when a
+player joins, or all players start at the same point. A map with only an `info_player_deathmatch` is fine for trying it
+out, so it is not listed.
+
 Look at it before you compile. Not every line is a mistake: a map script can use names that the editor does not know.
 
 ## Change the build menu

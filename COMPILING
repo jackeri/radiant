@@ -67,8 +67,28 @@ build/install/ is a runnable tree: the radiant and radiant-imgui executables, mo
 extensions/ (plugins for one game, named in its .game file; made when there are any) and the data files. On macOS radiant-imgui is an application bundle, build/install/Radiant.app (open it
 from Finder, or run Radiant.app/Contents/MacOS/Radiant); it uses the data files next to it, so keep it
 in build/install/. On Windows radiant-imgui.exe is a GUI program (no console window) carrying the icon.
-The ImGui editor calls itself "Radiant" (menu bar and Dock on macOS, window title and taskbar elsewhere). Both editors use the same settings (~/.netradiant/); radiant-imgui keeps its window
-layout in imgui.ini there.
+Both editors use the same settings; radiant-imgui keeps its window layout in imgui.ini there. The folder:
+  macOS    ~/Library/Application Support/Radiant/
+  Windows  %APPDATA%\Radiant\
+  Linux    $XDG_CONFIG_HOME/radiant/, or ~/.config/radiant/
+  or settings/ beside the data files, if that exists
+
+The version
+-----------
+It comes from the latest git tag named v<year>.<month>.<patch>, such as v2026.12.0 (cmake/git_version.cmake): 2026.12.0 on
+the tagged commit, 2026.12.0-5-g1a2b3c4 five commits after it. No zero before the month. The patch starts at 0 each month
+and goes up with every release in it. A new release:
+  git tag -a v2026.12.1 -m "Version 2026.12.1"
+  git push origin v2026.12.1
+CMake notices new commits and tags by itself. Without such a tag (or without git) the number is 0.0.0.
+
+The name of the editor
+----------------------
+RADIANT_APP_NAME at the top of CMakeLists.txt is the name in the windows, menus and messages, of the macOS application
+and of the settings folder. To rename the editor, change it and put the old name in RADIANT_FORMER_APP_NAMES: the first
+start then copies the settings from the old folder. The manual (docs/), the file names radiant-imgui and radiant.log, the
+names of the packages made by GitHub and the bundle identifier (setup/macos/Info.plist.in) do not follow it.
+
 macOS: a self-contained application, for other computers
   cmake --build build --target package-macos
 makes build/package/Radiant.app: the editor with the data files, modules, plugins and game packs of

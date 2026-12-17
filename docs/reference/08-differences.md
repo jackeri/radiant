@@ -47,6 +47,7 @@ All keys are in the [command list](../manual/commands.md), the mouse in [Mouse c
 - Models in **`.obj`** format, with the textures named in their `.mtl`.
 - Folders named **`.pk3dir`** are read like a `.pk3`.
 - **Portable** settings: a folder `settings` beside the editor keeps them there.
+- The settings have their own folder: see [Settings folder](../manual/01-setup.md#settings-folder).
 
 The compiler got the most: floodlight, [smoother light samples](05-compiler-options.md#quality), exposure, blending by
 slope with limits, minimaps, a better way back from a compiled map to a `.map`, outlines as in a cartoon, and sRGB

@@ -27,6 +27,7 @@
 #include "mainloop.h"
 #include "map.h"
 #include "preferencesystem.h"
+#include "qerplugin.h"
 #include "scenelib.h"
 #include "select.h"
 #include "signal/isignal.h"
@@ -57,7 +58,7 @@ enum EProblem
 	eDuplicate,
 	eExtraFaces,
 	eMissingTexture,
-	c_problemKinds
+	c_problemKinds ///< the checks of plugins are numbered from here
 };
 
 struct ProblemKind
@@ -82,7 +83,7 @@ const ProblemKind c_kinds[c_problemKinds] = {
 
 struct Problem
 {
-	EProblem kind;
+	int kind;
 	const scene::Node* node; ///< compared only; null: select by shader
 	std::string shader;
 	std::string text;
@@ -96,15 +97,47 @@ struct Problem
 typedef std::vector<Problem> Problems;
 
 bool g_shown = false;
+std::vector<MapCheck*> g_checks; ///< of plugins
 int g_ignored = 0; ///< bits of the kinds not checked
+CopiedString g_ignoredChecks; ///< titles of the plugins' checks not used, each followed by ';'
 Problems g_problems;
-std::size_t g_counts[c_problemKinds];
-Problem g_clicked{ c_problemKinds, nullptr, {}, {}, false };
+std::vector<std::size_t> g_counts( c_problemKinds );
+Problem g_clicked{ -1, nullptr, {}, {}, false };
 bool g_dirty = true;
 bool g_checking = false;
 
-bool ignored( EProblem kind ){
-	return ( g_ignored & ( 1 << kind ) ) != 0;
+int kindCount(){
+	return c_problemKinds + int( g_checks.size() );
+}
+
+ProblemKind kindOf( int kind ){
+	if ( kind < c_problemKinds )
+		return c_kinds[kind];
+	const MapCheck& check = *g_checks[kind - c_problemKinds];
+	return { check.title(), check.help(), nullptr, nullptr };
+}
+
+/// \returns the place of the title in g_ignoredChecks
+std::size_t findIgnoredCheck( const std::string& title ){
+	return ( ';' + std::string( g_ignoredChecks.c_str() ) ).find( ';' + title + ';' );
+}
+
+bool ignored( int kind ){
+	return kind < c_problemKinds ? ( g_ignored & ( 1 << kind ) ) != 0 : findIgnoredCheck( kindOf( kind ).title ) != std::string::npos;
+}
+
+void toggleIgnored( int kind ){
+	if ( kind < c_problemKinds ) {
+		g_ignored ^= 1 << kind;
+		return;
+	}
+	const std::string title = kindOf( kind ).title;
+	std::string checks = g_ignoredChecks.c_str();
+	if ( const std::size_t found = findIgnoredCheck( title ); found != std::string::npos )
+		checks.erase( found, title.size() + 1 );
+	else
+		checks += title + ';';
+	g_ignoredChecks = checks.c_str();
 }
 
 // ---- finding -------------------------------------------------------------------------------------------
@@ -196,8 +229,9 @@ class FindProblems
 	std::map<Place, std::vector<scene::Node*>> m_places;
 	struct MissingTexture { int count = 0; bool hidden = true; };
 	std::map<std::string, MissingTexture> m_missing;
+	std::unordered_map<const scene::Node*, std::string> m_texts; ///< of all objects, if there are checks of plugins
 
-	void add( EProblem kind, const scene::Path& path, const std::string& text, const std::string& detail = {} ){
+	void add( int kind, const scene::Path& path, const std::string& text, const std::string& detail = {} ){
 		if ( !ignored( kind ) )
 			m_problems.push_back( { kind, path.top().get_pointer(), {}, detail.empty() ? text : text + ": " + detail, !path.top().get().visible() || !path.parent().get().visible() } );
 	}
@@ -249,6 +283,8 @@ class FindProblems
 		++m_entity;
 		m_primitive = -1;
 		m_entityText = std::string( "Entity " ) + std::to_string( m_entity ) + " (" + entity.getClassName() + ')';
+		if ( !g_checks.empty() )
+			m_texts.emplace( path.top().get_pointer(), m_entityText );
 
 		const EntityClass& eclass = entity.getEntityClass();
 		if ( path.top().get_pointer() != m_world ) {
@@ -315,6 +351,15 @@ public:
 			checkPatch( path, instance, *patch );
 		}
 	}
+	void runChecksOfPlugins(){
+		for ( int kind = c_problemKinds; kind < kindCount(); ++kind )
+			if ( !ignored( kind ) )
+				g_checks[kind - c_problemKinds]->find( [this, kind]( scene::Instance& object, const std::string& text ){
+					const scene::Path& path = object.path();
+					const auto found = m_texts.find( path.top().get_pointer() );
+					add( kind, path, found == m_texts.end() ? "Object" : found->second, text );
+				} );
+	}
 	void addMissingTextures() const {
 		for ( const auto& [shader, missing] : m_missing )
 			m_problems.push_back( { eMissingTexture, nullptr, shader, shader + ": " + std::to_string( missing.count ) + ( missing.count == 1 ? " surface" : " surfaces" ), missing.hidden } );
@@ -330,9 +375,10 @@ void check(){
 		for ( scene::Instance* instance : instancesInOrder() )
 			find.check( *instance );
 		find.addMissingTextures();
+		find.runChecksOfPlugins();
 	}
 	std::stable_sort( g_problems.begin(), g_problems.end(), []( const Problem& a, const Problem& b ){ return a.kind < b.kind; } );
-	std::fill( std::begin( g_counts ), std::end( g_counts ), 0 );
+	g_counts.assign( kindCount(), 0 );
 	for ( const Problem& problem : g_problems )
 		++g_counts[problem.kind];
 	g_checking = false;
@@ -390,7 +436,7 @@ void select( const Problem& clicked ){
 }
 
 /// \p clicked: null: all of the kind
-void fix( EProblem kind, const Problem* clicked ){
+void fix( int kind, const Problem* clicked ){
 	if ( g_dirty )
 		check();
 	std::set<const scene::Node*> nodes;
@@ -399,7 +445,7 @@ void fix( EProblem kind, const Problem* clicked ){
 			nodes.insert( problem.node );
 	if ( nodes.empty() )
 		return;
-	UndoableCommand undo( c_kinds[kind].command );
+	UndoableCommand undo( kindOf( kind ).command );
 	if ( kind == eExtraFaces ) {
 		forEachInstance( nodes, []( const scene::Path& path, scene::Instance& ){
 			if ( Brush* brush = Node_getBrush( path.top() ) ) {
@@ -430,27 +476,30 @@ void drawChecks(){
 		ImGui::OpenPopup( "##checks" );
 	if ( !ImGui::BeginPopup( "##checks" ) )
 		return;
-	for ( int kind = 0; kind < c_problemKinds; ++kind ) {
-		bool checked = !ignored( EProblem( kind ) );
-		if ( ImGui::Checkbox( c_kinds[kind].title, &checked ) ) {
-			g_ignored ^= 1 << kind;
+	for ( int kind = 0; kind < kindCount(); ++kind ) {
+		bool checked = !ignored( kind );
+		if ( ImGui::Checkbox( kindOf( kind ).title, &checked ) ) {
+			toggleIgnored( kind );
 			mapChanged();
 		}
-		ImGui::SetItemTooltip( "%s", c_kinds[kind].help );
+		ImGui::SetItemTooltip( "%s", kindOf( kind ).help );
 	}
 	ImGui::EndPopup();
 }
 
 void drawProblem( const Problem& problem ){
-	const ProblemKind& kind = c_kinds[problem.kind];
+	const ProblemKind kind = kindOf( problem.kind );
 	const float fixWidth = kind.fix == nullptr ? 0 : ImGui::CalcTextSize( kind.fix ).x + ImGui::GetStyle().FramePadding.x * 2 + ImGui::GetStyle().ItemSpacing.x;
 	const std::string text = problem.hidden ? problem.text + " (hidden)" : problem.text;
 	if ( problem.hidden )
 		ImGui::PushStyleColor( ImGuiCol_Text, ImGui::GetStyleColorVec4( ImGuiCol_TextDisabled ) );
-	if ( ImGui::Selectable( text.c_str(), problem.same( g_clicked ), ImGuiSelectableFlags_None, ImVec2( std::max( 20.f, ImGui::GetContentRegionAvail().x - fixWidth ), 0 ) ) )
+	const float width = std::max( 20.f, ImGui::GetContentRegionAvail().x - fixWidth );
+	if ( ImGui::Selectable( text.c_str(), problem.same( g_clicked ), ImGuiSelectableFlags_None, ImVec2( width, 0 ) ) )
 		UI_postCall( [problem](){ select( problem ); } );
 	if ( problem.hidden )
 		ImGui::PopStyleColor();
+	if ( ImGui::CalcTextSize( text.c_str() ).x > width ) // cut off
+		ImGui::SetItemTooltip( "%s", text.c_str() );
 	if ( kind.fix != nullptr ) {
 		ImGui::SameLine();
 		if ( ImGui::SmallButton( kind.fix ) )
@@ -458,16 +507,17 @@ void drawProblem( const Problem& problem ){
 	}
 }
 
-void drawKind( EProblem kind, std::size_t first ){
+void drawKind( int kind, std::size_t first ){
 	const std::size_t count = g_counts[kind];
-	const std::string title = std::string( c_kinds[kind].title ) + " (" + std::to_string( count ) + ")###" + std::to_string( kind );
+	const ProblemKind info = kindOf( kind );
+	const std::string title = std::string( info.title ) + " (" + std::to_string( count ) + ")###" + std::to_string( kind );
 	ImGui::SetNextItemOpen( count <= 20, ImGuiCond_Once );
 	const bool open = ImGui::CollapsingHeader( title.c_str() );
-	ImGui::SetItemTooltip( "%s", c_kinds[kind].help );
+	ImGui::SetItemTooltip( "%s", info.help );
 	if ( !open )
 		return;
 	ImGui::PushID( kind );
-	if ( c_kinds[kind].fix != nullptr && count > 1 && ImGui::SmallButton( ( std::string( c_kinds[kind].fix ) + " all " + std::to_string( count ) ).c_str() ) )
+	if ( info.fix != nullptr && count > 1 && ImGui::SmallButton( ( std::string( info.fix ) + " all " + std::to_string( count ) ).c_str() ) )
 		UI_postCall( [kind](){ fix( kind, nullptr ); } );
 	ImGuiListClipper clipper;
 	clipper.Begin( int( count ) );
@@ -486,6 +536,7 @@ void ProblemList_construct(){
 	GlobalCommands_insert( "ToggleProblemList", makeCallbackF( toggleShown ) );
 	GlobalPreferenceSystem().registerPreference( "ImGuiProblemListShown", BoolImportStringCaller( g_shown ), BoolExportStringCaller( g_shown ) );
 	GlobalPreferenceSystem().registerPreference( "ImGuiProblemsIgnored", IntImportStringCaller( g_ignored ), IntExportStringCaller( g_ignored ) );
+	GlobalPreferenceSystem().registerPreference( "ImGuiProblemChecksIgnored", CopiedStringImportStringCaller( g_ignoredChecks ), CopiedStringExportStringCaller( g_ignoredChecks ) );
 }
 
 void ProblemList_create(){
@@ -496,6 +547,20 @@ void ProblemList_create(){
 
 void ProblemList_keyValueChanged(){
 	mapChanged();
+}
+
+void ProblemList_addCheck( MapCheck& check ){
+	g_checks.push_back( &check );
+	g_counts.assign( kindCount(), 0 );
+	g_problems.clear();
+	g_dirty = true;
+}
+
+void ProblemList_removeCheck( MapCheck& check ){
+	g_checks.erase( std::remove( g_checks.begin(), g_checks.end(), &check ), g_checks.end() );
+	g_counts.assign( kindCount(), 0 );
+	g_problems.clear();
+	g_dirty = true;
 }
 
 void ProblemList_draw(){
@@ -512,9 +577,9 @@ void ProblemList_draw(){
 			ImGui::Text( g_problems.size() == 1 ? "%d problem" : "%d problems", int( g_problems.size() ) );
 		ImGui::BeginChild( "##problems", ImVec2( 0, 0 ), ImGuiChildFlags_Borders );
 		std::size_t first = 0;
-		for ( int kind = 0; kind < c_problemKinds; ++kind ) {
+		for ( int kind = 0; kind < kindCount(); ++kind ) {
 			if ( g_counts[kind] != 0 )
-				drawKind( EProblem( kind ), first );
+				drawKind( kind, first );
 			first += g_counts[kind];
 		}
 		ImGui::EndChild();

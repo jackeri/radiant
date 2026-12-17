@@ -93,6 +93,9 @@
 #if defined ( _DEBUG ) && defined ( WIN32 ) && defined ( _MSC_VER )
 #include "crtdbg.h"
 #endif
+#ifdef WIN32
+#include <windows.h>
+#endif
 
 void crt_init(){
 #if defined ( _DEBUG ) && defined ( WIN32 ) && defined ( _MSC_VER )
@@ -180,12 +183,12 @@ public:
 			ScopedLock lock( m_lock );
 #if defined _DEBUG
 			m_buffer << "Break into the debugger?\n";
-			bool handled = ui_messageBox( m_buffer, "Radiant - Runtime Error", EMessageBoxType::Error, eIDYES | eIDNO ) == eIDNO;
+			bool handled = ui_messageBox( m_buffer, RADIANT_APP_NAME " - Runtime Error", EMessageBoxType::Error, eIDYES | eIDNO ) == eIDNO;
 			m_buffer.clear();
 			return handled;
 #else
 			m_buffer << "Please report this error to the developers\n";
-			ui_messageBox( m_buffer, "Radiant - Runtime Error", EMessageBoxType::Error );
+			ui_messageBox( m_buffer, RADIANT_APP_NAME " - Runtime Error", EMessageBoxType::Error );
 			m_buffer.clear();
 #endif
 		}
@@ -201,58 +204,42 @@ void streams_init(){
 	GlobalOutputStream::instance().setOutputStream( getSysPrintOutputStream() );
 }
 
+/// Paths are UTF-8. Windows needs the manifest of the editor for that (setup/windows) and version 1903 of Windows 10.
+void check_path( const char* folder, const char* path ){
+#ifdef WIN32
+	if ( GetACP() != CP_UTF8 && !string_is_ascii( path ) )
+		Error( "The path of the folder of the %s has letters that this version of Windows does not support here: %s\n"
+		       "It needs Windows 10 version 1903 or newer, or a path with plain English letters only.", folder, path );
+#endif
+}
+
 void paths_init(){
 	const char* home = environment_get_home_path();
 
-	if( !string_is_ascii( home ) )
-		Error( "Home path is not ASCII: %s", home );
+	check_path( "settings", home );
 
-	Q_mkdir( home );
-
-	g_strSettingsPath = StringStream( home, "1." RADIANT_MAJOR_VERSION "." RADIANT_MINOR_VERSION "/" );
-
-	Q_mkdir( g_strSettingsPath.c_str() );
+	g_strSettingsPath = home;
 
 	g_strAppPath = environment_get_app_path();
 
-	if( !string_is_ascii( g_strAppPath.c_str() ) )
-		Error( "Radiant path is not ASCII: %s", g_strAppPath.c_str() );
+	check_path( "editor", g_strAppPath.c_str() );
 
 	// we will set this right after the game selection is done
 	g_strGameToolsPath = g_strAppPath;
 }
 
-bool check_version_file( const char* filename, const char* version ){
-	TextFileInputStream file( filename );
-	if ( !file.failed() ) {
-		char buf[10];
-		buf[file.read( buf, 9 )] = '\0';
-
-		// chomp it (the hard way)
-		int chomp = 0;
-		while ( buf[chomp] >= '0' && buf[chomp] <= '9' )
-			chomp++;
-		buf[chomp] = '\0';
-
-		return string_equal( buf, version );
-	}
-	return false;
-}
-
 bool check_version(){
-	// a safe check to avoid people running broken installations
-	// (otherwise, they run it, crash it, and blame us for not forcing them hard enough to pay attention while installing)
-	// make something idiot proof and someone will make better idiots, this may be overkill
-	// let's leave it disabled in debug mode in any case
-	// http://zerowing.idsoftware.com/bugzilla/show_bug.cgi?id=431
+	// not in a debug build: is this program of the same version as the data files beside it?
 #ifndef _DEBUG
-	// locate and open RADIANT_MAJOR and RADIANT_MINOR
-	if ( !( check_version_file( StringStream( AppPath_get(), "RADIANT_MAJOR" ), RADIANT_MAJOR_VERSION )
-	     && check_version_file( StringStream( AppPath_get(), "RADIANT_MINOR" ), RADIANT_MINOR_VERSION ) ) ) {
+	TextFileInputStream file( StringStream( AppPath_get(), "RADIANT_VERSION" ) );
+	char version[32] = "";
+	if ( !file.failed() )
+		version[file.read( version, sizeof( version ) - 1 )] = '\0';
+	if ( std::string_view( version ).substr( 0, std::string_view( version ).find_first_of( "\r\n" ) ) != RADIANT_VERSION_NUMBER ) {
 		const auto msg = StringStream(
 			"This editor binary (" RADIANT_VERSION ") doesn't match what the latest setup has configured in this directory\n"
 			"Make sure you run the right/latest editor binary you installed\n", AppPath_get() );
-		ui_messageBox( msg, "Radiant" );
+		ui_messageBox( msg, RADIANT_APP_NAME );
 		return false;
 	}
 #endif
@@ -275,22 +262,22 @@ void create_global_pid(){
 		fclose( pid );
 
 		if ( remove( g_pidFile ) == -1 ) {
-			ui_messageBox( StringStream( "WARNING: Could not delete ", g_pidFile ), "Radiant", EMessageBoxType::Error );
+			ui_messageBox( StringStream( "WARNING: Could not delete ", g_pidFile ), RADIANT_APP_NAME, EMessageBoxType::Error );
 		}
 
 		// in debug, never prompt to clean registry
 #if !defined( _DEBUG )
-		const char msg[] = "Radiant failed to start properly the last time it was run.\n"
+		const char msg[] = RADIANT_APP_NAME " failed to start properly the last time it was run.\n"
 		                   "The failure may be related to current global preferences.\n"
 		                   "Do you want to reset global preferences to defaults?";
 
-		if ( ui_messageBox( msg, "Radiant - Startup Failure", EMessageBoxType::Question ) == eIDYES ) {
+		if ( ui_messageBox( msg, RADIANT_APP_NAME " - Startup Failure", EMessageBoxType::Question ) == eIDYES ) {
 			g_GamesDialog.Reset();
 		}
 
 		const auto msg2 = StringStream( "Logging console output to ", SettingsPath_get(),
-		                                "radiant.log\nRefer to the log if Radiant fails to start again." );
-		ui_messageBox( msg2, "Radiant - Console Log" );
+		                                "radiant.log\nRefer to the log if " RADIANT_APP_NAME " fails to start again." );
+		ui_messageBox( msg2, RADIANT_APP_NAME " - Console Log" );
 #endif
 	}
 
@@ -305,7 +292,7 @@ void remove_global_pid(){
 	const auto g_pidFile = StringStream( SettingsPath_get(), "radiant.pid" );
 	// close the primary
 	if ( remove( g_pidFile ) == -1 ) {
-		ui_messageBox( StringStream( "WARNING: Could not delete ", g_pidFile ), "Radiant", EMessageBoxType::Error );
+		ui_messageBox( StringStream( "WARNING: Could not delete ", g_pidFile ), RADIANT_APP_NAME, EMessageBoxType::Error );
 	}
 }
 
@@ -320,22 +307,22 @@ void create_local_pid(){
 	if ( pid != 0 ) {
 		fclose( pid );
 		if ( remove( g_pidGameFile ) == -1 ) {
-			ui_messageBox( StringStream( "WARNING: Could not delete ", g_pidGameFile ), "Radiant", EMessageBoxType::Error );
+			ui_messageBox( StringStream( "WARNING: Could not delete ", g_pidGameFile ), RADIANT_APP_NAME, EMessageBoxType::Error );
 		}
 
 		// in debug, never prompt to clean registry
 #if !defined( _DEBUG )
-		const char msg[] = "Radiant failed to start properly the last time it was run.\n"
+		const char msg[] = RADIANT_APP_NAME " failed to start properly the last time it was run.\n"
 		                   "The failure may be caused by current preferences.\n"
 		                   "Do you want to reset all preferences to defaults?";
 
-		if ( ui_messageBox( msg, "Radiant - Startup Failure", EMessageBoxType::Question ) == eIDYES ) {
+		if ( ui_messageBox( msg, RADIANT_APP_NAME " - Startup Failure", EMessageBoxType::Question ) == eIDYES ) {
 			Preferences_Reset();
 		}
 
 		const auto msg2 = StringStream( "Logging console output to ", SettingsPath_get(),
-		                                "radiant.log\nRefer to the log if Radiant fails to start again." );
-		ui_messageBox( msg2, "Radiant - Console Log" );
+		                                "radiant.log\nRefer to the log if " RADIANT_APP_NAME " fails to start again." );
+		ui_messageBox( msg2, RADIANT_APP_NAME " - Console Log" );
 #endif
 	}
 	else
@@ -379,6 +366,7 @@ bool Startup_begin( int argc, char* argv[] ){
 	}
 
 	Sys_LogFile( true );
+	environment_log_settings_copy();
 	return true;
 }
 

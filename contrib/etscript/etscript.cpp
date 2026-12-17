@@ -1,10 +1,12 @@
 /*
-   Extension for Wolfenstein: Enemy Territory: shows where the map script puts things when the map starts.
+   Extension for Wolfenstein: Enemy Territory: shows where the map script puts things when the map starts, and adds a
+   check of the spawns to the Problems window.
    It is loaded for games with extensions="etscript" in their .game file.
 
    This file is part of radiant-imgui (GPL, see LICENSE).
  */
 
+#include "spawncheck.h"
 #include "startview.h"
 
 #include "debugging/debugging.h"
@@ -42,6 +44,7 @@ class EtScript final : public UndoTracker
 {
 	StartView m_view;
 	MapScript m_script;
+	SpawnCheck m_spawnCheck{ m_script };
 	ModelTags m_tags;
 	std::string m_mapName;
 	std::optional<std::string> m_text; ///< of the script, if there is one
@@ -145,8 +148,12 @@ public:
 		m_mapOpenChanged = GlobalRadiant().mapOpenChanged_connect( SignalHandler( MapOpenChangedCaller( *this ) ) );
 		m_editorActivated = GlobalRadiant().editorActivated_connect( SignalHandler( EditorActivatedCaller( *this ) ) );
 		GlobalUndoSystem().trackerAttach( *this );
+		if ( GlobalRadiant().mapCheck_add != nullptr )
+			GlobalRadiant().mapCheck_add( m_spawnCheck );
 	}
 	~EtScript(){
+		if ( GlobalRadiant().mapCheck_remove != nullptr )
+			GlobalRadiant().mapCheck_remove( m_spawnCheck );
 		GlobalUndoSystem().trackerDetach( *this );
 		GlobalRadiant().editorActivated_disconnect( m_editorActivated );
 		GlobalRadiant().mapOpenChanged_disconnect( m_mapOpenChanged );

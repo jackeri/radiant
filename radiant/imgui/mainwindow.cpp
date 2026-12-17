@@ -29,6 +29,7 @@
 #include "entitybrowser.h"
 #include "entityfigures.h"
 #include "shapes.h"
+#include "sculpt.h"
 #include "sweep.h"
 #include "grouping.h"
 #include "texturereplace.h"
@@ -375,6 +376,8 @@ void ImGuiViewWindow::drawView( float sizeX, float sizeY ){
 			ImGui::SetMouseCursor( ImGuiMouseCursor_Hand );
 		drawList.AddImage( ImTextureRef( ImTextureID( m_fbo.texture() ) ), pos, ImVec2( pos.x + size.x, pos.y + size.y ),
 		                                      ImVec2( 0, 1 ), ImVec2( 1, 0 ) ); // GL textures are bottom up
+		if ( m_view.drawCursor )
+			m_view.drawCursor( drawList, hovered && !m_frozen && m_buttonsCaptured == 0 );
 		if ( m_view.dropOrigin )
 			EntityBrowser_dropTarget( *this, drawList );
 
@@ -715,10 +718,22 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 		v.mouseHints = v.camera = true;
 		v.drawScene = [&cam](){ CamWnd_drawScene( cam ); };
 		v.drawOverlay = [&cam](){ CamWnd_drawOverlay( cam ); };
-		v.mousePress = [&cam]( const ViewMouseEvent& e ){ CamWnd_onMousePress( cam, e ); };
-		v.mouseMotion = [&cam]( const ViewMouseEvent& e ){ CamWnd_onMouseMotion( cam, e ); };
-		v.mouseRelease = [&cam]( const ViewMouseEvent& e ){ CamWnd_onMouseRelease( cam, e ); };
+		v.mousePress = [&cam]( const ViewMouseEvent& e ){
+			if ( !Sculpt_mousePress( cam, e ) )
+				CamWnd_onMousePress( cam, e );
+		};
+		v.mouseMotion = [&cam]( const ViewMouseEvent& e ){
+			if ( !Sculpt_mouseMotion( cam, e ) )
+				CamWnd_onMouseMotion( cam, e );
+		};
+		v.mouseRelease = [&cam]( const ViewMouseEvent& e ){
+			if ( !Sculpt_mouseRelease( e ) )
+				CamWnd_onMouseRelease( cam, e );
+		};
+		v.drawCursor = []( ImDrawList& drawList, bool hovered ){ Sculpt_drawCursor( drawList, g_camWindow, hovered ); };
 		v.wheel = [&cam]( const ViewWheelEvent& e ){
+			if ( Sculpt_wheel( e ) )
+				return;
 			if ( e.modifiers != c_modifierControl || !CamWnd_canSelectBehind( cam ) )
 				CamWnd_onWheel( cam, e );
 			else if ( const int step = wheelStep( e.angleDeltaY ) )
@@ -787,6 +802,7 @@ MainFrame::MainFrame() : m_idleRedrawStatusText( RedrawStatusTextCaller( *this )
 	EntityFigures_construct();
 	Shapes_construct();
 	Sweep_construct();
+	Sculpt_construct();
 	Grouping_construct();
 	UVEditor_construct();
 	Select_constructIsolate();
@@ -1132,12 +1148,16 @@ void Modal_draw(){
 EMessageBoxReturn ui_messageBox( const char* text, const char* title, EMessageBoxType type, int buttons ){
 	if ( buttons == 0 )
 		buttons = type == EMessageBoxType::Question ? eIDYES | eIDNO : eIDOK;
-	Modal modal{ title, text, {}, 0 };
+	const int cancelValue = ( buttons & eIDCANCEL ) ? eIDCANCEL : ( buttons & eIDNO ) ? eIDNO : eIDOK;
+	if ( ImGui::GetCurrentContext() == nullptr ) {
+		UI_systemMessage( title, text );
+		return static_cast<EMessageBoxReturn>( cancelValue );
+	}
+	Modal modal{ title, text, {}, cancelValue };
 	if ( buttons & eIDOK )     modal.buttons.push_back( { "OK", eIDOK } );
 	if ( buttons & eIDYES )    modal.buttons.push_back( { "Yes", eIDYES } );
 	if ( buttons & eIDNO )     modal.buttons.push_back( { "No", eIDNO } );
 	if ( buttons & eIDCANCEL ) modal.buttons.push_back( { "Cancel", eIDCANCEL } );
-	modal.cancelValue = ( buttons & eIDCANCEL ) ? eIDCANCEL : ( buttons & eIDNO ) ? eIDNO : eIDOK;
 	return static_cast<EMessageBoxReturn>( runModal( modal ) );
 }
 
@@ -1569,6 +1589,7 @@ void MainWindow_draw(){
 		EntityBrowser_draw();
 		Shapes_draw();
 		Sweep_draw();
+		Sculpt_draw();
 		UVEditor_draw();
 		FeedbackWindow_draw();
 		SurfaceInspector_draw();

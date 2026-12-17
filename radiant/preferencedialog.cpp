@@ -156,8 +156,8 @@ PrefsDialogWindow g_PrefsDialogWindow;
 static void OnButtonClean( Dialog *dlg ){
 	// make sure this is what the user wants
 	if ( qt_MessageBox( dlg->GetWidget(),
-	                     "This will close Radiant and clean the corresponding registry entries.\n"
-	                     "Next time you start Radiant it will be good as new. Do you wish to continue?",
+	                     "This will close " RADIANT_APP_NAME " and clean the corresponding registry entries.\n"
+	                     "Next time you start " RADIANT_APP_NAME " it will be good as new. Do you wish to continue?",
 	                     "Reset Registry", EMessageBoxType::Warning, eIDYES | eIDNO ) == eIDYES ) {
 		dlg->EndModal( QDialog::DialogCode::Rejected );
 
@@ -253,7 +253,7 @@ public:
 };
 
 void PrefsDialogWindow::BuildDialog(){
-	GetWidget()->setWindowTitle( "NetRadiant Preferences" );
+	GetWidget()->setWindowTitle( RADIANT_APP_NAME " Preferences" );
 
 	{
 		auto *grid = new QGridLayout( GetWidget() );

@@ -85,6 +85,8 @@ void Groups_select( scene::Node& group );
 
 /// \brief True if something is selected that can become a group.
 bool Groups_canCreate();
+/// \brief Adds an empty group to the map, inside an undoable command that fills it.
+scene::Node& Groups_insert( const char* name );
 void Groups_create( const char* name );
 /// \brief Renames the selected groups or, if none is selected, the open one.
 void Groups_rename( const char* name );

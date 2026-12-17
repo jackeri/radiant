@@ -119,5 +119,15 @@ Besides these, `textures/common` has brushes that only block. They are made the 
 | `common/origin` | | | The turning point of a brush entity |
 | `common/trigger` | | | The brushes of triggers |
 
+Others are for the compiler or for footsteps:
+
+| Texture | Use |
+|---|---|
+| `common/lightgrid` | Light for players is computed only inside such brushes, see [Light](../reference/03-surface-parameters.md#light) |
+| `common/areaportal` | See above |
+| `common/hullcaulk` | Like `caulk`, with another picture. For the outer walls, to tell them apart |
+| `common/terrain`, `common/terrain_snow` | For ground that the compiler blends from a picture, see [Ground](../reference/04-entity-keys.md#ground-from-a-picture) |
+| `common/clip_metal`, `common/clipweap_wood` and similar | Clip brushes that sound of metal or wood under the feet |
+
 Put a ramp of `common/clip` over stairs, and players and wheels glide instead of jolting. Details with many corners also
 play better behind a flat clip brush.

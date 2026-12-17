@@ -13,7 +13,7 @@
 
 // Dialogs the core uses. Each UI implements them, over its main window.
 
-EMessageBoxReturn ui_messageBox( const char* text, const char* title = "NetRadiant", EMessageBoxType type = EMessageBoxType::Info, int buttons = 0 );
+EMessageBoxReturn ui_messageBox( const char* text, const char* title = RADIANT_APP_NAME, EMessageBoxType type = EMessageBoxType::Info, int buttons = 0 );
 
 enum class ESaveChanges { save, discard, cancel };
 /// Asks whether to save changes before continuing (Save / Discard / Cancel).
@@ -39,6 +39,12 @@ void DoNewPatchDlg( EPatchPrefab prefab, int minrows, int mincols, int defrows, 
 void DoCapDlg();
 void DoPatchDeformDlg();
 void DoPatchThickenDlg();
+/// Asks for the settings of a new terrain in place of the selected brushes, or of the selected terrain. ImGui editor only.
+void DoNewTerrainDlg();
+void DoTerrainFromGroundDlg();
+void DoTerrainSettingsDlg();
+void DoTerrainImportDlg();
+void DoTerrainExportDlg();
 void DoSides( EBrushPrefab type );
 void DoAbout();
 void DoMapInfo();

@@ -455,7 +455,7 @@ bool OpenGLFont_dialog( const char* font, const int size, CopiedString &newfont,
 }
 
 void button_clicked_entry_browse_file( QLineEdit* entry ){
-	const char *filename = file_dialog( entry, true, "Choose File", entry->text().toLatin1().constData() );
+	const char *filename = file_dialog( entry, true, "Choose File", entry->text().toUtf8().constData() );
 
 	if ( filename != 0 ) {
 		entry->setText( filename );
@@ -464,7 +464,7 @@ void button_clicked_entry_browse_file( QLineEdit* entry ){
 
 void button_clicked_entry_browse_directory( QLineEdit* entry ){
 	const QString dir = dir_dialog( entry,
-		path_is_absolute( entry->text().toLatin1().constData() )
+		path_is_absolute( entry->text().toUtf8().constData() )
 		? entry->text()
 		: QString() );
 

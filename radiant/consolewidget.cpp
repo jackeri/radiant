@@ -65,7 +65,7 @@ public:
 //__attribute__((optimize("O0")))
 #endif
 	write( const char* buffer, std::size_t length ) override {
-		textBuffer->insertPlainText( QString::fromLatin1( buffer, length ) );
+		textBuffer->insertPlainText( QString::fromUtf8( buffer, length ) );
 		return length;
 	}
 };

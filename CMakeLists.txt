@@ -8,11 +8,16 @@ project(radiant-imgui LANGUAGES C CXX)
 #   cmake --build build
 # The runnable tree is build/install/ (editor, modules/, plugins/, data files).
 
-set(RADIANT_VERSION_NUMBER 1.6.0)
-set(RADIANT_VERSION ${RADIANT_VERSION_NUMBER}n)
-set(RADIANT_MAJOR_VERSION 6)
-set(RADIANT_MINOR_VERSION 0)
-set(Q3MAP_VERSION 2.5.17n)
+# The name of the editor, only here: windows, menus and messages, the macOS application, the folder of the settings.
+set(RADIANT_APP_NAME "Radiant")
+# After a change of the name: the names before it, the newest first, with commas between. The settings are copied from
+# the folder of the first one found.
+set(RADIANT_FORMER_APP_NAMES "")
+if(NOT RADIANT_APP_NAME MATCHES "^[A-Za-z0-9][A-Za-z0-9 _-]*$")
+	message(FATAL_ERROR "RADIANT_APP_NAME is also the name of files: only letters, digits, spaces, _ and -")
+endif()
+# The version: RADIANT_VERSION and RADIANT_VERSION_NUMBER, from the git tag
+include(cmake/git_version.cmake)
 set(RADIANT_ABOUTMSG "Custom build" CACHE STRING "Text shown in the About dialog")
 
 set(CMAKE_CXX_STANDARD 20)
@@ -91,17 +96,17 @@ endif()
 # ---- common compile settings ------------------------------------------------
 
 add_library(radiant_common INTERFACE)
-target_include_directories(radiant_common INTERFACE ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/libs)
+# version.h: a header and not a definition, as only the files that include it are compiled again after a commit
+configure_file(cmake/version.h.in ${CMAKE_BINARY_DIR}/generated/version.h @ONLY)
+target_include_directories(radiant_common INTERFACE ${CMAKE_BINARY_DIR}/generated ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/libs)
 target_compile_definitions(radiant_common INTERFACE
 	$<$<CONFIG:Debug>:_DEBUG>
 	$<$<NOT:$<CONFIG:Debug>>:NDEBUG>
 	$<$<BOOL:${RADIANT_QT}>:RADIANT_QT>
 	$<$<BOOL:${RADIANT_QT}>:QT_NO_KEYWORDS>
-	"RADIANT_VERSION=\"${RADIANT_VERSION}\""
-	"RADIANT_MAJOR_VERSION=\"${RADIANT_MAJOR_VERSION}\""
-	"RADIANT_MINOR_VERSION=\"${RADIANT_MINOR_VERSION}\""
+	"RADIANT_APP_NAME=\"${RADIANT_APP_NAME}\""
+	"RADIANT_FORMER_APP_NAMES=\"${RADIANT_FORMER_APP_NAMES}\""
 	"RADIANT_ABOUTMSG=\"${RADIANT_ABOUTMSG}\""
-	"Q3MAP_VERSION=\"${Q3MAP_VERSION}\""
 	"RADIANT_EXECUTABLE=\"${CMAKE_SYSTEM_PROCESSOR}\"")
 if(WIN32)
 	target_compile_definitions(radiant_common INTERFACE WIN32 _WIN32 _inline=inline)
@@ -177,7 +182,7 @@ set(RADIANTCORE_SOURCES
 	patch patchmanip patchmodule plugin pluginapi pluginmanager points preferencedictionary preferences qe3 qgl
 	recovery referencecache renderer renderstate trianglestore scenegraph select selection selection_mtor_clip selection_mtor_drag
 	selection_mtor_rotate selection_mtor_scale selection_mtor_skew selection_mtor_translate selection_mtor_uv
-	server sockets stacktrace startup surfaceinspector texmanip textures texwindow tools undo url view watchbsp winding
+	server sockets stacktrace startup surfaceinspector terrain terrainimport terrainmesh terrainpicture terrainroad terrainshaders terrainview texmanip textures texwindow tools undo url view watchbsp winding
 	windowobservers xmlstuff xywindow)
 list(TRANSFORM RADIANTCORE_SOURCES PREPEND radiant/)
 list(TRANSFORM RADIANTCORE_SOURCES APPEND .cpp)
@@ -210,15 +215,14 @@ if(glfw3_FOUND)
 	target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
 
 	add_executable(radiant-imgui radiant/imgui/appicon.cpp radiant/imgui/build.cpp radiant/imgui/commandlist.cpp radiant/imgui/commandpalette.cpp radiant/imgui/completion.cpp radiant/imgui/main.cpp radiant/imgui/entitybrowser.cpp radiant/imgui/entityfigures.cpp radiant/imgui/entityinspector.cpp radiant/imgui/entitylist.cpp radiant/imgui/entitymenu.cpp radiant/imgui/filedialog.cpp radiant/imgui/grouping.cpp radiant/imgui/layers.cpp radiant/imgui/mainwindow.cpp radiant/imgui/menus.cpp radiant/imgui/modelbrowser.cpp radiant/imgui/openfiles.cpp radiant/imgui/patchdialogs.cpp radiant/imgui/plugins.cpp radiant/imgui/preferences.cpp radiant/imgui/problemlist.cpp radiant/imgui/shadereditor.cpp
-		radiant/imgui/scenenodes.cpp radiant/imgui/search.cpp radiant/imgui/shapes.cpp radiant/imgui/shortcuts.cpp radiant/imgui/surfaceinspector.cpp radiant/imgui/sweep.cpp radiant/imgui/texteditor.cpp radiant/imgui/theme.cpp radiant/imgui/toolbar.cpp radiant/imgui/tooldialogs.cpp radiant/imgui/texturebrowser.cpp radiant/imgui/texturepictures.cpp radiant/imgui/texturequickbar.cpp radiant/imgui/texturereplace.cpp radiant/imgui/uihooks.cpp radiant/imgui/uveditor.cpp radiant/imgui/viewhints.cpp radiant/imgui/viewports.cpp)
+		radiant/imgui/scenenodes.cpp radiant/imgui/sculpt.cpp radiant/imgui/search.cpp radiant/imgui/shapes.cpp radiant/imgui/shortcuts.cpp radiant/imgui/startupmessage.cpp radiant/imgui/surfaceinspector.cpp radiant/imgui/sweep.cpp radiant/imgui/texteditor.cpp radiant/imgui/theme.cpp radiant/imgui/toolbar.cpp radiant/imgui/tooldialogs.cpp radiant/imgui/texturebrowser.cpp radiant/imgui/texturepictures.cpp radiant/imgui/texturequickbar.cpp radiant/imgui/texturereplace.cpp radiant/imgui/uihooks.cpp radiant/imgui/uveditor.cpp radiant/imgui/viewhints.cpp radiant/imgui/viewports.cpp)
 	target_include_directories(radiant-imgui PRIVATE ${CMAKE_SOURCE_DIR}/radiant)
 	target_link_libraries(radiant-imgui PRIVATE radiantcore imgui)
 	set(RADIANT_ICO ${CMAKE_SOURCE_DIR}/setup/data/tools/bitmaps/radiant.ico)
 	if(APPLE)
-		# build/install/Radiant.app: the executable, Info.plist and the icon; the data files stay next to
+		# build/install/${RADIANT_APP_NAME}.app: the executable, Info.plist and the icon; the data files stay next to
 		# the bundle (the editor's app path is the bundle's folder, see environment.cpp). The bundle's name
 		# is the one macOS shows (menu bar, Dock, Finder).
-		set(RADIANT_BUNDLE_EXECUTABLE Radiant)
 		set(RADIANT_ICNS ${CMAKE_BINARY_DIR}/radiant.icns)
 		add_custom_command(OUTPUT ${RADIANT_ICNS}
 			COMMAND ${CMAKE_COMMAND} -DICO=${RADIANT_ICO} -DICNS=${RADIANT_ICNS} -DWORK=${CMAKE_BINARY_DIR}/icns
@@ -233,20 +237,20 @@ if(glfw3_FOUND)
 			set(CMAKE_OSX_DEPLOYMENT_TARGET_OR_DEFAULT 11.0)
 		endif()
 		configure_file(${CMAKE_SOURCE_DIR}/setup/macos/Info.plist.in ${CMAKE_BINARY_DIR}/radiant-imgui.Info.plist @ONLY)
-		target_link_libraries(radiant-imgui PRIVATE objc) # openfiles.cpp: AppKit through the Objective-C runtime
+		target_link_libraries(radiant-imgui PRIVATE objc "-framework CoreFoundation") # startupmessage.cpp; openfiles.cpp: AppKit through the Objective-C runtime
 		set_target_properties(radiant-imgui PROPERTIES
-			OUTPUT_NAME ${RADIANT_BUNDLE_EXECUTABLE}
+			OUTPUT_NAME ${RADIANT_APP_NAME}
 			MACOSX_BUNDLE TRUE
 			MACOSX_BUNDLE_INFO_PLIST ${CMAKE_BINARY_DIR}/radiant-imgui.Info.plist)
 	elseif(WIN32)
-		# a Windows (GUI subsystem) program, without a console window, with the icon and the name "Radiant"
+		# a Windows (GUI subsystem) program, without a console window, with the icon and the name
 		# (radiant-imgui.exe: Radiant.exe would be the Qt editor's radiant.exe on a case-insensitive disk)
 		string(REPLACE "." "," RADIANT_VERSION_COMMAS "${RADIANT_VERSION_NUMBER},0")
 		configure_file(${CMAKE_SOURCE_DIR}/setup/windows/radiant-imgui.rc.in ${CMAKE_BINARY_DIR}/radiant-imgui.rc @ONLY)
 		target_sources(radiant-imgui PRIVATE ${CMAKE_BINARY_DIR}/radiant-imgui.rc)
 		set_target_properties(radiant-imgui PROPERTIES WIN32_EXECUTABLE TRUE)
 		if(MSVC) # keep main() as the entry point (MinGW's -mwindows does by itself)
-			target_link_options(radiant-imgui PRIVATE /ENTRY:mainCRTStartup)
+			target_link_options(radiant-imgui PRIVATE /ENTRY:mainCRTStartup /MANIFEST:NO) # it is in the .rc file
 		endif()
 	endif()
 else()
@@ -318,7 +322,7 @@ radiant_module(terrain_generator plugins
 
 radiant_module(etscript extensions
 	SOURCES contrib/etscript/etscript.cpp contrib/etscript/mapscript.cpp contrib/etscript/modeltags.cpp
-		contrib/etscript/splinepath.cpp contrib/etscript/startpositions.cpp contrib/etscript/startview.cpp
+		contrib/etscript/spawncheck.cpp contrib/etscript/splinepath.cpp contrib/etscript/startpositions.cpp contrib/etscript/startview.cpp
 	LINK PkgConfig::GLIB)
 
 # ---- runtime data -----------------------------------------------------------
@@ -354,15 +358,14 @@ add_custom_target(radiant_data ALL
 	${q3map2_copy}
 	WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
 	VERBATIM)
-# macOS: a self-contained Radiant.app (data files, modules, plugins and Homebrew libraries inside) in
+# macOS: a self-contained application (data files, modules, plugins and Homebrew libraries inside) in
 # build/package/, made from build/install/ by setup/macos/package.cmake: cmake --build build --target package-macos
 if(APPLE AND TARGET radiant-imgui)
 	get_property(radiant_modules GLOBAL PROPERTY RADIANT_MODULES)
 	add_custom_target(package-macos
-		COMMAND ${CMAKE_COMMAND} -DINSTALL=${RADIANT_OUT} -DOUT=${CMAKE_BINARY_DIR}/package -P ${CMAKE_SOURCE_DIR}/setup/macos/package.cmake
-		COMMENT "Making build/package/Radiant.app"
+		COMMAND ${CMAKE_COMMAND} -DNAME=${RADIANT_APP_NAME} -DINSTALL=${RADIANT_OUT} -DOUT=${CMAKE_BINARY_DIR}/package -P ${CMAKE_SOURCE_DIR}/setup/macos/package.cmake
+		COMMENT "Making build/package/${RADIANT_APP_NAME}.app"
 		VERBATIM)
 	add_dependencies(package-macos radiant-imgui radiant_data ${radiant_modules})
 endif()
-file(WRITE ${RADIANT_OUT}/RADIANT_MAJOR "${RADIANT_MAJOR_VERSION}\n")
-file(WRITE ${RADIANT_OUT}/RADIANT_MINOR "${RADIANT_MINOR_VERSION}\n")
+file(WRITE ${RADIANT_OUT}/RADIANT_VERSION "${RADIANT_VERSION_NUMBER}\n") # the editor compares it with its own

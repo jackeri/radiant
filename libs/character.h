@@ -29,6 +29,14 @@ inline bool char_is_ascii( char c ){
 	return ( c & 0x80 ) == 0;
 }
 
+/// \brief Converts the ASCII letters only: other bytes are parts of UTF-8 characters, which std::tolower could change.
+inline char char_to_lowercase( char c ){
+	return 'A' <= c && c <= 'Z' ? c - 'A' + 'a' : c;
+}
+inline char char_to_uppercase( char c ){
+	return 'a' <= c && c <= 'z' ? c - 'a' + 'A' : c;
+}
+
 /// \brief Returns true if \p string consists entirely of ASCII characters.
 inline bool string_is_ascii( const char* string ){
 	while ( *string != '\0' )

@@ -58,10 +58,10 @@ void Sys_LogFile( bool enable ){
 			time_t localtime;
 			time( &localtime );
 			globalOutputStream() << "Today is: " << ctime( &localtime )
-			                     << "This is NetRadiant '" RADIANT_VERSION "' compiled " __DATE__ "\n" RADIANT_ABOUTMSG "\n";
+			                     << "This is " RADIANT_APP_NAME " '" RADIANT_VERSION "' compiled " __DATE__ "\n" RADIANT_ABOUTMSG "\n";
 		}
 		else{
-			ui_messageBox( "Failed to create log file, check write permissions in Radiant directory.\n",
+			ui_messageBox( "Failed to create log file, check write permissions in the folder of the settings.\n",
 			                "Console logging", EMessageBoxType::Error );
 		}
 	}

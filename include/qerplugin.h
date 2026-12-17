@@ -29,6 +29,9 @@
 #include "generic/vector.h"
 #include "iuiform.h"
 
+#include <functional>
+#include <string>
+
 
 // ========================================
 // GTK+ helper functions
@@ -56,7 +59,7 @@ enum EMessageBoxReturn
 
 // simple Message Box, see above for the 'type' flags
 //! \p buttons is combination of \enum EMessageBoxReturn flags or 0 for buttons, respecting \enum class EMessageBoxType
-typedef EMessageBoxReturn ( *PFN_QERAPP_MESSAGEBOX )( void *parent, const char* text, const char* caption /* = "NetRadiant"*/, EMessageBoxType type /* = Info*/, int buttons /* = 0*/ );
+typedef EMessageBoxReturn ( *PFN_QERAPP_MESSAGEBOX )( void *parent, const char* text, const char* caption /* = RADIANT_APP_NAME*/, EMessageBoxType type /* = Info*/, int buttons /* = 0*/ );
 
 // file and directory selection functions return null if the user hits cancel
 // - 'title' is the dialog title (can be null)
@@ -78,7 +81,21 @@ typedef bool ( *PFN_QERAPP_COLORDIALOG )( void *parent, Vector3& color,
 namespace scene
 {
 class Node;
+class Instance;
 }
+
+/// A kind of mistake that a plugin looks for in the map. The Problems window lists what it finds.
+class MapCheck
+{
+public:
+	typedef std::function<void( scene::Instance& object, const std::string& text )> Add;
+
+	virtual ~MapCheck() = default;
+	virtual const char* title() const = 0; ///< also its name in the preferences
+	virtual const char* help() const = 0;
+	/// Called after changes, with a map open. \p add a problem with the entity or primitive that a click selects.
+	virtual void find( const Add& add ) = 0;
+};
 
 class ModuleObserver;
 
@@ -160,6 +177,10 @@ struct _QERFuncTable_1
 	/// a file may have been edited there.
 	SignalHandlerId ( *editorActivated_connect )( const SignalHandler& handler );
 	void ( *editorActivated_disconnect )( SignalHandlerId id );
+
+	/// null in an editor without the Problems window (Qt)
+	void ( *mapCheck_add )( MapCheck& check ) = nullptr;
+	void ( *mapCheck_remove )( MapCheck& check ) = nullptr;
 };
 
 #include "modulesystem.h"

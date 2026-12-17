@@ -672,7 +672,7 @@ In `docs/`, for ET: Legacy and the ImGui editor: Markdown, made into HTML by the
 with its finished map. Own text and pictures: the sites below are sources of subjects and are credited, not copied.
 Game facts are checked against ET: Legacy's source, editor facts against this one.
 
-Done: the editor manual, the command reference, and 1, the basic tutorials 1 to 8. The maps were built in the editor by
+Done: the editor manual, the command reference, and 1, the basic tutorials 1 to 9. The maps were built in the editor by
 the steps of the text, compiled without a leak and loaded in the dedicated server. `maps/08-leaks.map` leaks on purpose.
 Also 2, the mapping guide (`docs/guide/`). Its numbers and light pictures come from compiled test maps, its script example
 ran in the dedicated server. Its two maps were written by a script, not drawn in the editor.
@@ -691,6 +691,20 @@ Legacy's renderer, q3map2 and the shader editor know, and every option q3map2 li
 keywords or options has to be entered there. Most of its pictures are from the docs of the Rust port of q3map2.
 In a table, a row that begins with `code` can be linked by its first word in small letters (`#q3map_sun`): the shader
 editors' links use this.
+Also 8, what the original Level Designers Reference has and these pages lacked: weather and grass
+(`docs/advanced/06-weather.md`), constructions in stages, campaign files, signs on the command map, the news, test commands,
+a list of all script commands and a glossary. A script compared the list with the table in ET: Legacy's `g_script.c`.
+`stages` ran in the dedicated server, which broke its wall step by step with `kill`; building it needs a player. A campaign
+file was started there too. Rain, signs and news have not been looked at in the game.
+Then the reference was read once more from beginning to end and compared item by item with these pages and ET: Legacy's source.
+That corrected three statements (the voice list, **ALLIED_ONLY**, `r_showtris`) and added the rest, with a page on the less
+common entities. Left out on purpose: what the game no longer does (`objflags`, `misc_constructiblemarker`) and repairing a
+tracemap in a paint program. Its sample maps were compared by subject only.
+The new script examples (storm, two things to carry) ran in the dedicated server; the rest of the additions comes from the source.
+
+The reference itself is by Splash Damage, all rights reserved, so it is not in this repository. The ET game pack contains
+edition 1.00: `install-gamepack.sh` copies it and lets **Help > ET Level Designers Reference** open it, as its web site is
+gone. Edition 1.10 is used instead if someone puts its folder `LDR-1.10-offline` into `games/ETPack/docs`.
 
 Sources of subjects for 2 to 5: https://etjump.com/tutorials/ (site source: BSD 3-clause),
 http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.simonoc.com/pages/articles.html
@@ -698,8 +712,8 @@ http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.si
 
 ## Current task: terrain tool
 
-Agreed on 2026-12-17: ground that is not flat is made and painted in the editor, outside and inside buildings. Not started;
-the open questions below come first.
+Agreed on 2026-12-17: ground that is not flat is made and painted in the editor, outside and inside buildings. Work is on
+the branch `imgui-terrain`. Steps 1 to 8 are done (2026-12-17).
 
 What was looked at: the terrain of Fueldump, Goldrush and Oasis is a grid of triangles, mostly 256 units (Fueldump) or 128
 units wide. A picture (`_indexmap`) gives each point a texture, and the compiler makes the shader names from it: `name_0` where
@@ -726,34 +740,87 @@ Limits of the compiler (`GetIndexedShader` in q3map2's `surface.cpp`), to plan a
 
 Steps, each usable by itself:
 
-1. The object: make one from a selected brush (size and place), grid size, brushes made from it, saved and loaded again, undo,
-   move, copy, delete.
-2. Sculpting in the 3D view with a round brush: raise, lower, smooth, flatten, ramp, noise; radius and strength.
-3. Painting: a set of textures, the shaders and the picture written for the compiler, rules for a first pass (slope, height),
-   then by hand. Shown blended in the 3D view.
-4. Roads: a curve that flattens the ground along it and paints the road.
-5. Fewer brushes: large triangles where it is flat, small ones at slopes and roads, without cracks between the sizes.
-6. Pictures of heights: import and export (EasyGen, Gaea, World Machine, real elevation data).
-7. Existing terrain: a menu item, such as "Make Terrain from Selection", finds the grid and the heights in the selected
-   brushes, and the paint in the picture and the shaders that the `func_group` names. What does not fit is listed and
-   left as it is, and nothing is replaced before the user has seen that. Goldrush's terrain is the test: of its 2005 brushes
-   1999 have a triangle on top, and 1278 of 1289 points are on one grid of 128 units; 25 points have two heights (steps).
-   Its picture is `games/ETPack/goldrush.pcx`. Compiled maps have no source to read; a decompiled one is worth a try.
-8. Manual, a tutorial with an example map, and tests in the game: collision, light, number of brushes.
+1. The object (done): `radiant/terrain.*`, Brush > Terrain > Make Terrain, Terrain Settings. Made of the selected brushes:
+   place, size and texture; squares, thickness, floor or ceiling; saved and loaded, undo, move, copy, linked copies.
+   Not done: the caulk floor.
+2. Sculpting (done): `radiant/imgui/sculpt.*`, Brush > Terrain > Sculpt Terrain. A round brush in the 3D view: raise, lower,
+   smooth, flatten, ramp, noise, holes; radius and strength. Only the brushes that change are made again (`TerrainEdit`):
+   19 ms a frame with a radius of 1400 units on 8192 brushes. Not done: sculpting in the 2D views.
+   For this, requests for a frame now post one event instead of one for each changed object (`wakeUp` in `main.cpp`): macOS
+   took seconds for thousands of them.
+3. Painting (done): the tool Paint in the Sculpt window; up to 16 textures, each with a scale; by hand or by slope and height.
+   `terrainshaders.cpp` writes the picture and the shaders when the map is saved, named after the map, so that two
+   versions of a map do not share them. `terrainview.cpp` draws the paint in the camera by the rule of the compiler, over
+   brushes with `common/terrain`. Checked against a compiled `.bsp`: shaders, alpha and texture coordinates of all corners.
+   The compiler shows only two textures in a triangle: `TerrainData::removeTriples` changes single points after each
+   stroke. One triangle is left wherever three regions meet, which no change of single points can avoid (Sperner's lemma);
+   a button makes a band of one texture between the others.
+   Steps and landmines (done): each texture has them, by default as its own shader has them; they are written as
+   `surfaceparm` in the painted shaders. The compiler puts those on the sides of the brushes in the `.bsp` too, as in the
+   game's Goldrush, Fueldump and Battery, so the game goes by them and not by `common/terrain`. Not tried in the game.
+   The words are not in the code: the `.game` file lists them, `terrain_steps="grasssteps ..."` and
+   `terrain_flags="landmine"`, and the window shows a box for what is listed. `install-gamepack.sh` adds them to
+   `et.game`. Not done: a region that cuts a painted terrain
+   compiles with the paint at the wrong place (the picture is stretched over the brushes that are left).
+4. Roads (done): the tool Road in the Sculpt window. `terrainroad.cpp` has the curve (centripetal Catmull-Rom; the heights
+   apart, monotone, so that the road has no humps between its points) and brings the ground to it. The points are only in
+   the window, not in the file: the terrain keeps no more than heights and paint. The ground before the road is kept until
+   something else changes it, so that a road can be made again otherwise.
+5. Fewer brushes (done): `terrainmesh.cpp` joins two right triangles to a larger one, again and again, where all points
+   between stay within `TerrainData::join` units of it, have one texture and no hole begins. The neighbour on the long side
+   must do the same, so there are no cracks. The largest have short sides of 1024 units at most. It is done at every step
+   of a stroke: about 2 ms on 64 x 64 squares. Flat ground of that size has 128 brushes instead of 8192. The setting is in
+   the file (version 4; older terrain has it off), the heights that were sculpted are kept as they are. Squares divided the
+   other way than usual are never joined. Not done: joining where two textures fade evenly.
+6. Pictures of heights (done): `terrainpicture.cpp`, Brush > Terrain > Import and Export Height Picture. Reads PNG, TGA, BMP,
+   JPEG, PGM (stb_image, 8 or 16 bits) and square 16 bit RAW; writes PNG with 16 bits, with the heights of black and white
+   in a text chunk, so that the same ground comes back exactly. North is at the top. Larger pictures are averaged. Not done:
+   TIFF, EXR and GeoTIFF (they need a library), a preview, turning the picture, pictures of paint.
+7. Existing terrain (done): `terrainimport.cpp`, Brush > Terrain > Make Terrain from Ground. Finds the grid, the heights and
+   the diagonals in the surfaces of the selected brushes, and the paint in the picture and the shaders that the `func_group`
+   names, also by the old keys `alphamap`, `layers` and `shader`. The picture is read as q3map2 does it: stretched over the
+   bounds, so Goldrush's 58 x 43 pixels for 58 x 45 points give the paint that the game has. What does not fit is listed and
+   left. Of Goldrush's 2005 brushes 1918 fit; 87 are at steps, beside the grid or half squares. Checked by compiling both
+   maps and comparing 7956 places: the same heights within half a unit, textures and blending. Brushes that stay in a painted
+   `func_group` get one texture each, as the picture is no longer theirs. Not kept: more stages of the shaders
+   (`textures/detail_sd/sanddetail` on Goldrush). Compiled maps have no source to read; a decompiled one is worth a try.
+   The Rust port of q3map2 reads `.pcx` pictures since 2026-12-17, with the same result as the original compiler.
+8. Textures by slope (done): the choice "By slope" beside "Paint by hand", for each terrain (`TerrainSlope`, file format 5).
+   The compiler still gets `_indexmap`, with the same index everywhere, so the brushes keep `textures/common/terrain` and the
+   only shader, `name_0`, has both textures and `q3map_alphaMod dotProduct2scale ( 0 0 1 min max )`. The compiler averages the
+   normals at each point before that (`SmoothMetaTriangles`, by the 179 degrees of `q3map_terrain`, also without `-meta`);
+   the camera does the same. Checked in the .bsp of both compilers: the alpha of all corners is within 1 of 255 of a
+   calculation from the brushes; a floor, a ceiling, joined triangles, and a painted terrain above one by slope. One shader
+   means one kind of steps for the whole terrain.
+9. Manual (done) and a tutorial with an example map (done): `docs/tutorials/09-terrain.md`. Its map was made in the editor by
+   the steps of the text (the player start and the two lamps were written into the file): painted ground with a road,
+   rocks by slope, a dirt cellar under a house. 1212 brushes, 43 surfaces, no leak, loaded by the dedicated server.
+   Open: tests in the game: collision, light, steps, landmines, the fading by slope.
 
 Later, if wanted: a model instead of brushes.
 
-Open questions:
+Decided:
 
-- Where heights and paint are kept. Proposed: a file beside the map. Keys of the `func_group` would give undo, copying and
-  autosave for free, but a value can have at most 1023 characters for the compiler, so they would have to be split.
-- What happens when somebody edits the brushes by hand, here or in another editor: proposed is a warning before they are made
-  again.
-- In the core or as a plugin. It needs the mouse in the 3D view and its own drawing, which plugins can only do in part.
+- The heights are in `<name>.map.terrain`, beside each map file that is written (also backups, autosaves, recovery copies).
+  The group's key `_terrain` has a hash of its data, which is never changed, only replaced: so undo and copies need no
+  code of their own. `_terrain_origin` is only for finding the place again when brushes were changed.
+- Brushes changed by hand, or a terrain turned or scaled, are noticed by comparing them with what the data gives; the
+  editor asks before it makes them again.
+- It is part of the editor, not a plugin. The Qt editor keeps the files but has no menu for it.
+- A terrain is a group (`groups.h`), so selecting, moving and copying it as a whole came for free.
 
 ## Future tasks
 
 Ideas with a plan, not started. Each needs the user's go-ahead first.
+
+### Roads that stay editable
+
+Wished by the user on 2026-12-17, after trying roads ("feels right"). Now the points of a road are only in the Sculpt
+window, and gone when the map is closed. To keep them, the `.map.terrain` file would hold for each road its points,
+raises, width, sides and texture. The hard part is the ground: to make a road again, the ground without it is needed.
+Either the file keeps the heights and the paint from before the roads too, and sculpting changes those, with the roads
+made on top each time; or it keeps for each road what it replaced, which is wrong once the ground there was sculpted. The
+first is cleaner. Roads would then be listed in the window, to choose, change and delete.
 
 ### Windows and Linux
 
@@ -867,7 +934,7 @@ Compile results need a compiler with `-connect`; the Rust q3map2 port had none w
 
 Fetch a gamepack (`PACKFILTER=ETPack BATCH=1 sh download-gamepacks.sh`); the build installs packs from
 `games/` into `build/install/gamepacks/`. The game directory is asked on first start, or set
-`EnginePath` in `~/.netradiant/1.6.0/et.game/local.pref`.
+`EnginePath` in `et.game/local.pref` in the settings folder (see `COMPILING`).
 The build installs only the editor's part of a pack. ETPack's textures (caulk, clip...), shaders and models are found
 with `games/ETPack/` as an Extra Resource Path (Preferences > Game > Paths).
 
@@ -880,6 +947,26 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
 
 ## Deviations from upstream
 
+- Settings folder (`radiant/environment.cpp`, both editors): the place the system has for settings, under the editor's
+  own name and without a version number: `~/Library/Application Support/Radiant/`, `%APPDATA%\Radiant\`,
+  `$XDG_CONFIG_HOME/radiant/`. Upstream: `~/.netradiant/1.6.0/` and `%APPDATA%\NetRadiantSettings\1.6.0\`, where the two
+  programs overwrote each other's settings and a new version number started without any. The first start (no `radiant.log`
+  in the new folder) copies the former settings and leaves them as they are. Logs and temporary files stay in the same
+  folder. Portable: `settings/`, which had a `1.6.0/` in it.
+- Paths are UTF-8 on every platform and can have any letters (both editors); upstream refused to start when the settings
+  or the editor were in a folder with one outside ASCII. Windows: the manifest of radiant-imgui.exe
+  (`setup/windows/radiant-imgui.manifest`) makes UTF-8 the code page of the program, so `fopen`, `getenv` and the `...A`
+  functions need no changes. Windows before version 1903 ignores it, and the Qt editor has no manifest: there such a path
+  is still refused. Only ASCII letters change case in `string_to_lowercase`, `LowerCase` and the hashes. The bundled font
+  has no Chinese, Japanese or Korean letters: such names work, but show as question marks.
+- The name is in one place, `RADIANT_APP_NAME` in `CMakeLists.txt` (see `COMPILING`). The first line of the generated
+  terrain shaders and the text key in height pictures stay as they are: files are recognised by them.
+- The version is of the editor itself and comes from the git tag, `v<year>.<month>.<patch>` (`COMPILING`); upstream's is
+  1.6.0. The folders with 1.6.0 in `environment.cpp` are the former ones, from which the settings are copied.
+- ImGui editor: messages before its window exists (data files of another version, a path that cannot be used) are shown by
+  the system (`radiant/imgui/startupmessage.cpp`; on Linux on stderr only). They crashed the editor.
+- First start with ET: the engine path is the folder of ET:Legacy on every platform, if it is found where its packages
+  put it.
 - Crash recovery (`radiant/recovery.cpp`, both editors): each running editor has a locked record in
   `<settings>/<game>/recovery/`, removed when it closes, which names its map and the newest copy of its unsaved
   changes: the last autosave or snapshot, or the copy the crash handler writes next to the record. The next
@@ -932,6 +1019,10 @@ Files using Qt classes: ~115 in `radiant/` and `libs/gtkutil/` (now `libs/qtutil
   - `install-gamepack.sh` adds `extensions="etscript"` to the installed `et.game`; ETPack itself is not changed.
   - Compared with `etlded` on goldrush: within 1 unit, but 4 for `tag_wfront` of the truck, where the server's `.tag`
     file differs from the model that players see.
+- Checks by plugins (Problems window, not in Qt): a plugin registers a `MapCheck` through `mapCheck_add` (`include/qerplugin.h`,
+  null in the Qt editor); each is one kind in the window and can be switched off. `etscript` uses it for the spawns of the teams
+  (`spawncheck.cpp`): no `team_WOLF_objective`, a team without points, or with none active at the start. Points that a `spawn`
+  event switches with `alertentity` count as active. The rules are from ET: Legacy's source, not tried in the game.
 - Skins of models (both editors): the key `skin` of `misc_gamemodel` is read as in ET, a `.skin` file with one
   `surface,shader` per line (`plugins/entity/skincache.cpp`). Upstream knew only Doom 3 skins there and showed such models
   without textures. Not for `misc_model`: q3map2 does not read the path of a skin file from that key.

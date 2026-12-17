@@ -41,6 +41,8 @@ public:
 	}
 	/// \returns what happens to the entities with the "scriptname" \p name, or null
 	const Block* find( const std::string& name ) const;
+	/// \returns true if a "spawn" event uses the entities with the "targetname" \p name by alertentity
+	bool usesAtStart( const std::string& name ) const;
 	static const Event* findEvent( const Block& block, std::string_view name, std::string_view parameters );
 private:
 	std::map<std::string, Block> m_blocks; ///< by name in lower case

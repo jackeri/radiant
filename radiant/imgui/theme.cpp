@@ -21,7 +21,7 @@ namespace
 
 /// the preference's values. 0 was Dark, the default before: profiles that kept it get the new default.
 enum Theme { Radiant, Light, Classic, Dark, Count };
-const char* const c_names[Count] = { "Radiant", "Light", "Classic", "Dark" };
+const char* const c_names[Count] = { RADIANT_APP_NAME, "Light", "Classic", "Dark" };
 
 int g_theme = Radiant;
 

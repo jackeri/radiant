@@ -76,7 +76,7 @@ bool DoLoadPortalFileDialog(){
 			vbox->addWidget( line = new QLineEdit );
 			auto *button = line->addAction( QApplication::style()->standardIcon( QStyle::SP_DialogOpenButton ), QLineEdit::ActionPosition::TrailingPosition );
 			QObject::connect( button, &QAction::triggered, [line](){
-				if ( const char* filename = GlobalRadiant().m_pfnFileDialog( g_pRadiantWnd, true, "Locate portal (.prt) file", line->text().toLatin1().constData(), "*.prt", true, false, false ) )
+				if ( const char* filename = GlobalRadiant().m_pfnFileDialog( g_pRadiantWnd, true, "Locate portal (.prt) file", line->text().toUtf8().constData(), "*.prt", true, false, false ) )
 					line->setText( filename );
 			} );
 		}
@@ -100,7 +100,7 @@ bool DoLoadPortalFileDialog(){
 	check2d->setChecked( portals.show_2d );
 
 	if ( dialog.exec() ) {
-		portals.fn = line->text().toLatin1().constData();
+		portals.fn = line->text().toUtf8().constData();
 
 		portals.Purge();
 

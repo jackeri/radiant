@@ -10,6 +10,7 @@
 
 #include "ui.h"
 #include "viewhints.h"
+#include "sculpt.h"
 #include "shapes.h"
 #include "grouping.h"
 #include "selection.h"
@@ -71,6 +72,20 @@ void flyHints( Hints& hints ){
 	if ( !keys.empty() )
 		hints.push_back( { keys, "move" } );
 	hints.push_back( { "Right-click", "stop flying" } );
+}
+
+void sculptHints( Hints& hints ){
+	if ( Sculpt_busy() )
+		return;
+	const SculptHints text = Sculpt_hints();
+	const std::string ctrl = c_ctrl;
+	hints.push_back( { "Drag", text.drag } );
+	if ( text.control != nullptr )
+		hints.push_back( { ctrl + "+drag", text.control } );
+	if ( text.shift != nullptr )
+		hints.push_back( { "Shift+drag", text.shift } );
+	hints.push_back( { ctrl + "+scroll", text.scroll } );
+	hints.push_back( { "Right-click", "fly" } );
 }
 
 /// the left button is held, pressed without modifiers
@@ -254,6 +269,8 @@ void ViewHints_draw( ImDrawList& drawList, const ImVec2& min, const ImVec2& max,
 	Hints hints;
 	if ( state.flying )
 		flyHints( hints );
+	else if ( state.camera && Sculpt_active() )
+		sculptHints( hints );
 	else if ( state.dragging )
 		dragHints( hints, state );
 	else if ( !state.otherButton )

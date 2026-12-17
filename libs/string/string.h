@@ -29,6 +29,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "character.h"
 #include "memory/allocator.h"
 #include "generic/arrayrange.h"
 
@@ -146,8 +147,8 @@ inline bool string_greater_nocase( const char* string, const char* other ){
 inline int string_compare_nocase_upper( const char* a, const char* b ){
 	for (;; )
 	{
-		const int c1 = std::toupper( *a++ );
-		const int c2 = std::toupper( *b++ );
+		const int c1 = char_to_uppercase( *a++ );
+		const int c2 = char_to_uppercase( *b++ );
 
 		if ( c1 < c2 )
 			return -1; // a < b
@@ -270,7 +271,7 @@ inline void string_swap( char_const_pointer& string, char_const_pointer& other )
 inline char* string_to_lowercase( char* string ){
 	for ( char* p = string; *p != '\0'; ++p )
 	{
-		*p = (char)std::tolower( *p );
+		*p = char_to_lowercase( *p );
 	}
 	return string;
 }
@@ -280,7 +281,7 @@ inline char* string_to_lowercase( char* string ){
 inline char* string_to_uppercase( char* string ){
 	for ( char* p = string; *p != '\0'; ++p )
 	{
-		*p = (char)std::toupper( *p );
+		*p = char_to_uppercase( *p );
 	}
 	return string;
 }

@@ -14,6 +14,7 @@ Do them in order: most continue the map of the one before. Each one comes with i
 6. [Outdoors](tutorials/06-outdoors.md): sky, sun, sand dunes and invisible walls
 7. [Organising a map](tutorials/07-organising.md): layers, groups, linked copies and filters
 8. [Finding a leak](tutorials/08-leaks.md): make one, find it, close it
+9. [Terrain](tutorials/09-terrain.md): hills, a painted road, rocks by slope, a cellar with a floor of dirt
 
 ## Game elements
 
@@ -24,10 +25,10 @@ are small complete maps. Page 8 packs one for others.
 2. [Ladders and water](game/02-ladder-water.md)
 3. [Models and sounds](game/03-models-sounds.md): trees, barrels, barbed wire, sounds of the surroundings
 4. [Teams](game/04-teams.md): spawns, doors for one team, cabinets, a machine gun
-5. [Constructions](game/05-constructions.md): a ramp, a machine gun nest, a command post
+5. [Constructions](game/05-constructions.md): a ramp, a machine gun nest, a command post, a wall in stages
 6. [A small objective map](game/06-objective-map.md): flag, gate, documents, the end, limbo menu, voices
 7. [A tank](game/07-tank.md): repair it, escort it, stop it with a barrier
-8. [Release a map](game/08-release.md): command map, tracemap, loading picture, the finished `.pk3`
+8. [Release a map](game/08-release.md): command map, tracemap, loading picture, campaign, the finished `.pk3`
 
 ## Advanced techniques
 
@@ -38,6 +39,7 @@ Each page has an example map with everything it needs.
 3. [Fog](advanced/03-fog.md): over the whole map, in a pit, and painted on the walls
 4. [Several skies](advanced/04-skies.md): day and night in one map
 5. [Letters from Blender](advanced/05-letters.md): a name on a wall
+6. [Rain, snow and grass](advanced/06-weather.md): weather that stops under a roof, a meadow with tufts
 
 ## Mapping guide
 
@@ -78,6 +80,9 @@ What to know about maps for this game, whichever editor you use.
 - [Compiler tools](reference/06-compiler-tools.md): pack, convert, change finished maps
 - [Mouse controls](reference/07-mouse.md)
 - [What changed since GtkRadiant](reference/08-differences.md)
+- [Script commands](reference/09-script-commands.md): every event and action of a map script
+- [Entities](reference/11-entities.md): the less common ones, what each is for
+- [Glossary](reference/10-glossary.md): the words of mapping in one line each
 
 ## Tutorials on other sites
 

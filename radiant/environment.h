@@ -22,7 +22,10 @@
 #pragma once
 
 void environment_init( int argc, char* argv[] );
+/// the folder of the settings
 const char* environment_get_home_path();
+/// tells the log if the settings were copied from a former folder in this run
+void environment_log_settings_copy();
 const char* environment_get_app_path();
 const char* environment_get_app_filepath();
 

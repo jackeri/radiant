@@ -186,7 +186,7 @@ A name that ends in `:q3map` is for the compiler only. `textures/mymap/floor:q3m
 
 | Word | What it does |
 |---|---|
-| `q3map_foliage <model> <scale> <units> <chance> <turn>` | Grass on the surface, one try every `<units>`, kept by `<chance>` from 0 to 1. It grows where alpha is high, or low if `<turn>` is 1. The game fades it with `distanceCull`. |
+| `q3map_foliage <model> <scale> <units> <chance> <alpha>` | Grass on the surface, one try every `<units>`, kept by `<chance>` from 0 to 1. `<alpha>` 0: where alpha is high, 1: where it is low, 2: everywhere. The game fades it with `distanceCull`. See [Grass](../advanced/06-weather.md#grass) |
 | `q3map_surfaceModel <model> <units> <chance> <small> <large> <from> <to> <lean>` | Models scattered over the surface, between two sizes and two angles. `<lean>` 1 tilts them with the ground. They are part of the map, with their own light. |
 
 ## Ground from a picture

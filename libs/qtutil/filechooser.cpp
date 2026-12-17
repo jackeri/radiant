@@ -148,8 +148,8 @@ const char* file_dialog( QWidget* parent, bool open, const char* title, const ch
 	// only existing file path may be chosen for open; overwriting is prompted on save
 	QString selectedFilter;
 	g_file_dialog_file = open
-		? QFileDialog::getOpenFileName( parent, title, path, filter, &selectedFilter ).toLatin1()
-		: QFileDialog::getSaveFileName( parent, title, path, filter, &selectedFilter ).toLatin1();
+		? QFileDialog::getOpenFileName( parent, title, path, filter, &selectedFilter ).toUtf8()
+		: QFileDialog::getSaveFileName( parent, title, path, filter, &selectedFilter ).toUtf8();
 
 	/* validate extension: it is possible to pick existing file, not respecting the filter...
 	   some dialog implementations may return file name w/o autoappended extension too */

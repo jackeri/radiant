@@ -53,6 +53,7 @@
 #include "viewinput.h"
 #include "mainloop.h"
 #include "renderstate.h"
+#include "terrain.h"
 
 #include "timer.h"
 
@@ -980,6 +981,7 @@ public:
 		m_state_select1 = GlobalShaderCache().capture( "$CAM_HIGHLIGHT" );
 	}
 	static void releaseStates(){
+		Terrain_releaseStates();
 		GlobalShaderCache().release( "$CAM_HIGHLIGHT" );
 		GlobalShaderCache().release( "$CAM_OVERLAY" );
 		GlobalShaderCache().release( "$CAM_WIRE" );
@@ -2082,12 +2084,15 @@ void CamWnd::Cam_Draw(){
 		if ( Groups_getOpen() != nullptr ) {
 			GroupIndex groups;
 			Scene_RenderLocked( renderer, m_view, groups );
+			Terrain_render( renderer, &groups, true );
 			renderer.render( m_Camera.modelview, m_Camera.projection );
 			Groups_drawDim( clearColour );
 			Scene_RenderUnlocked( renderer, m_view, groups );
+			Terrain_render( renderer, &groups, false );
 		}
 		else {
 			Scene_Render( renderer, m_view );
+			Terrain_render( renderer );
 		}
 
 		if( g_camwindow_globals_private.m_bShowWorkzone && GlobalSelectionSystem().countSelected() != 0 && GlobalSelectionSystem().ManipulatorMode() != SelectionSystem::eUV ){

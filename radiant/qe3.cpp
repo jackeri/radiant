@@ -45,6 +45,7 @@
 #include "stream/stringstream.h"
 #include "os/path.h"
 #include "scenelib.h"
+#include "mapfile.h"
 
 #include "error.h"
 #include "map.h"
@@ -57,6 +58,7 @@
 #include "preferences.h"
 #include "watchbsp.h"
 #include "autosave.h"
+#include "terrain.h"
 
 QEGlobals_t g_qeglobals;
 
@@ -212,6 +214,8 @@ void RunBatch( const std::vector<CopiedString>& commands ){
 		if ( !batchFile.failed() ) {
 #if defined ( POSIX )
 			batchFile << "#!/bin/sh \n\n";
+#else
+			batchFile << "@chcp 65001 > nul\n"; // the paths are UTF-8
 #endif
 			BatchCommandListener listener( batchFile, g_WatchBSP0_DumpLog? junkpath.c_str() : nullptr );
 			for( const auto& command : commands )
@@ -226,12 +230,21 @@ void RunBatch( const std::vector<CopiedString>& commands ){
 		globalOutputStream() << "Writing the compile script to " << SingleQuoted( batpath ) << '\n';
 		if( g_WatchBSP0_DumpLog )
 			globalOutputStream() << "The build output will be saved in " << SingleQuoted( junkpath ) << '\n';
+#if defined( POSIX ) // a command for the shell: the path can have spaces
+		Q_Exec( StringStream( Quoted( batpath ) ), nullptr, nullptr, true, false );
+#else
 		Q_Exec( batpath, nullptr, nullptr, true, false );
+#endif
 	}
 }
 
 
 void RunBSP( size_t buildIdx ){
+	// also when the map needs no saving: it may come from elsewhere, without the files for its painted terrain
+	if ( !Map_Unnamed( g_map ) && Terrain_writeShaders( Map_Name( g_map ) ) )
+		if ( MapFile* file = Node_getMapFile( GlobalSceneGraph().root() ) )
+			file->setUnsaved(); // the entities name other files now: the compiler has to read that
+
 	if( !g_region_active )
 		SaveMap();
 

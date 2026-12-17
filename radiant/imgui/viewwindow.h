@@ -34,6 +34,7 @@ struct ViewCallbacks
 	std::function<void()> cornerButtonClicked;
 	std::function<const class View&()> view;                        ///< entities can be dropped (entitybrowser.cpp)
 	std::function<Vector3( float, float, const AABB& )> dropOrigin; ///< origin of an entity with these bounds dropped at the pixel
+	std::function<void( struct ImDrawList&, bool )> drawCursor; ///< over the picture; true: the pointer is over the view and free
 	// unset functions are not called
 };
 

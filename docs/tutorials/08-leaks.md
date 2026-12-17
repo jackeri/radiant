@@ -101,4 +101,4 @@ Select it and press **Alt+S** (*make structural*).
 - Tell a hole from an entity outside
 - Find walls that are detail by mistake
 
-You now have the tools for a first map of your own. The [manual](../README.md) explains each of them in full.
+Next: [Terrain](09-terrain.md), a valley that you shape and paint with the mouse.
