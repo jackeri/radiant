@@ -36,6 +36,8 @@ public:
 	virtual const char* getCommand( std::size_t ) = 0;
 	virtual const char* getCommandTitle( std::size_t ) = 0;
 	virtual const char* getGlobalCommand( std::size_t ) = 0;
+	/// the command turns something on and off: it is in GlobalToggles, not in GlobalCommands
+	virtual bool isToggle( std::size_t ) = 0;
 };
 
 class PluginsVisitor

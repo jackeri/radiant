@@ -36,6 +36,15 @@ for GAMEFILE in "$pack/games"/*.game; do
 		$CP "$GAMEFILE" "$dest/games/"
 	fi
 done
+
+# The game pack does not know the editor's extensions (contrib/etscript)
+case $pack in
+	*/ETPack)
+		if ! grep -q 'extensions=' "$pack/games/et.game"; then
+			sed 's/type="et"/type="et" extensions="etscript"/' "$pack/games/et.game" > "$dest/games/et.game"
+		fi
+	;;
+esac
 for GAMEDIR in "$pack"/*.game; do
 	if [ x"$GAMEDIR" != x"$pack/*.game" ]; then
 		$CP_R "$GAMEDIR" "$dest/"

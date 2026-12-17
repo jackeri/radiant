@@ -34,6 +34,13 @@
 #include <stack>
 typedef std::stack<QMenu*> MenuStack;
 
+static void addItem( QMenu* menu, const char* text, IPlugIn& plugin, std::size_t n ){
+	if ( plugin.isToggle( n ) )
+		create_check_menu_item_with_mnemonic( menu, text, plugin.getGlobalCommand( n ) );
+	else
+		create_menu_item_with_mnemonic( menu, text, plugin.getGlobalCommand( n ) );
+}
+
 void PlugInMenu_Add( QMenu* plugin_menu, IPlugIn* pPlugIn ){
 	QMenu *menu;
 	const char *menuText;
@@ -79,7 +86,7 @@ void PlugInMenu_Add( QMenu* plugin_menu, IPlugIn* pPlugIn ){
 				}
 				else
 				{
-					create_menu_item_with_mnemonic( menu, menuText, pPlugIn->getGlobalCommand( nCount ) );
+					addItem( menu, menuText, *pPlugIn, nCount );
 				}
 			}
 		}
@@ -91,7 +98,7 @@ void PlugInMenu_Add( QMenu* plugin_menu, IPlugIn* pPlugIn ){
 		menuText = pPlugIn->getCommandTitle( --nCount );
 
 		if ( menuText != 0 && strlen( menuText ) > 0 ) {
-			create_menu_item_with_mnemonic( plugin_menu, menuText, pPlugIn->getGlobalCommand( nCount ) );
+			addItem( plugin_menu, menuText, *pPlugIn, nCount );
 		}
 	}
 }

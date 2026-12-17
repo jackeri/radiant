@@ -439,6 +439,13 @@ bool refuseInFrame( const char* what ){
 
 // ---- Plugins menu --------------------------------------------------------------------------------------
 
+void addPluginItem( Menu& menu, const char* text, IPlugIn& plugin, std::size_t n ){
+	if ( plugin.isToggle( n ) )
+		menu.addToggle( text, plugin.getGlobalCommand( n ) );
+	else
+		menu.addCommand( text, plugin.getGlobalCommand( n ) );
+}
+
 /// the menu of \p plugin, as the Qt editor builds it (pluginmenu.cpp)
 void addPluginMenu( Menu& pluginsMenu, IPlugIn& plugin ){
 	std::size_t count = plugin.getCommandCount();
@@ -471,7 +478,7 @@ void addPluginMenu( Menu& pluginsMenu, IPlugIn& plugin ){
 				}
 			}
 			else {
-				menu->addCommand( text, plugin.getGlobalCommand( count ) );
+				addPluginItem( *menu, text, plugin, count );
 			}
 		}
 		if ( !menus.empty() )
@@ -480,7 +487,7 @@ void addPluginMenu( Menu& pluginsMenu, IPlugIn& plugin ){
 	else if ( count == 1 ) {
 		const char* text = plugin.getCommandTitle( 0 );
 		if ( text != nullptr && !string_empty( text ) )
-			pluginsMenu.addCommand( text, plugin.getGlobalCommand( 0 ) );
+			addPluginItem( pluginsMenu, text, plugin, 0 );
 	}
 }
 
@@ -542,9 +549,12 @@ void Plugins_connectShortcuts(){
 	{
 	public:
 		void visit( IPlugIn& plugin ) override {
-			for ( std::size_t i = 0; i < plugin.getCommandCount(); ++i )
-				if ( !plugin_menu_special( plugin.getCommand( i ) ) )
+			for ( std::size_t i = 0; i < plugin.getCommandCount(); ++i ) {
+				if ( plugin.isToggle( i ) )
+					toggle_add_accelerator( plugin.getGlobalCommand( i ) );
+				else if ( !plugin_menu_special( plugin.getCommand( i ) ) )
 					command_connect_accelerator( plugin.getGlobalCommand( i ) );
+			}
 		}
 	} visitor;
 	GetPlugInMgr().constructMenu( visitor );

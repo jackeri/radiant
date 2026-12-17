@@ -28,6 +28,7 @@ typedef const char* ( *PFN_QERPLUG_GETNAME )();
 typedef const char* ( *PFN_QERPLUG_GETCOMMANDLIST )();
 typedef const char* ( *PFN_QERPLUG_GETCOMMANDTITLELIST )();
 typedef void ( *PFN_QERPLUG_DISPATCH )( const char* p, float* vMin, float* vMax, bool bSingleBrush );
+typedef const bool* ( *PFN_QERPLUG_GETCOMMANDSTATE )( const char* p );
 
 struct _QERPluginTable
 {
@@ -39,6 +40,9 @@ struct _QERPluginTable
 	PFN_QERPLUG_GETCOMMANDLIST m_pfnQERPlug_GetCommandList;
 	PFN_QERPLUG_GETCOMMANDTITLELIST m_pfnQERPlug_GetCommandTitleList;
 	PFN_QERPLUG_DISPATCH m_pfnQERPlug_Dispatch;
+	/// \brief For commands that turn something on and off: \returns the state, shown as a tick in the menu, or null for other
+	/// commands. The state is kept by the plugin and has to stay where it is.
+	PFN_QERPLUG_GETCOMMANDSTATE m_pfnQERPlug_GetCommandState = nullptr;
 };
 
 template<typename Type>

@@ -37,6 +37,7 @@
 
 #include "stream/stringstream.h"
 #include "commands.h"
+#include "toggleitem.h"
 
 #include <list>
 
@@ -94,6 +95,30 @@ class CPluginSlot final : public IPlugIn
 	};
 	std::list<PluginCaller> m_callbacks;
 
+	struct PluginToggle
+	{
+		const bool& state;
+		ToggleItem item;
+		CPluginSlot* slot;
+		const char* name;
+
+		PluginToggle( const bool& state_, CPluginSlot* slot_, const char* name_ ) :
+			state( state_ ), item( ConstReferenceCaller<bool, void(const BoolImportCallback&), PluginToggle_export>( state ) ), slot( slot_ ), name( name_ ){
+		}
+		static void PluginToggle_export( const bool& state, const BoolImportCallback& importer ){
+			importer( state );
+		}
+		void operator()(){
+			slot->Dispatch( name );
+			item.update();
+		}
+	};
+	std::list<PluginToggle> m_toggles;
+
+	const bool* getState( const char* command ) const {
+		return mpTable->m_pfnQERPlug_GetCommandState != nullptr ? mpTable->m_pfnQERPlug_GetCommandState( command ) : nullptr;
+	}
+
 public:
 	/*!
 	   build directly from a SYN_PROVIDE interface
@@ -110,6 +135,7 @@ public:
 	const char* getCommand( std::size_t n ) override;
 	const char* getCommandTitle( std::size_t n ) override;
 	const char* getGlobalCommand( std::size_t n ) override;
+	bool isToggle( std::size_t n ) override;
 };
 
 CPluginSlot::CPluginSlot( void* main_window, const char* name, const _QERPluginTable& table ){
@@ -137,7 +163,13 @@ CPluginSlot::CPluginSlot( void* main_window, const char* name, const _QERPluginT
 
 		const auto str = plugin_construct_command_name( getMenuName(), cmdToken );
 		m_globalCommandNames.emplace_back( str.c_str() );
-		if ( !plugin_menu_special( cmdToken ) ) //ain't special
+		if ( plugin_menu_special( cmdToken ) )
+			continue;
+		if ( const bool* state = getState( cmdToken ) ) {
+			PluginToggle& toggle = m_toggles.emplace_back( *state, this, m_CommandStrings.back().c_str() );
+			GlobalToggles_insert( str.c_str(), makeCallback( toggle ), ToggleItem::AddCallbackCaller( toggle.item ) );
+		}
+		else
 			GlobalCommands_insert( str.c_str(), makeCallback( m_callbacks.back() ) );
 	}
 	mpTable->m_pfnQERPlug_Init( 0, main_window );
@@ -161,6 +193,11 @@ const char* CPluginSlot::getCommandTitle( std::size_t n ){
 
 const char* CPluginSlot::getGlobalCommand( std::size_t n ){
 	return std::next( m_globalCommandNames.begin(), n )->c_str();
+}
+
+bool CPluginSlot::isToggle( std::size_t n ){
+	const char* command = getCommand( n );
+	return !plugin_menu_special( command ) && getState( command ) != nullptr;
 }
 
 void CPluginSlot::Dispatch( const char *p ){
