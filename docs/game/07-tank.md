@@ -34,11 +34,12 @@ Each point is an `info_train_spline_main` on the ground. Connect them with **Ctr
 |---|---|
 | `targetname` | `way1`, `way2`, `way3` and so on |
 | `target` | The next point |
-| `control` | Only for a bend: the name of an `info_train_spline_control` |
+| `control` | Only for a bend: the name of an `info_train_spline_control`. More go into `control2`, `control3` and `control4` |
 
 - 200 to 250 units between two points are good. At a speed of 50 that takes 4 to 5 seconds.
 - **A bend:** put the control point where the two straight lines would meet. The tank rounds off this corner. The editor
   draws a straight line there. The game drives the curve.
+- One control point is enough for a bend. Four is the most between two points, and a map has at most 512 points.
 - The tank is at the second point when the map starts. The first one only says in which direction it looks.
 - Keep 200 units free on each side of the way, for the tank and the people beside it. Whoever it catches against a wall
   dies.

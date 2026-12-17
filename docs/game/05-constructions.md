@@ -35,6 +35,18 @@ Other spawnflags: **START_BUILT** is there from the beginning, **INVULNERABLE** 
 | `skin` | `models/mapobjects/cmarker/allied_crates.skin` |
 | `targetname` | `ramp_materials` |
 
+A **small flag** beside them shows from afar which team builds here. It moves in the wind:
+
+| Key | Value |
+|---|---|
+| `model` | `models/mapobjects/cmarker/cmarker_flag.md3` |
+| `skin` | `models/mapobjects/cmarker/allied_cflag.skin`, or `axis_` or `neutral_` |
+| `modelscale` | `0.4` |
+| `frames` | `190` |
+| Spawnflag 2 | Starts moving at once |
+
+Give it the `targetname` of the crates. Then the script shows and hides both together.
+
 **4. The script:**
 
 ```
@@ -84,7 +96,12 @@ The events:
 | `decayed final` | Nobody went on, and what was begun is gone again |
 | `death` | It was destroyed |
 
-> **Keep in mind:** Whoever stands in the place when it is finished dies. Do not build across a narrow way.
+> **Keep in mind:** Whoever stands in the place when it is finished dies. Do not build across a narrow way, and let the
+> trigger and the crates reach beyond the place, so that engineers can build from the side.
+
+The game warns those who stand in the way. If other entities belong to the construction, such as a gun, give them and
+the `func_constructible` the same `track`, such as `nest_parts`. Then the game looks at their places as well. It must
+not be the `track` of the trigger, which is a text for the players.
 
 ## A machine gun nest
 
@@ -122,10 +139,13 @@ nest
 	death
 	{
 		setstate nest_mg invisible
+		repairmg42 nest_mg
 		setstate nest_materials default
 	}
 }
 ```
+
+`repairmg42` is needed because the gun can be broken before the nest is. Without it, the next nest gets the broken gun.
 
 `setstate` has three values: `default` is there, `invisible` is away, `underconstruction` is see-through. With them
 anything can be part of a construction: wire, lamps, a closed door.
@@ -201,6 +221,10 @@ same for the damaged forms. They all stand inside each other in the editor: give
 
 `buildstart` and `decayed` have the same names. Only the stage that was begun decays; the finished ones stay.
 
+- For *two* steps, put one name in each list. The events are then `stage1` and `final`.
+- Do you want to see the stages side by side in the editor? Give each of them *and* the `func_constructible` a small
+  brush with `common/origin`, at the same spot of the wall. The game then puts them all where the wall is. But their
+  light is that of the place where you drew them.
 - There must be as many names in `desstages` as in `constages`, or the map does not start.
 - With `desstages` there can be two names in each list. Without it there can be three in `constages`, and the whole
   thing is gone with the first charge.

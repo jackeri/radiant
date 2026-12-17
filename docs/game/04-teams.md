@@ -9,7 +9,13 @@ Set both spawnflags, **INVULNERABLE** and **STARTACTIVE**. `angle` is the direct
 
 - Make 16 to 32 for each team, at least 64 units apart.
 - Put them a little above the floor. They drop down by themselves.
-- Two ways out of the camp, or the enemy waits at the only one.
+- Two ways out of the camp, or the enemy waits at the only one. Make them wide enough for three players side by side.
+- Let the players look at the way out, with a wall behind them.
+- A camp under the open sky can be shelled by artillery. A roof of any kind prevents that.
+- Nobody should be able to lay mines there. They can be laid on grass, gravel, snow and what has `landmine`, see
+  [Surface parameters](../reference/03-surface-parameters.md#landmine). Choose another ground.
+- A camp that changes hands needs 16 places for each team too. They can stand between each other: only those of one team
+  are in use.
 
 **A name for the camp.** One `team_WOLF_objective` in the middle:
 
@@ -57,7 +63,12 @@ opens.
 |---|---|
 | The door turns around its middle or far away | The `common/origin` brush is missing or misplaced |
 | It opens to the wrong side | Spawnflag **REVERSE** |
-| It is silent | Set `type`: 1 metal, 2 stone, 4 wood |
+| It is silent | Set `type`: 1 metal, 2 stone, 4 wood, 5 iron |
+| The wrong team hears nothing when it tries | Only the types 2, 4, 5 and 6 have the sound of a locked door |
+
+**A team door that can be blown up** is two entities: the door, and around its frame a `func_explosive` of `common/clip`
+with its `trigger_objective_info`, see [Things that break](01-breakable.md#a-gate-that-needs-dynamite). In its `death`
+event the script takes the door away with `setstate`.
 
 ## Health and ammunition
 
@@ -76,6 +87,13 @@ Draw the trigger so that it reaches 32 units or more in front of the cabinet, or
 
 `healtotal` is how much the cabinet holds. It slowly fills up again, by `healrate` every 10 seconds. The ammunition
 fills up by `ammorate` every minute. Without a total, the cabinet never runs empty.
+
+The cabinets are solid boxes of 40 × 40 units. How they get a sign on the command map is in
+[A small objective map](06-objective-map.md#8-signs-on-the-command-map).
+
+The original maps have shelves as well, where the cabinet belongs to a command post or can be destroyed:
+`stand_health.md3` and `stand_ammo.md3` in `models/mapobjects/supplystands/`, each with a `_damaged` form. They are
+`misc_gamemodel`s. Their triggers work without a `target`.
 
 ## A machine gun
 

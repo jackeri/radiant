@@ -73,6 +73,54 @@ roof the rain can therefore be one step too far in or out. Make roofs stand out 
 Rain is only a picture: nobody gets wet, and it makes no sound. Put a looping sound of rain outside, see
 [Models and sounds](../game/03-models-sounds.md).
 
+### Thunder and lightning
+
+Lightning is a `dlight` high above the map, a light that the game switches on for a moment:
+
+| Key | Value |
+|---|---|
+| `targetname` | `lightning1` |
+| `stylestring` | `zawkd`: how bright it is from moment to moment, `a` is dark and `z` is full |
+| Spawnflags **STARTOFF** and **ONETIME** | It waits for the script, then flashes once |
+
+Thunder is a sound with a `targetname` and `looped` `"no"`, made as in
+[Models and sounds](../game/03-models-sounds.md#sounds). `broadcast` `"global"` makes it heard everywhere. Any entity
+with the `scriptname` `storm`, such as a `target_relay`, starts them by chance:
+
+```
+storm
+{
+	spawn
+	{
+		wait 1000
+		trigger self next
+	}
+
+	trigger next
+	{
+		accum 0 random 2
+		accum 0 trigger_if_equal 0 storm flash1
+		accum 0 trigger_if_equal 1 storm flash2
+		wait 25000
+		trigger self next
+	}
+
+	trigger flash1
+	{
+		alertentity lightning1
+		togglespeaker thunder1
+	}
+
+	trigger flash2
+	{
+		alertentity lightning2
+		togglespeaker thunder2
+	}
+}
+```
+
+`random 2` gives 0 or 1. Radar does it in this way, with five flashes.
+
 ## Grass
 
 Grass is not placed by hand. The compiler plants it on every surface with a certain shader:

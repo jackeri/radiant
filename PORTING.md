@@ -696,6 +696,11 @@ Also 8, what the original Level Designers Reference has and these pages lacked: 
 a list of all script commands and a glossary. A script compared the list with the table in ET: Legacy's `g_script.c`.
 `stages` ran in the dedicated server, which broke its wall step by step with `kill`; building it needs a player. A campaign
 file was started there too. Rain, signs and news have not been looked at in the game.
+Then the reference was read once more from beginning to end and compared item by item with these pages and ET: Legacy's source.
+That corrected three statements (the voice list, **ALLIED_ONLY**, `r_showtris`) and added the rest, with a page on the less
+common entities. Left out on purpose: what the game no longer does (`objflags`, `misc_constructiblemarker`) and repairing a
+tracemap in a paint program. Its sample maps were compared by subject only.
+The new script examples (storm, two things to carry) ran in the dedicated server; the rest of the additions comes from the source.
 
 The reference itself is by Splash Damage, all rights reserved, so it is not in this repository. The ET game pack contains
 edition 1.00: `install-gamepack.sh` copies it and lets **Help > ET Level Designers Reference** open it, as its web site is

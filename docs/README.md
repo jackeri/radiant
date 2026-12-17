@@ -81,6 +81,7 @@ What to know about maps for this game, whichever editor you use.
 - [Mouse controls](reference/07-mouse.md)
 - [What changed since GtkRadiant](reference/08-differences.md)
 - [Script commands](reference/09-script-commands.md): every event and action of a map script
+- [Entities](reference/11-entities.md): the less common ones, what each is for
 - [Glossary](reference/10-glossary.md): the words of mapping in one line each
 
 ## Tutorials on other sites

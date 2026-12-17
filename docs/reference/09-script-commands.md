@@ -106,7 +106,7 @@ whether it drives backwards.
 | `setstate <targetname> <state>` | `default` is visible and solid, `invisible` is neither, `underconstruction` is half transparent |
 | `remove` | Removes this entity for good |
 | `alertentity <targetname>` | Uses the entity, as a button would |
-| `kill <targetname>` | Destroys it. A construction loses one stage |
+| `kill <targetname>` | Destroys it. A construction loses one stage. If it has no `desstages`, its `death` event does not run |
 | `changemodel <model>` | Another model for this entity |
 | `setmodelfrombrushmodel <targetname> [useoriginforpvs] [nonsolid]` | Takes the form of a `func_brushmodel` |
 | `remapshader <old> <new>`, then `remapshaderflush` | Another shader on the whole map. Only the second line shows it |
@@ -116,7 +116,7 @@ whether it drives backwards.
 | `spawnrubble <targetname>` | Throws the `func_debris` with this name |
 | `setglobalfog <0 or 1> <time> [<r> <g> <b> <distance>]` | Changes the fog. Read [Fog](../advanced/03-fog.md#changing-it-in-the-game) first |
 | `setdamagable <targetname> <0 or 1>` | Whether it can be hurt |
-| `repairmg42 <targetname>` | Repairs a broken gun |
+| `repairmg42 <targetname>` | Repairs a broken gun. Use it when its [nest](../game/05-constructions.md#a-machine-gun-nest) is destroyed |
 
 Three actions with keys and values in braces, as in the editor:
 
@@ -167,7 +167,7 @@ These belong to the `game_manager`, but work everywhere.
 | `wm_endround` | Ends it |
 | `setautospawn <description> <team>` | Where the team spawns if a player has chosen nothing |
 | `setchargetimefactor <team> <class> <factor>` | `0.5` charges twice as fast. Classes: `soldier`, `medic`, `engineer`, `lieutenant`, `covertops` |
-| `sethqstatus <team> <0 or 1>` | Tells the game that the team has a command post |
+| `sethqstatus <team> <0 or 1>` | Tells the game that the team has a command post. Its players are then warned of enemy mines nearby |
 
 ## Messages
 
@@ -176,7 +176,8 @@ These belong to the `game_manager`, but work everywhere.
 | `wm_announce "<text>"` | To everybody, on the screen |
 | `wm_announce_icon <number> "<text>"` | The same with a small picture |
 | `wm_teamvoiceannounce <team> <sound>` | The headquarters says it once |
-| `wm_addteamvoiceannounce <team> <sound>`, `wm_removeteamvoiceannounce <team> <sound>` | Repeats it, ends that |
+| `wm_addteamvoiceannounce <team> <sound>` | Puts it on the list that players hear when they join the team. 16 at most |
+| `wm_removeteamvoiceannounce <team> <sound>` | Takes it off the list |
 | `wm_voiceannounce <team> <message>` | One of the built-in messages of the game |
 
 ## Constructions and tanks
