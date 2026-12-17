@@ -404,6 +404,13 @@ static void create_brush_menu( Menu& bar, const MainMenuStyle& style ){
 		menu->addSeparator();
 	}
 
+	if ( style.terrain ) {
+		Menu* submenu = menu->addMenu( "Terrain" );
+		create_menu_item_with_mnemonic( submenu, "Make Terrain...", "TerrainCreate" );
+		create_menu_item_with_mnemonic( submenu, "Terrain Settings...", "TerrainSettings" );
+		menu->addSeparator();
+	}
+
 	Brush_constructMenu( menu );
 }
 

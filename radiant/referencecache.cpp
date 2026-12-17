@@ -50,6 +50,7 @@ ModelModules& ReferenceAPI_getModelModules();
 
 #include "mainframe.h"
 #include "map.h"
+#include "terrain.h"
 #include "filetypes.h"
 
 
@@ -70,6 +71,7 @@ bool MapResource_loadFile( const MapFormat& format, scene::Node& root, const cha
 		ScopeDisableScreenUpdates disableScreenUpdates( path_get_filename_start( filename ), "Loading Map" );
 		ASSERT_NOTNULL( g_entityCreator );
 		format.readGraph( root, file, *g_entityCreator );
+		Terrain_loadFile( filename );
 		return true;
 	}
 	else
@@ -103,6 +105,7 @@ bool MapResource_saveFile( const MapFormat& format, scene::Node& root, GraphTrav
 		globalOutputStream() << "success\n";
 		ScopeDisableScreenUpdates disableScreenUpdates( path_get_filename_start( filename ), "Saving Map" );
 		format.writeGraph( root, traverse, file );
+		Terrain_saveFile( root, traverse, filename );
 		return true;
 	}
 
@@ -114,6 +117,7 @@ bool file_saveBackup( const char* path ){
 	const auto backup = StringStream( PathExtensionless( path ), ".bak" );
 
 	if ( file_move( path, backup ) ) {
+		Terrain_moveFile( path, backup );
 		return true;
 	}
 	if ( !file_exists( path ) ) {

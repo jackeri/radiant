@@ -257,6 +257,8 @@ This page is made from the source by `docs/tools/command_reference.py`: do not e
 | Draw Shape > Cylinder |  | `DrawShapeCylinder` |
 | Draw Shape > Hollow Cylinder |  | `DrawShapeHollowCylinder` |
 | Sweep Faces... |  | `ToggleSweep` |
+| Terrain > Make Terrain... |  | `TerrainCreate` |
+| Terrain > Terrain Settings... |  | `TerrainSettings` |
 
 ## Curve menu
 

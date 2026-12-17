@@ -698,8 +698,8 @@ http://www.pythononline.co.uk/et/tutorial.htm (no licence given), https://www.si
 
 ## Current task: terrain tool
 
-Agreed on 2026-12-17: ground that is not flat is made and painted in the editor, outside and inside buildings. Not started;
-the open questions below come first.
+Agreed on 2026-12-17: ground that is not flat is made and painted in the editor, outside and inside buildings. Work is on
+the branch `imgui-terrain`. Step 1 is done (2026-12-17).
 
 What was looked at: the terrain of Fueldump, Goldrush and Oasis is a grid of triangles, mostly 256 units (Fueldump) or 128
 units wide. A picture (`_indexmap`) gives each point a texture, and the compiler makes the shader names from it: `name_0` where
@@ -726,8 +726,9 @@ Limits of the compiler (`GetIndexedShader` in q3map2's `surface.cpp`), to plan a
 
 Steps, each usable by itself:
 
-1. The object: make one from a selected brush (size and place), grid size, brushes made from it, saved and loaded again, undo,
-   move, copy, delete.
+1. The object (done): `radiant/terrain.*`, Brush > Terrain > Make Terrain, Terrain Settings. Made of the selected brushes:
+   place, size and texture; squares, thickness, floor or ceiling; saved and loaded, undo, move, copy, linked copies.
+   Not in the menus yet: switching squares off (the data has it) and the caulk floor.
 2. Sculpting in the 3D view with a round brush: raise, lower, smooth, flatten, ramp, noise; radius and strength.
 3. Painting: a set of textures, the shaders and the picture written for the compiler, rules for a first pass (slope, height),
    then by hand. Shown blended in the 3D view.
@@ -743,13 +744,15 @@ Steps, each usable by itself:
 
 Later, if wanted: a model instead of brushes.
 
-Open questions:
+Decided:
 
-- Where heights and paint are kept. Proposed: a file beside the map. Keys of the `func_group` would give undo, copying and
-  autosave for free, but a value can have at most 1023 characters for the compiler, so they would have to be split.
-- What happens when somebody edits the brushes by hand, here or in another editor: proposed is a warning before they are made
-  again.
-- In the core or as a plugin. It needs the mouse in the 3D view and its own drawing, which plugins can only do in part.
+- The heights are in `<name>.map.terrain`, beside each map file that is written (also backups, autosaves, recovery copies).
+  The group's key `_terrain` has a hash of its data, which is never changed, only replaced: so undo and copies need no
+  code of their own. `_terrain_origin` is only for finding the place again when brushes were changed.
+- Brushes changed by hand, or a terrain turned or scaled, are noticed by comparing them with what the data gives; the
+  editor asks before it makes them again.
+- It is part of the editor, not a plugin. The Qt editor keeps the files but has no menu for it.
+- A terrain is a group (`groups.h`), so selecting, moving and copying it as a whole came for free.
 
 ## Future tasks
 

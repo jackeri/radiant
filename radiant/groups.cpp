@@ -1,6 +1,7 @@
 #include "groups.h"
 #include "groups_.h"
 #include "linkedgroups.h"
+#include "terrain.h"
 
 #include "commands.h"
 #include "entity.h"
@@ -262,6 +263,7 @@ void ungroupSelected(){
 	UndoableCommand undo( "ungroup" );
 	std::vector<scene::Node*> contents;
 	for ( scene::Node* group : groups ) {
+		Terrain_forget( *group );
 		scene::Node* parent = GroupIndex().byId( keyValue( *group, c_parent ) );
 		forEachEntity( [&, id = std::string( keyValue( *group, c_id ) )]( scene::Node& entity ){
 			if ( string_equal( keyValue( entity, c_parent ), id.c_str() ) )
@@ -479,22 +481,27 @@ bool Groups_canCreate(){
 	return !objects.entities.empty() || !objects.primitives.empty();
 }
 
+scene::Node& Groups_insert( const char* name ){
+	NodeSmartReference group( GlobalEntityCreator().createEntity( GlobalEntityClassManager().findOrInsert( "func_group", true ) ) );
+	Node_getTraversable( GlobalSceneGraph().root() )->insert( group );
+	Entity& entity = *Node_getEntity( group );
+	entity.setKeyValue( c_type, c_typeGroup );
+	entity.setKeyValue( c_name, name );
+	entity.setKeyValue( c_id, StringStream<16>( GroupIndex().unusedId() ) );
+	if ( const scene::Node* open = Groups_getOpen() )
+		setParent( group, open );
+	return group;
+}
+
 void Groups_create( const char* name ){
 	GroupIndex index;
 	const SelectedObjects objects( index );
 	if ( objects.entities.empty() && objects.primitives.empty() )
 		return;
 	UndoableCommand undo( "group" );
-	NodeSmartReference group( GlobalEntityCreator().createEntity( GlobalEntityClassManager().findOrInsert( "func_group", true ) ) );
-	Node_getTraversable( GlobalSceneGraph().root() )->insert( group );
-	Entity& entity = *Node_getEntity( group );
-	entity.setKeyValue( c_type, c_typeGroup );
-	entity.setKeyValue( c_name, name );
-	entity.setKeyValue( c_id, StringStream<16>( index.unusedId() ) );
-	if ( const scene::Node* open = Groups_getOpen() )
-		setParent( group, open );
+	scene::Node& group = Groups_insert( name );
 	for ( scene::Node* node : objects.entities )
-		setParent( *node, group.get_pointer() );
+		setParent( *node, &group );
 	for ( const auto& [primitive, parent] : objects.primitives )
 		movePrimitive( *primitive, *parent, group );
 

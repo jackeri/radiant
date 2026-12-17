@@ -25,6 +25,7 @@ struct MainMenuStyle
 	bool search = false;      ///< Search Entities
 	bool problemList = false; ///< Problems
 	bool groups = false;      ///< Edit > Group
+	bool terrain = false;     ///< Brush > Terrain
 	bool isolate = false; ///< Isolate selected
 	bool faceGrid = false; ///< Show grid on 3D faces
 	bool outlines = false; ///< Show 3D Outlines, Fade Distant 3D Outlines, Solid 3D Selection Outlines

@@ -13,6 +13,7 @@
 #include "linkedgroups.h"
 #include "iselection.h"
 #include "map.h"
+#include "uidialogs.h"
 #include "signal/isignal.h"
 #include "stream/stringstream.h"
 
@@ -168,6 +169,8 @@ void Grouping_construct(){
 	Groups_construct();
 	GlobalCommands_insert( "GroupCreate", makeCallbackF( createDialog ), Shortcut( "Ctrl+Shift+G" ) );
 	GlobalCommands_insert( "GroupRename", makeCallbackF( renameDialog ) );
+	GlobalCommands_insert( "TerrainCreate", makeCallbackF( DoNewTerrainDlg ) );
+	GlobalCommands_insert( "TerrainSettings", makeCallbackF( DoTerrainSettingsDlg ) );
 	GlobalSelectionSystem().addSelectionChangeCallback( FreeCaller<void( const Selectable& ), selectionChanged>() );
 	AddSceneChangeCallback( FreeCaller<void(), mapChanged>() );
 }

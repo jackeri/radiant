@@ -92,6 +92,7 @@ void MainMenu_create(){
 	style.commandPalette = true;
 	style.maximizeInViews = true;
 	style.groups = true;
+	style.terrain = true;
 	style.isolate = true;
 	style.problemList = true;
 	style.search = true;

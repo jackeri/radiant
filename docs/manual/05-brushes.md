@@ -68,6 +68,26 @@ with **Ctrl+click**, set the numbers, watch the yellow outline and click **Creat
 
 The end of a hollow cylinder becomes a bent pipe this way, and the end of a corridor a curved corridor.
 
+## Terrain
+
+Terrain is ground made of squares, each divided into two triangles, whose heights the editor remembers. For now it
+is made flat: tools to shape and paint it come next.
+
+1. Draw a brush where the ground shall be and select it.
+2. **Brush > Terrain > Make Terrain** asks for the size of the squares: 128 units or more for open ground, 32 or 64 for
+   a room. It also shows how many brushes there will be.
+3. **Floor** puts the surface at the top of the brush, **Ceiling** at its bottom, looking down, as for a cave.
+
+The terrain replaces the brush and takes its texture. It is a [group](09-organising.md#groups): a click selects all of
+it, and it can be moved and copied. **Brush > Terrain > Terrain Settings** changes the squares, thickness, side and
+texture later; the heights stay as close as the new squares allow.
+
+- The brushes are detail, so terrain does not close the map. Put a structural floor under it, such as one of caulk.
+- The heights are in a file beside the map, `name.map.terrain`. Keep the two together. Without it the map still
+  compiles, but the terrain is only brushes.
+- If you change the brushes by hand or turn the terrain, the settings ask before they make the brushes again, as that
+  loses the change. **Edit > Group > Ungroup** makes ordinary brushes of it.
+
 ## Combine brushes
 
 All of these are in **Brush > CSG**:

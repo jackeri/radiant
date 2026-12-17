@@ -39,6 +39,9 @@ void DoNewPatchDlg( EPatchPrefab prefab, int minrows, int mincols, int defrows, 
 void DoCapDlg();
 void DoPatchDeformDlg();
 void DoPatchThickenDlg();
+/// Asks for the settings of a new terrain in place of the selected brushes, or of the selected terrain. ImGui editor only.
+void DoNewTerrainDlg();
+void DoTerrainSettingsDlg();
 void DoSides( EBrushPrefab type );
 void DoAbout();
 void DoMapInfo();

@@ -26,6 +26,7 @@
 #include "stream/textfilestream.h"
 
 #include "map.h"
+#include "terrain.h"
 #include "mainframe.h"
 #include "preferences.h"
 #include "uidialogs.h"
@@ -282,6 +283,7 @@ void Recovery_emergencySave(){
 		Map_getFormat( g_map ).writeGraph( GlobalSceneGraph().root(), Map_Traverse, file );
 	}
 	if ( std::rename( temporary.c_str(), copy.c_str() ) == 0 ) {
+		Terrain_saveFile( GlobalSceneGraph().root(), Map_Traverse, copy.c_str() );
 		record_write( map, copy );
 		std::fprintf( stderr, "unsaved changes written to %s\n", copy.c_str() );
 	}

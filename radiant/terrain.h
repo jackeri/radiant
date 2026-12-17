@@ -1,0 +1,85 @@
+#pragma once
+
+/// Terrain: ground of heights on a grid, that stays editable. ImGui editor only (Terrain_construct); both editors keep it.
+///
+/// A terrain is a group (groups.h) with the key "_terrain". Its brushes are made from a TerrainData, two for each square;
+/// the key has a hash of that, "_terrain_origin" the place. The data is not changed: an edit makes a new one and changes
+/// the key. So undo, copies and linked copies need nothing else.
+/// The data is kept beside each map file, in "<name>.map.terrain".
+
+#include "generic/vector.h"
+#include "imap.h" // GraphTraversalFunc
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace scene
+{
+class Node;
+}
+
+struct TerrainData
+{
+	enum ESquare : std::uint8_t
+	{
+		eOff = 1,   ///< a hole
+		eOther = 2, ///< divided from +X -Y to -X +Y, not from -X -Y to +X +Y
+	};
+	int columns = 0, rows = 0; ///< squares along X and Y
+	int grid = 128;            ///< units of a square
+	int thickness = 16;        ///< of the brushes, at their thinnest
+	bool ceiling = false;      ///< the surface looks down
+	std::string shader;
+	std::vector<int> heights;          ///< ( columns + 1 ) * ( rows + 1 ), along X first
+	std::vector<std::uint8_t> squares; ///< columns * rows
+
+	bool operator==( const TerrainData& ) const = default;
+
+	static constexpr int c_maxSquares = 256; ///< along a side
+	static constexpr int c_minThickness = 4, c_maxThickness = 4096;
+
+	/// \brief A flat one.
+	void create( int columns, int rows );
+	int& height( int x, int y ){
+		return heights[y * ( columns + 1 ) + x];
+	}
+	int height( int x, int y ) const {
+		return heights[y * ( columns + 1 ) + x];
+	}
+	std::size_t brushCount() const;
+	/// \brief The number of squares of size \p grid that cover \p size.
+	static int squaresFor( float size, int grid );
+	/// \brief The same ground with other squares; it can get up to one of them larger.
+	void setGrid( int grid );
+};
+
+enum class ETerrainState
+{
+	Good,
+	Changed, ///< its brushes are not those that were made: changed by hand, or turned
+	Missing, ///< its data was not found
+};
+
+/// \brief The selected terrain or, if nothing is selected, the open one; null if there is not exactly one.
+scene::Node* Terrain_selected();
+/// \brief \p data and \p origin are set unless it is Missing.
+ETerrainState Terrain_read( scene::Node& terrain, TerrainData& data, Vector3& origin );
+/// \brief Makes the brushes again.
+void Terrain_write( scene::Node& terrain, const TerrainData& data, const Vector3& origin );
+
+/// \brief The bounds of the selection; false if it is not made of brushes of the world or of the open group.
+bool Terrain_canCreate( Vector3& mins, Vector3& maxs );
+/// \brief The texture on the top, or with \p ceiling the bottom, of the first selected brush; empty if it is caulk.
+std::string Terrain_replacedShader( bool ceiling );
+/// \brief Replaces the selected brushes.
+void Terrain_create( const TerrainData& data, const Vector3& origin );
+
+/// \brief Leaves ordinary brushes, if \p node is a terrain; inside an undoable command.
+void Terrain_forget( scene::Node& node );
+
+/// \brief For the map file \p filename: reads the data beside it, and moves it with the file.
+void Terrain_loadFile( const char* filename );
+void Terrain_moveFile( const char* from, const char* to );
+/// \brief Writes the data of the terrains in \p root beside the map file \p filename, which \p traverse was used to write.
+void Terrain_saveFile( scene::Node& root, GraphTraversalFunc traverse, const char* filename );
